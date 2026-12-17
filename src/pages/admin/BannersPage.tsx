@@ -74,7 +74,7 @@ export default function BannersPage() {
   };
 
   return (
-    <AdminLayout title="Category Banners">
+    <AdminLayout title="Website Videos">
       <div className="space-y-4">
         <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
           <div>
