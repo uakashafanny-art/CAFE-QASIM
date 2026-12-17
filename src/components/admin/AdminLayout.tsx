@@ -147,7 +147,7 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 lg:pl-[240px] flex flex-col min-h-screen pb-20 lg:pb-8 overflow-x-hidden">
+      <div className="flex-1 min-w-0 lg:pl-[240px] flex flex-col min-h-screen pb-20 lg:pb-8 overflow-x-clip">
         {!isOnline && (
           <div className="bg-[#ef4444] text-white text-xs font-bold px-4 py-2 flex items-center justify-center gap-2">
             <WifiOff className="w-4 h-4" />

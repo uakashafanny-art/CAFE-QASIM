@@ -12,7 +12,6 @@ import {
   YAxis,
 } from 'recharts';
 import { AdminLayout } from '../../components/admin/AdminLayout';
-import { AiBusinessAdvisorPanel } from '../../components/admin/AiBusinessAdvisorPanel';
 import { EmptyState, ErrorState } from '../../components/ui/Primitives';
 import { buildReportsCsv } from '../../lib/calculations';
 import { formatRs, getPktDateDaysAgo, getPktToday } from '../../lib/format';
@@ -250,15 +249,6 @@ export default function ReportsPage() {
                 )}
               </div>
             </div>
-
-            <AiBusinessAdvisorPanel
-              metrics={{
-                range: `${from} to ${to}`,
-                summary: data.summary,
-                daily: data.daily,
-                topItems: data.topItems,
-              }}
-            />
           </>
         ) : null}
       </div>

@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Edit2, Plus, Search, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { Edit2, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
-import { AiImageGeneratorModal } from '../../components/admin/AiImageGeneratorModal';
 import { FoodImage } from '../../components/site/FoodImage';
 import { ConfirmDialog, EmptyState, ErrorState } from '../../components/ui/Primitives';
 import { useToast } from '../../context/ToastContext';
@@ -22,7 +21,6 @@ export default function MenuManagePage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<MenuItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MenuItem | null>(null);
-  const [aiModalOpen, setAiModalOpen] = useState(false);
 
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState<number>(1);
@@ -369,15 +367,6 @@ export default function MenuManagePage() {
                     <span>{uploading ? 'Uploading...' : 'Upload Photo'}</span>
                     <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
                   </label>
-
-                  <button
-                    type="button"
-                    onClick={() => setAiModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 bg-[#f97316]/20 border border-[#f97316]/50 hover:bg-[#f97316]/30 text-[#fb923c] text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>AI Photo Generate</span>
-                  </button>
                 </div>
                 {imageUrl && (
                   <div className="mt-2.5 flex items-center gap-3">
@@ -438,13 +427,6 @@ export default function MenuManagePage() {
           </div>
         </div>
       )}
-
-      <AiImageGeneratorModal
-        open={aiModalOpen}
-        defaultPrompt={name ? `${name} — ${description || 'Pakistani restaurant dish'}` : 'Pakistani Chicken Karahi'}
-        onClose={() => setAiModalOpen(false)}
-        onSelectImage={(url) => setImageUrl(url)}
-      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

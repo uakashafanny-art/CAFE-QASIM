@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Edit2, Plus, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { Edit2, Plus, Trash2, Upload, X } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
-import { AiImageGeneratorModal } from '../../components/admin/AiImageGeneratorModal';
 import { FoodImage } from '../../components/site/FoodImage';
 import { ConfirmDialog, EmptyState, ErrorState } from '../../components/ui/Primitives';
 import { useToast } from '../../context/ToastContext';
@@ -20,7 +19,6 @@ export default function DealsManagePage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Deal | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Deal | null>(null);
-  const [aiModalOpen, setAiModalOpen] = useState(false);
 
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
@@ -263,14 +261,6 @@ export default function DealsManagePage() {
                     <span>{uploading ? 'Uploading...' : 'Upload Photo'}</span>
                     <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setAiModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 bg-[#f97316]/20 border border-[#f97316]/50 hover:bg-[#f97316]/30 text-[#fb923c] text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>AI Photo Generate</span>
-                  </button>
                 </div>
                 {imageUrl && (
                   <img
@@ -322,13 +312,6 @@ export default function DealsManagePage() {
           </div>
         </div>
       )}
-
-      <AiImageGeneratorModal
-        open={aiModalOpen}
-        defaultPrompt={name ? `${name}: ${description || 'Pakistani restaurant combo platter'}` : 'Pakistani BBQ platter deal'}
-        onClose={() => setAiModalOpen(false)}
-        onSelectImage={(url) => setImageUrl(url)}
-      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

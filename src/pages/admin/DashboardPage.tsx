@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
-import { AiBusinessAdvisorPanel } from '../../components/admin/AiBusinessAdvisorPanel';
 import { EmptyState, ErrorState } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
 import { formatRs } from '../../lib/format';
@@ -177,22 +176,6 @@ export default function DashboardPage() {
                 </div>
               )}
             </section>
-
-            {isOwner && (
-              <AiBusinessAdvisorPanel
-                metrics={{
-                  date: 'Today (PKT)',
-                  counter_sales: data.counter_sales,
-                  online_sales: data.online_sales,
-                  total_sales: data.total_sales,
-                  expenses_total: data.expenses_total,
-                  net_profit: data.net_profit,
-                  orders_count: data.orders_count,
-                  new_online_orders: data.new_online_orders,
-                  top_items: data.top_items,
-                }}
-              />
-            )}
           </>
         ) : null}
       </div>

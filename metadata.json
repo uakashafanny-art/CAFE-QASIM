@@ -1,6 +1,5 @@
 {
   "name": "Cafe Qasim — Website, Admin & POS",
   "description": "Cafe Qasim Sadiqabad online ordering website, admin management panel, and counter POS billing system.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "requestFramePermissions": []
 }
