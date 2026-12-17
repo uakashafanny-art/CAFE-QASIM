@@ -4,10 +4,10 @@ import { EyeOff, Film, Image as ImageIcon, RotateCcw, Save, Sparkles, Upload } f
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { CategoryBanner } from '../../components/site/CategoryBanner';
 import { EmptyState, ErrorState } from '../../components/ui/Primitives';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useMenu, useSettings } from '../../hooks/useMenu';
-import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { menuService } from '../../services/menuService';
 import { settingsService } from '../../services/settingsService';
 import { storageService } from '../../services/storageService';
@@ -60,6 +60,7 @@ function draftFromTarget(
 }
 
 export default function BannersPage() {
+  const { isConfigured } = useAuth();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const { data: menuData, isLoading: menuLoading, error: menuError, refetch: refetchMenu } = useMenu(true);
@@ -203,7 +204,7 @@ export default function BannersPage() {
                 Customer site par har tab ke upar alag animated scene, video ya photo banner lagayein.
               </p>
             </div>
-            {!isSupabaseConfigured && (
+            {!isConfigured && (
               <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#0b453c] text-[#fb923c] border border-[#0e5a4d]">
                 Demo Mode (category-media ready)
               </span>

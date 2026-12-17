@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabaseClient';
+import { getReadySupabase } from '../lib/supabaseClient';
 
 const MAX_CATEGORY_MEDIA_BYTES = 25 * 1024 * 1024; // 25 MB
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
@@ -157,19 +157,20 @@ export const storageService = {
   async uploadMenuImage(file: File, folder: 'items' | 'deals', entityId: number | string): Promise<string> {
     const compressed = await resizeImageToJpegBlob(file);
 
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       return fileToDataUrl(compressed);
     }
 
     const path = `${folder}/${entityId}-${Date.now()}.jpg`;
-    const { error } = await supabase.storage.from('menu-images').upload(path, compressed, {
+    const { error } = await client.storage.from('menu-images').upload(path, compressed, {
       contentType: 'image/jpeg',
       upsert: true,
     });
 
     if (error) throw new Error(error.message);
 
-    const { data } = supabase.storage.from('menu-images').getPublicUrl(path);
+    const { data } = client.storage.from('menu-images').getPublicUrl(path);
     return data.publicUrl;
   },
 
@@ -187,19 +188,20 @@ export const storageService = {
 
     const compressed = await resizeImageToJpegBlob(file, 1400, 0.84);
 
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       return fileToDataUrl(compressed);
     }
 
     const path = `categories/${sanitizeSlug(categoryKey)}-${Date.now()}.jpg`;
-    const { error } = await supabase.storage.from('category-media').upload(path, compressed, {
+    const { error } = await client.storage.from('category-media').upload(path, compressed, {
       contentType: 'image/jpeg',
       upsert: true,
     });
 
     if (error) throw new Error(error.message);
 
-    const { data } = supabase.storage.from('category-media').getPublicUrl(path);
+    const { data } = client.storage.from('category-media').getPublicUrl(path);
     return data.publicUrl;
   },
 
@@ -220,7 +222,8 @@ export const storageService = {
 
     const posterBlob = await extractVideoPosterBlob(file);
 
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       const posterDataUrl = await fileToDataUrl(posterBlob);
       const sessionVideoUrl = URL.createObjectURL(file);
       return {
@@ -239,11 +242,11 @@ export const storageService = {
     const posterPath = `categories/${slug}-${ts}-poster.jpg`;
 
     const [{ error: vidErr }, { error: postErr }] = await Promise.all([
-      supabase.storage.from('category-media').upload(videoPath, file, {
+      client.storage.from('category-media').upload(videoPath, file, {
         contentType,
         upsert: true,
       }),
-      supabase.storage.from('category-media').upload(posterPath, posterBlob, {
+      client.storage.from('category-media').upload(posterPath, posterBlob, {
         contentType: 'image/jpeg',
         upsert: true,
       }),
@@ -252,8 +255,8 @@ export const storageService = {
     if (vidErr) throw new Error(vidErr.message);
     if (postErr) throw new Error(postErr.message);
 
-    const { data: vidPublic } = supabase.storage.from('category-media').getPublicUrl(videoPath);
-    const { data: postPublic } = supabase.storage.from('category-media').getPublicUrl(posterPath);
+    const { data: vidPublic } = client.storage.from('category-media').getPublicUrl(videoPath);
+    const { data: postPublic } = client.storage.from('category-media').getPublicUrl(posterPath);
 
     return {
       videoUrl: vidPublic.publicUrl,

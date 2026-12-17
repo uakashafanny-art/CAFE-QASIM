@@ -1,17 +1,26 @@
-import { supabase } from '../lib/supabaseClient';
+import {
+  getReadySupabase,
+  isSupabaseSchemaMissingError,
+  markSupabaseUnavailable,
+} from '../lib/supabaseClient';
 import type { Deal } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
 
+function getMockDeals(includeInactive: boolean): Deal[] {
+  const db = loadMockDb();
+  return (includeInactive ? db.deals : db.deals.filter((d) => d.is_active)).sort(
+    (a, b) => a.sort_order - b.sort_order || a.id - b.id
+  );
+}
+
 export const dealsService = {
   async getDeals(includeInactive = false): Promise<Deal[]> {
-    if (!supabase) {
-      const db = loadMockDb();
-      return (includeInactive ? db.deals : db.deals.filter((d) => d.is_active)).sort(
-        (a, b) => a.sort_order - b.sort_order || a.id - b.id
-      );
+    const client = await getReadySupabase();
+    if (!client) {
+      return getMockDeals(includeInactive);
     }
 
-    let query = supabase
+    let query = client
       .from('deals')
       .select('*')
       .order('sort_order', { ascending: true })
@@ -22,12 +31,19 @@ export const dealsService = {
     }
 
     const { data, error } = await query;
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (isSupabaseSchemaMissingError(error)) {
+        markSupabaseUnavailable();
+        return getMockDeals(includeInactive);
+      }
+      throw new Error(error.message);
+    }
     return (data ?? []) as Deal[];
   },
 
   async createDeal(input: Omit<Deal, 'id' | 'created_at' | 'updated_at'>): Promise<Deal> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       let created!: Deal;
       updateMockDb((db) => {
         const id = db.nextId + 1;
@@ -42,7 +58,7 @@ export const dealsService = {
       return created;
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('deals')
       .insert({
         name: input.name,
@@ -62,7 +78,8 @@ export const dealsService = {
   },
 
   async updateDeal(id: number, patch: Partial<Deal>): Promise<Deal> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       let updated!: Deal;
       updateMockDb((db) => {
         const deals = db.deals.map((d) => {
@@ -76,13 +93,14 @@ export const dealsService = {
     }
 
     const { id: _id, ...dbPatch } = patch;
-    const { data, error } = await supabase.from('deals').update(dbPatch).eq('id', id).select().single();
+    const { data, error } = await client.from('deals').update(dbPatch).eq('id', id).select().single();
     if (error) throw new Error(error.message);
     return data as Deal;
   },
 
   async deleteOrDeactivateDeal(id: number): Promise<{ action: 'deleted' | 'deactivated' }> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       let action: 'deleted' | 'deactivated' = 'deleted';
       updateMockDb((db) => {
         const used = db.orders.some((o) =>
@@ -100,18 +118,18 @@ export const dealsService = {
       return { action };
     }
 
-    const { count } = await supabase
+    const { count } = await client
       .from('order_items')
       .select('id', { count: 'exact', head: true })
       .eq('deal_id', id);
 
     if ((count ?? 0) > 0) {
-      const { error } = await supabase.from('deals').update({ is_active: false }).eq('id', id);
+      const { error } = await client.from('deals').update({ is_active: false }).eq('id', id);
       if (error) throw new Error(error.message);
       return { action: 'deactivated' };
     }
 
-    const { error } = await supabase.from('deals').delete().eq('id', id);
+    const { error } = await client.from('deals').delete().eq('id', id);
     if (error) throw new Error(error.message);
     return { action: 'deleted' };
   },

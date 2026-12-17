@@ -1,14 +1,15 @@
-import { supabase } from '../lib/supabaseClient';
+import { getReadySupabase } from '../lib/supabaseClient';
 import type { Profile, StaffRole } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
 
 export const staffService = {
   async list(): Promise<Profile[]> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       return loadMockDb().staff;
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('profiles')
       .select('*')
       .order('created_at', { ascending: true });
@@ -17,7 +18,8 @@ export const staffService = {
   },
 
   async update(id: string, patch: { is_active?: boolean; role?: StaffRole; full_name?: string }): Promise<Profile> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       let updated!: Profile;
       updateMockDb((db) => {
         const staff = db.staff.map((p) => {
@@ -30,7 +32,7 @@ export const staffService = {
       return updated;
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('profiles')
       .update(patch)
       .eq('id', id)

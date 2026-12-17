@@ -1,17 +1,18 @@
-import { supabase } from '../lib/supabaseClient';
+import { getReadySupabase } from '../lib/supabaseClient';
 import type { Expense, ExpenseCategory } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
 
 export const expensesService = {
   async listByDateRange(from: string, to: string): Promise<Expense[]> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       const db = loadMockDb();
       return db.expenses
         .filter((e) => e.expense_date >= from && e.expense_date <= to)
         .sort((a, b) => b.expense_date.localeCompare(a.expense_date) || b.id - a.id);
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('expenses')
       .select('*')
       .gte('expense_date', from)
@@ -34,7 +35,8 @@ export const expensesService = {
     if (!input.title.trim()) throw new Error('Kharchay ka naam likhein.');
     if (!(input.amount > 0)) throw new Error('Raqam 0 se zyada honi chahiye.');
 
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       let created!: Expense;
       updateMockDb((db) => {
         const id = db.nextId + 1;
@@ -53,7 +55,7 @@ export const expensesService = {
       return created;
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('expenses')
       .insert({
         expense_date: input.expense_date,
@@ -70,7 +72,8 @@ export const expensesService = {
   },
 
   async remove(id: number): Promise<void> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       updateMockDb((db) => ({
         ...db,
         expenses: db.expenses.filter((e) => e.id !== id),
@@ -78,7 +81,7 @@ export const expensesService = {
       return;
     }
 
-    const { error } = await supabase.from('expenses').delete().eq('id', id);
+    const { error } = await client.from('expenses').delete().eq('id', id);
     if (error) throw new Error(error.message);
   },
 };

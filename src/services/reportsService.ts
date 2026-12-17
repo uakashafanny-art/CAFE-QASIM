@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabaseClient';
+import { getReadySupabase } from '../lib/supabaseClient';
 import { getPktToday } from '../lib/format';
 import { computeReportDaily, computeReportSummary, computeTopItems } from '../lib/calculations';
 import type {
@@ -12,39 +12,42 @@ import { loadMockDb } from './mockStore';
 
 export const reportsService = {
   async summary(from: string, to: string): Promise<ReportSummary> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       const db = loadMockDb();
       const orders = db.orders.filter((o) => o.business_date >= from && o.business_date <= to);
       const expenses = db.expenses.filter((e) => e.expense_date >= from && e.expense_date <= to);
       return computeReportSummary(orders, expenses);
     }
 
-    const { data, error } = await supabase.rpc('report_summary', { p_from: from, p_to: to });
+    const { data, error } = await client.rpc('report_summary', { p_from: from, p_to: to });
     if (error) throw new Error(error.message);
     return data as ReportSummary;
   },
 
   async daily(from: string, to: string): Promise<ReportDailyRow[]> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       const db = loadMockDb();
       const orders = db.orders.filter((o) => o.business_date >= from && o.business_date <= to);
       const expenses = db.expenses.filter((e) => e.expense_date >= from && e.expense_date <= to);
       return computeReportDaily(orders, expenses);
     }
 
-    const { data, error } = await supabase.rpc('report_daily', { p_from: from, p_to: to });
+    const { data, error } = await client.rpc('report_daily', { p_from: from, p_to: to });
     if (error) throw new Error(error.message);
     return (data ?? []) as ReportDailyRow[];
   },
 
   async topItems(from: string, to: string, limit = 10): Promise<ReportTopItemRow[]> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       const db = loadMockDb();
       const orders = db.orders.filter((o) => o.business_date >= from && o.business_date <= to);
       return computeTopItems(orders, limit);
     }
 
-    const { data, error } = await supabase.rpc('report_top_items', {
+    const { data, error } = await client.rpc('report_top_items', {
       p_from: from,
       p_to: to,
       p_limit: limit,
@@ -54,7 +57,8 @@ export const reportsService = {
   },
 
   async dashboardToday(user?: { id: string; role: StaffRole }): Promise<DashboardTodayData> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       const db = loadMockDb();
       const today = getPktToday();
       const todaysOrders = db.orders.filter((o) => o.business_date === today);
@@ -83,7 +87,7 @@ export const reportsService = {
       };
     }
 
-    const { data, error } = await supabase.rpc('dashboard_today');
+    const { data, error } = await client.rpc('dashboard_today');
     if (error) throw new Error(error.message);
     return data as DashboardTodayData;
   },

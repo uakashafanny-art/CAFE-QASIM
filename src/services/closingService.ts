@@ -1,11 +1,12 @@
-import { supabase } from '../lib/supabaseClient';
+import { getReadySupabase } from '../lib/supabaseClient';
 import { computeReportSummary } from '../lib/calculations';
 import type { CashClosing } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
 
 export const closingService = {
   async expected(date: string, openingCash: number): Promise<number> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       const db = loadMockDb();
       const dayOrders = db.orders.filter((o) => o.business_date === date);
       const dayExpenses = db.expenses.filter((e) => e.expense_date === date);
@@ -13,7 +14,7 @@ export const closingService = {
       return Math.round(openingCash + summary.counter_sales + summary.online_sales - summary.expenses_total);
     }
 
-    const { data, error } = await supabase.rpc('closing_expected', {
+    const { data, error } = await client.rpc('closing_expected', {
       p_date: date,
       p_opening_cash: Math.round(openingCash),
     });
@@ -22,12 +23,13 @@ export const closingService = {
   },
 
   async list(): Promise<CashClosing[]> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       const db = loadMockDb();
       return [...db.cash_closings].sort((a, b) => b.closing_date.localeCompare(a.closing_date));
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('cash_closings')
       .select('*')
       .order('closing_date', { ascending: false })
@@ -45,7 +47,8 @@ export const closingService = {
     note?: string | null;
     created_by?: string | null;
   }): Promise<CashClosing> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       let saved!: CashClosing;
       updateMockDb((db) => {
         const existing = db.cash_closings.find((c) => c.closing_date === input.closing_date);
@@ -85,7 +88,7 @@ export const closingService = {
       return saved;
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('cash_closings')
       .upsert(
         {

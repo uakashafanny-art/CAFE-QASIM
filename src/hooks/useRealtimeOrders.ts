@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../lib/supabaseClient';
+import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import { getReadySupabase } from '../lib/supabaseClient';
 import { MOCK_ORDER_EVENT } from '../services/mockStore';
 import type { Order } from '../types/db';
 import { useToast } from '../context/ToastContext';
@@ -27,35 +28,39 @@ export function useRealtimeOrders(options: {
 
     window.addEventListener(MOCK_ORDER_EVENT, handleMockOrder);
 
-    const client = supabase;
-    if (!client) {
-      return () => {
-        window.removeEventListener(MOCK_ORDER_EVENT, handleMockOrder);
-      };
-    }
+    let cancelled = false;
+    let activeClient: SupabaseClient | null = null;
+    let activeChannel: RealtimeChannel | null = null;
 
-    const channel = client
-      .channel('cafe-qasim-orders-realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'orders' },
-        (payload) => {
-          queryClient.invalidateQueries({ queryKey: ['orders'] });
-          queryClient.invalidateQueries({ queryKey: ['dashboard-today'] });
-          if (payload.eventType === 'INSERT') {
-            const row = payload.new as Partial<Order>;
-            if (row.source === 'online' && row.order_no) {
-              showToast(`Naya online order #${row.order_no}`, 'info');
-              options.onNewOnlineOrder?.(row.order_no);
+    getReadySupabase().then((client) => {
+      if (cancelled || !client) return;
+      activeClient = client;
+      activeChannel = client
+        .channel('cafe-qasim-orders-realtime')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'orders' },
+          (payload) => {
+            queryClient.invalidateQueries({ queryKey: ['orders'] });
+            queryClient.invalidateQueries({ queryKey: ['dashboard-today'] });
+            if (payload.eventType === 'INSERT') {
+              const row = payload.new as Partial<Order>;
+              if (row.source === 'online' && row.order_no) {
+                showToast(`Naya online order #${row.order_no}`, 'info');
+                options.onNewOnlineOrder?.(row.order_no);
+              }
             }
           }
-        }
-      )
-      .subscribe();
+        )
+        .subscribe();
+    });
 
     return () => {
+      cancelled = true;
       window.removeEventListener(MOCK_ORDER_EVENT, handleMockOrder);
-      client.removeChannel(channel);
+      if (activeClient && activeChannel) {
+        activeClient.removeChannel(activeChannel);
+      }
     };
   }, [options.enabled, options.onNewOnlineOrder, queryClient, showToast]);
 }

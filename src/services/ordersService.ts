@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabaseClient';
+import { getReadySupabase } from '../lib/supabaseClient';
 import { getPktToday } from '../lib/format';
 import { calculatePosTotals, getNextOnlineStatus } from '../lib/calculations';
 import { normalizePkPhone, validateCheckoutInput } from '../lib/validators';
@@ -35,7 +35,8 @@ export const ordersService = {
       throw new Error('Cart khali hai. Pehle items add karein.');
     }
 
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       let resultOrder!: Order;
       updateMockDb((db) => {
         if (!db.settings.online_orders_enabled) {
@@ -145,7 +146,7 @@ export const ordersService = {
       return { order_no: resultOrder.order_no, total: resultOrder.total };
     }
 
-    const { data, error } = await supabase.rpc('place_online_order', {
+    const { data, error } = await client.rpc('place_online_order', {
       payload: {
         ...payload,
         customer_phone: normalizePkPhone(payload.customer_phone),
@@ -157,7 +158,8 @@ export const ordersService = {
 
   async trackOrder(orderNo: number, phone: string): Promise<TrackOrderResponse | null> {
     const normalized = normalizePkPhone(phone.trim());
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       const db = loadMockDb();
       const found = db.orders.find(
         (o) =>
@@ -181,7 +183,7 @@ export const ordersService = {
       };
     }
 
-    const { data, error } = await supabase.rpc('track_order', {
+    const { data, error } = await client.rpc('track_order', {
       p_order_no: orderNo,
       p_phone: normalized,
     });
@@ -198,7 +200,8 @@ export const ordersService = {
       throw new Error('POS cart khali hai.');
     }
 
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       let createdOrder!: Order;
       updateMockDb((db) => {
         let nextId = db.nextId;
@@ -302,7 +305,7 @@ export const ordersService = {
       return createdOrder;
     }
 
-    const { data, error } = await supabase.rpc('create_counter_order', { payload });
+    const { data, error } = await client.rpc('create_counter_order', { payload });
     if (error) throw new Error(error.message);
     const rpcRes = data as { id: string };
     const full = await this.getById(rpcRes.id);
@@ -314,7 +317,8 @@ export const ordersService = {
     const page = filter.page ?? 1;
     const pageSize = filter.pageSize ?? 25;
 
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       const db = loadMockDb();
       let list = [...db.orders];
 
@@ -348,7 +352,7 @@ export const ordersService = {
       };
     }
 
-    let query = supabase
+    let query = client
       .from('orders')
       .select('*, order_items(*)', { count: 'exact' })
       .order('created_at', { ascending: false });
@@ -388,12 +392,13 @@ export const ordersService = {
   },
 
   async getById(id: string): Promise<Order | null> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       const db = loadMockDb();
       return db.orders.find((o) => o.id === id) ?? null;
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('orders')
       .select('*, order_items(*), order_status_history(*)')
       .eq('id', id)
@@ -418,7 +423,8 @@ export const ordersService = {
     note?: string,
     staffUser?: { id: string; full_name: string }
   ): Promise<void> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       updateMockDb((db) => {
         let nextId = db.nextId;
         const orders = db.orders.map((o) => {
@@ -458,7 +464,7 @@ export const ordersService = {
       return;
     }
 
-    const { error } = await supabase.rpc('update_order_status', {
+    const { error } = await client.rpc('update_order_status', {
       p_order_id: orderId,
       p_new_status: newStatus,
       p_note: note ?? null,
@@ -475,7 +481,8 @@ export const ordersService = {
       throw new Error('Cancel karne ki wajah (reason) likhna zaroori hai.');
     }
 
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       updateMockDb((db) => {
         let nextId = db.nextId;
         const orders = db.orders.map((o) => {
@@ -512,7 +519,7 @@ export const ordersService = {
       return;
     }
 
-    const { error } = await supabase.rpc('cancel_order', {
+    const { error } = await client.rpc('cancel_order', {
       p_order_id: orderId,
       p_reason: reason.trim(),
     });

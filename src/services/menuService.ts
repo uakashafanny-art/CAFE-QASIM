@@ -1,6 +1,22 @@
-import { supabase } from '../lib/supabaseClient';
+import {
+  getReadySupabase,
+  isSupabaseSchemaMissingError,
+  markSupabaseUnavailable,
+} from '../lib/supabaseClient';
 import type { Category, MenuItem } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
+
+function getMockMenu(includeInactive: boolean): MenuData {
+  const db = loadMockDb();
+  const categories = includeInactive
+    ? [...db.categories].sort((a, b) => a.sort_order - b.sort_order)
+    : db.categories.filter((c) => c.is_active).sort((a, b) => a.sort_order - b.sort_order);
+  const catMap = new Map(db.categories.map((c) => [c.id, c.name]));
+  const items = (includeInactive ? db.menu_items : db.menu_items.filter((i) => i.is_active))
+    .map((i) => ({ ...i, category_name: catMap.get(i.category_id) ?? i.category_name }))
+    .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+  return { categories, items };
+}
 
 export interface MenuData {
   categories: Category[];
@@ -9,20 +25,13 @@ export interface MenuData {
 
 export const menuService = {
   async getMenu(includeInactive = false): Promise<MenuData> {
-    if (!supabase) {
-      const db = loadMockDb();
-      const categories = includeInactive
-        ? [...db.categories].sort((a, b) => a.sort_order - b.sort_order)
-        : db.categories.filter((c) => c.is_active).sort((a, b) => a.sort_order - b.sort_order);
-      const catMap = new Map(db.categories.map((c) => [c.id, c.name]));
-      const items = (includeInactive ? db.menu_items : db.menu_items.filter((i) => i.is_active))
-        .map((i) => ({ ...i, category_name: catMap.get(i.category_id) ?? i.category_name }))
-        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
-      return { categories, items };
+    const client = await getReadySupabase();
+    if (!client) {
+      return getMockMenu(includeInactive);
     }
 
-    let catQuery = supabase.from('categories').select('*').order('sort_order', { ascending: true });
-    let itemQuery = supabase
+    let catQuery = client.from('categories').select('*').order('sort_order', { ascending: true });
+    let itemQuery = client
       .from('menu_items')
       .select('*, categories(name)')
       .order('sort_order', { ascending: true })
@@ -38,8 +47,14 @@ export const menuService = {
       itemQuery,
     ]);
 
-    if (catErr) throw new Error(catErr.message);
-    if (itemErr) throw new Error(itemErr.message);
+    if (catErr || itemErr) {
+      const err = catErr ?? itemErr;
+      if (isSupabaseSchemaMissingError(err)) {
+        markSupabaseUnavailable();
+        return getMockMenu(includeInactive);
+      }
+      throw new Error(err!.message);
+    }
 
     const mappedItems: MenuItem[] = (items ?? []).map((row: Record<string, unknown>) => ({
       id: Number(row.id),
@@ -67,7 +82,8 @@ export const menuService = {
   },
 
   async createItem(input: Omit<MenuItem, 'id' | 'created_at' | 'updated_at'>): Promise<MenuItem> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       let created!: MenuItem;
       updateMockDb((db) => {
         const id = db.nextId + 1;
@@ -88,7 +104,7 @@ export const menuService = {
       return created;
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('menu_items')
       .insert({
         category_id: input.category_id,
@@ -109,7 +125,8 @@ export const menuService = {
   },
 
   async updateItem(id: number, patch: Partial<MenuItem>): Promise<MenuItem> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       let updated!: MenuItem;
       updateMockDb((db) => {
         const menu_items = db.menu_items.map((item) => {
@@ -130,7 +147,7 @@ export const menuService = {
     }
 
     const { category_name: _ignored, id: _id, ...dbPatch } = patch;
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('menu_items')
       .update(dbPatch)
       .eq('id', id)
@@ -141,7 +158,8 @@ export const menuService = {
   },
 
   async deleteOrDeactivateItem(id: number): Promise<{ action: 'deleted' | 'deactivated' }> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       let action: 'deleted' | 'deactivated' = 'deleted';
       updateMockDb((db) => {
         const usedInOrders = db.orders.some((o) =>
@@ -162,18 +180,18 @@ export const menuService = {
       return { action };
     }
 
-    const { count } = await supabase
+    const { count } = await client
       .from('order_items')
       .select('id', { count: 'exact', head: true })
       .eq('menu_item_id', id);
 
     if ((count ?? 0) > 0) {
-      const { error } = await supabase.from('menu_items').update({ is_active: false }).eq('id', id);
+      const { error } = await client.from('menu_items').update({ is_active: false }).eq('id', id);
       if (error) throw new Error(error.message);
       return { action: 'deactivated' };
     }
 
-    const { error } = await supabase.from('menu_items').delete().eq('id', id);
+    const { error } = await client.from('menu_items').delete().eq('id', id);
     if (error) throw new Error(error.message);
     return { action: 'deleted' };
   },
@@ -188,7 +206,8 @@ export const menuService = {
       banner_caption?: string | null;
     }
   ): Promise<Category> {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       let updated!: Category;
       updateMockDb((db) => {
         const categories = db.categories.map((cat) => {
@@ -204,7 +223,7 @@ export const menuService = {
       return updated;
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('categories')
       .update(patch)
       .eq('id', categoryId)

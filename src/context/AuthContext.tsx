@@ -1,5 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import {
+  getReadySupabase,
+  isSupabaseCurrentlyReady,
+  subscribeSupabaseReady,
+} from '../lib/supabaseClient';
 import { loadMockDb } from '../services/mockStore';
 import type { Profile, StaffRole } from '../types/db';
 
@@ -19,17 +23,19 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [supabaseReady, setSupabaseReady] = useState<boolean>(() => isSupabaseCurrentlyReady());
 
   const loadSupabaseProfile = useCallback(async (uid: string, email?: string) => {
-    if (!supabase) return null;
-    const { data, error } = await supabase.from('profiles').select('*').eq('id', uid).single();
+    const client = await getReadySupabase();
+    if (!client) return null;
+    const { data, error } = await client.from('profiles').select('*').eq('id', uid).single();
     if (error || !data) {
-      await supabase.auth.signOut();
+      await client.auth.signOut();
       throw new Error('Staff profile nahi mila. Owner se rabta karein.');
     }
     const profile = data as Profile;
     if (!profile.is_active) {
-      await supabase.auth.signOut();
+      await client.auth.signOut();
       throw new Error('Aap ka account band hai.');
     }
     return { ...profile, email: email ?? profile.email };
@@ -37,9 +43,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    const unsubReady = subscribeSupabaseReady((ready) => {
+      if (active) setSupabaseReady(ready);
+    });
+    let authUnsub: (() => void) | null = null;
 
     async function init() {
-      if (!supabase) {
+      const client = await getReadySupabase();
+      if (active) setSupabaseReady(Boolean(client));
+
+      if (!client) {
         try {
           const raw = localStorage.getItem(MOCK_SESSION_KEY);
           if (raw && active) {
@@ -61,7 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        const { data } = await supabase.auth.getSession();
+        const { data } = await client.auth.getSession();
         if (data.session?.user && active) {
           const profile = await loadSupabaseProfile(data.session.user.id, data.session.user.email);
           if (active) setUser(profile);
@@ -71,28 +84,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } finally {
         if (active) setLoading(false);
       }
+
+      if (active) {
+        const { data: sub } = client.auth.onAuthStateChange(async (_event, session) => {
+          if (!session?.user) {
+            setUser(null);
+            return;
+          }
+          try {
+            const profile = await loadSupabaseProfile(session.user.id, session.user.email);
+            setUser(profile);
+          } catch {
+            setUser(null);
+          }
+        });
+        authUnsub = () => sub.subscription.unsubscribe();
+      }
     }
 
     init();
 
-    if (!supabase) return () => { active = false; };
-
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (!session?.user) {
-        setUser(null);
-        return;
-      }
-      try {
-        const profile = await loadSupabaseProfile(session.user.id, session.user.email);
-        setUser(profile);
-      } catch {
-        setUser(null);
-      }
-    });
-
     return () => {
       active = false;
-      sub.subscription.unsubscribe();
+      unsubReady();
+      authUnsub?.();
     };
   }, [loadSupabaseProfile]);
 
@@ -103,7 +118,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error('Email aur password dono likhein.');
       }
 
-      if (!supabase) {
+      const client = await getReadySupabase();
+      if (!client) {
         const db = loadMockDb();
         const found = db.staff.find((s) => (s.email ?? '').toLowerCase() === cleanEmail);
         if (!found) {
@@ -117,7 +133,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await client.auth.signInWithPassword({
         email: cleanEmail,
         password,
       });
@@ -140,12 +156,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    if (!supabase) {
+    const client = await getReadySupabase();
+    if (!client) {
       localStorage.removeItem(MOCK_SESSION_KEY);
       setUser(null);
       return;
     }
-    await supabase.auth.signOut();
+    await client.auth.signOut();
     setUser(null);
   }, []);
 
@@ -154,7 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         loading,
-        isConfigured: isSupabaseConfigured,
+        isConfigured: supabaseReady,
         signIn,
         signInMockRole,
         signOut,
