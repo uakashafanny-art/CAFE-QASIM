@@ -1,9 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import {
-  getReadySupabase,
-  isSupabaseCurrentlyReady,
-  subscribeSupabaseReady,
-} from '../lib/supabaseClient';
+import { supabase } from '../lib/supabaseClient';
 import { loadMockDb } from '../services/mockStore';
 import type { Profile, StaffRole } from '../types/db';
 
@@ -23,10 +19,10 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [supabaseReady, setSupabaseReady] = useState<boolean>(() => isSupabaseCurrentlyReady());
+  const [supabaseReady, setSupabaseReady] = useState<boolean>(() => Boolean(supabase));
 
   const loadSupabaseProfile = useCallback(async (uid: string, email?: string) => {
-    const client = await getReadySupabase();
+    const client = supabase;
     if (!client) return null;
     const { data, error } = await client.from('profiles').select('*').eq('id', uid).single();
     if (error || !data) {
@@ -43,13 +39,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    const unsubReady = subscribeSupabaseReady((ready) => {
-      if (active) setSupabaseReady(ready);
-    });
     let authUnsub: (() => void) | null = null;
 
     async function init() {
-      const client = await getReadySupabase();
+      const client = supabase;
       if (active) setSupabaseReady(Boolean(client));
 
       if (!client) {
@@ -106,7 +99,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       active = false;
-      unsubReady();
       authUnsub?.();
     };
   }, [loadSupabaseProfile]);
@@ -118,7 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error('Email aur password dono likhein.');
       }
 
-      const client = await getReadySupabase();
+      const client = supabase;
       if (!client) {
         const db = loadMockDb();
         const found = db.staff.find((s) => (s.email ?? '').toLowerCase() === cleanEmail);
@@ -156,7 +148,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    const client = await getReadySupabase();
+    const client = supabase;
     if (!client) {
       localStorage.removeItem(MOCK_SESSION_KEY);
       setUser(null);
