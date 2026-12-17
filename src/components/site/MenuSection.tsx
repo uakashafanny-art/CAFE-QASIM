@@ -101,9 +101,9 @@ export function MenuSection({
               onClick={() => setActiveCategory(cat)}
               onMouseEnter={() => setActiveCategory(cat)}
               onFocus={() => setActiveCategory(cat)}
-              className={`shrink-0 px-[18px] py-[10px] rounded-full font-extrabold text-[14px] transition-colors cursor-pointer whitespace-nowrap border ${
+              className={`shrink-0 px-[18px] py-[10px] rounded-full font-extrabold text-[14px] transition-all duration-300 ease-out cursor-pointer whitespace-nowrap border-2 ${
                 isSelected
-                  ? 'bg-[var(--accent-strong)] text-white border-[var(--accent-strong)]'
+                  ? 'bg-[var(--accent-strong)] text-white border-[var(--accent-strong)] ring-2 ring-orange-300 ring-offset-2 ring-offset-[var(--background)] shadow-[0_0_0_3px_rgba(249,115,22,0.16)]'
                   : 'bg-[var(--tab-bg)] text-[var(--tab-text)] border-[var(--border)] hover:border-[var(--accent-strong)]/50'
               }`}
             >
