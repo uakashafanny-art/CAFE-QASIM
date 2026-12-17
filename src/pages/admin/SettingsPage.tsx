@@ -74,7 +74,7 @@ export default function SettingsPage() {
   });
 
   return (
-    <AdminLayout title="Cafe Settings">
+    <AdminLayout title="Website Settings">
       {isLoading ? (
         <div className="h-64 bg-[var(--skeleton-bg)] border border-[var(--border)] rounded-2xl animate-pulse" />
       ) : error ? (
