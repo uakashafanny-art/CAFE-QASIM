@@ -17,7 +17,7 @@ export function Hero({ settings }: HeroProps) {
           <video key={settings.hero_video_url} src={settings.hero_video_url} poster={settings.hero_image_url || HERO_IMAGE} autoPlay muted loop playsInline preload="metadata" className="w-full h-full object-cover block" aria-label="Cafe Qasim homepage video" />
         ) : (
           <img src={settings.hero_image_url || HERO_IMAGE} alt="Garam Chicken Karahi — Cafe Qasim" referrerPolicy="no-referrer" className="w-full h-full object-cover animate-hero-zoom block" />
-        )
+        )}
 
         {/* Subtle CSS steam wisps over hot karahi */}
         <div
