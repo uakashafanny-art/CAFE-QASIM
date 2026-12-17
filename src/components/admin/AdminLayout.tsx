@@ -74,12 +74,12 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
     { to: '/admin/pos', label: 'Counter POS', icon: Calculator, end: false },
     { to: '/admin/orders', label: 'Orders', icon: ClipboardList, end: false },
     { to: '/admin/menu', label: 'Menu', icon: ShoppingBag, end: false },
-    { to: '/admin/banners', label: 'Banners', icon: Film, end: false },
+    { to: '/admin/banners', label: 'Website Videos', icon: Film, end: false },
     { to: '/admin/deals', label: 'Deals', icon: Tag, end: false },
     { to: '/admin/expenses', label: 'Expenses', icon: Receipt, end: false },
     { to: '/admin/reports', label: 'Reports', icon: BarChart3, end: false },
     { to: '/admin/closing', label: 'Cash Closing', icon: Wallet, end: false },
-    { to: '/admin/settings', label: 'Settings', icon: SettingsIcon, end: false },
+    { to: '/admin/settings', label: 'Website Settings', icon: SettingsIcon, end: false },
   ];
 
   const handleLogout = async () => {
