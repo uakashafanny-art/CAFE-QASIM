@@ -87,6 +87,11 @@ export interface Settings {
   all_banner_poster_url?: string | null;
   all_banner_image_url?: string | null;
   all_banner_caption?: string | null;
+  hero_video_url?: string | null;
+  hero_image_url?: string | null;
+  hero_badge_1?: string | null;
+  hero_badge_2?: string | null;
+  hero_badge_3?: string | null;
   updated_at?: string;
 }
 
