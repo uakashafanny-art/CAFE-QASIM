@@ -61,13 +61,13 @@ function migrateMockDb(state: MockDatabaseState): MockDatabaseState {
       banner_type: normalizeBannerType(c.banner_type),
     })),
     menu_items: (state.menu_items ?? SEED_MENU_ITEMS).map((item) => {
-      if (item.image_url && item.image_url.startsWith('/src/assets/images/')) {
+      if (!item.image_url || item.image_url.startsWith('/src/assets/images/')) {
         return { ...item, image_url: seedItemImageMap.get(item.id) ?? item.image_url };
       }
       return item;
     }),
     deals: (state.deals ?? SEED_DEALS).map((deal) => {
-      if (deal.image_url && deal.image_url.startsWith('/src/assets/images/')) {
+      if (!deal.image_url || deal.image_url.startsWith('/src/assets/images/')) {
         return { ...deal, image_url: seedDealImageMap.get(deal.id) ?? deal.image_url };
       }
       return deal;

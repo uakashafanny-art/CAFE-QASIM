@@ -58,7 +58,6 @@ export default function PosPage() {
   const tapTimerRef = useRef<number | null>(null);
   const [headerHeight, setHeaderHeight] = useState(58);
 
-  // Keep sticky Bill Panel flush below the sticky AdminLayout header
   useEffect(() => {
     const headerEl = document.querySelector('header');
     if (!headerEl) return;
@@ -163,7 +162,6 @@ export default function PosPage() {
     if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
     tapTimerRef.current = window.setTimeout(() => setLastTappedKey(null), 220);
 
-    // If previous bill finished and admin taps a new item, start fresh bill automatically
     if (completedOrder) {
       setCompletedOrder(null);
       setDiscountType('amount');
@@ -270,24 +268,24 @@ export default function PosPage() {
       }
     >
       {cart.length === 0 ? (
-        <p className="text-xs text-[#a7d8cb] py-3 px-2 text-center bg-[#06231f]/60 rounded-xl border border-dashed border-[#0e5a4d]">
+        <p className="text-xs text-[var(--muted)] py-3 px-2 text-center bg-[var(--bg)] rounded-xl border border-dashed border-[var(--border)]">
           Neeche se items par tap karein — har tap par 1 quantity add hogi
         </p>
       ) : (
         cart.map((line) => (
           <div
             key={line.key}
-            className="flex items-center justify-between gap-2 bg-[#06231f] border border-[#0e5a4d]/70 rounded-xl px-2.5 py-1.5"
+            className="flex items-center justify-between gap-2 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-2.5 py-1.5"
           >
             <div className="min-w-0 flex-1">
-              <div className="text-xs sm:text-sm font-bold text-white truncate">{line.name}</div>
+              <div className="text-xs sm:text-sm font-bold text-[var(--text)] truncate">{line.name}</div>
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => updateLineQty(line.key, -1)}
                 aria-label={`Decrease ${line.name}`}
-                className="w-7 h-7 rounded-full bg-[#0b453c] hover:bg-[#0e5a4d] text-white flex items-center justify-center cursor-pointer"
+                className="w-7 h-7 rounded-full bg-[var(--qty-bg)] hover:opacity-85 text-[var(--qty-text)] flex items-center justify-center cursor-pointer"
               >
                 <Minus className="w-3 h-3" />
               </button>
@@ -296,19 +294,19 @@ export default function PosPage() {
                 type="button"
                 onClick={() => updateLineQty(line.key, 1)}
                 aria-label={`Increase ${line.name}`}
-                className="w-7 h-7 rounded-full bg-[#0b453c] hover:bg-[#0e5a4d] text-white flex items-center justify-center cursor-pointer"
+                className="w-7 h-7 rounded-full bg-[var(--qty-bg)] hover:opacity-85 text-[var(--qty-text)] flex items-center justify-center cursor-pointer"
               >
                 <Plus className="w-3 h-3" />
               </button>
             </div>
-            <div className="text-xs font-black text-[#fb923c] tabular-nums shrink-0 min-w-[48px] text-right">
+            <div className="text-xs font-black text-[var(--price)] tabular-nums shrink-0 min-w-[48px] text-right">
               {formatRs(line.rate * line.qty)}
             </div>
             <button
               type="button"
               onClick={() => setCart((p) => p.filter((x) => x.key !== line.key))}
               aria-label={`Remove ${line.name}`}
-              className="p-1 text-[#a7d8cb] hover:text-[#ef4444] cursor-pointer shrink-0"
+              className="p-1 text-[var(--muted)] hover:text-[var(--danger)] cursor-pointer shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -324,11 +322,11 @@ export default function PosPage() {
       <div className="min-w-0 flex flex-col">
         <label
           htmlFor={`${idPrefix}-discount`}
-          className="block text-[11px] font-bold text-[#a7d8cb] mb-1 leading-tight whitespace-nowrap truncate"
+          className="block text-[11px] font-bold text-[var(--muted)] mb-1 leading-tight whitespace-nowrap truncate"
         >
           Discount
         </label>
-        <div className="flex items-center gap-1 h-[52px] min-h-[52px] px-2 rounded-xl bg-[#06231f] border border-[#0e5a4d] focus-within:border-[#f97316]">
+        <div className="flex items-center gap-1 h-[52px] min-h-[52px] px-2 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] focus-within:border-[var(--accent-strong)]">
           <input
             id={`${idPrefix}-discount`}
             type="number"
@@ -336,12 +334,12 @@ export default function PosPage() {
             value={discountInput}
             onChange={(e) => setDiscountInput(e.target.value)}
             placeholder="0"
-            className="w-full min-w-0 bg-transparent text-white text-sm font-bold outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            className="w-full min-w-0 bg-transparent text-[var(--text)] text-sm font-bold outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           />
           <div
             role="group"
             aria-label="Discount type"
-            className="shrink-0 inline-flex items-center bg-[#08302a] border border-[#0e5a4d] rounded-lg p-0.5"
+            className="shrink-0 inline-flex items-center bg-[var(--surface-2)] border border-[var(--border)] rounded-lg p-0.5"
           >
             <button
               type="button"
@@ -349,8 +347,8 @@ export default function PosPage() {
               aria-pressed={discountType === 'amount'}
               className={`px-1.5 py-1 text-[10px] font-black leading-none rounded-md transition-colors cursor-pointer ${
                 discountType === 'amount'
-                  ? 'bg-[#f97316] text-white'
-                  : 'text-[#a7d8cb] hover:text-white'
+                  ? 'bg-[var(--accent-strong)] text-white'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
               Rs
@@ -361,8 +359,8 @@ export default function PosPage() {
               aria-pressed={discountType === 'percent'}
               className={`px-1.5 py-1 text-[10px] font-black leading-none rounded-md transition-colors cursor-pointer ${
                 discountType === 'percent'
-                  ? 'bg-[#f97316] text-white'
-                  : 'text-[#a7d8cb] hover:text-white'
+                  ? 'bg-[var(--accent-strong)] text-white'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
               %
@@ -375,7 +373,7 @@ export default function PosPage() {
       <div className="min-w-0 flex flex-col">
         <label
           htmlFor={`${idPrefix}-delivery`}
-          className="block text-[11px] font-bold text-[#a7d8cb] mb-1 leading-tight whitespace-nowrap truncate"
+          className="block text-[11px] font-bold text-[var(--muted)] mb-1 leading-tight whitespace-nowrap truncate"
         >
           Delivery (Rs)
         </label>
@@ -386,7 +384,7 @@ export default function PosPage() {
           value={deliveryInput}
           onChange={(e) => setDeliveryInput(e.target.value)}
           placeholder="0"
-          className="w-full h-[52px] min-h-[52px] px-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] focus:border-[#f97316] text-white text-sm font-bold outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-full h-[52px] min-h-[52px] px-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] text-sm font-bold outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
       </div>
 
@@ -394,7 +392,7 @@ export default function PosPage() {
       <div className="min-w-0 flex flex-col">
         <label
           htmlFor={`${idPrefix}-received`}
-          className="block text-[11px] font-bold text-[#a7d8cb] mb-1 leading-tight whitespace-nowrap truncate"
+          className="block text-[11px] font-bold text-[var(--muted)] mb-1 leading-tight whitespace-nowrap truncate"
         >
           Cash Received
         </label>
@@ -405,19 +403,19 @@ export default function PosPage() {
           value={receivedInput}
           onChange={(e) => setReceivedInput(e.target.value)}
           placeholder="Optional"
-          className="w-full h-[52px] min-h-[52px] px-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] focus:border-[#f97316] text-white placeholder-[#a7d8cb]/60 text-sm font-bold outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-full h-[52px] min-h-[52px] px-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-sm font-bold outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
       </div>
 
       {/* 4. Wapsi (Change) */}
       <div className="min-w-0 flex flex-col">
-        <span className="block text-[11px] font-bold text-[#a7d8cb] mb-1 leading-tight whitespace-nowrap truncate">
+        <span className="block text-[11px] font-bold text-[var(--muted)] mb-1 leading-tight whitespace-nowrap truncate">
           Wapsi (Change)
         </span>
-        <div className="w-full h-[52px] min-h-[52px] px-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] flex items-center justify-end tabular-nums">
+        <div className="w-full h-[52px] min-h-[52px] px-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] flex items-center justify-end tabular-nums">
           <span
             className={`text-sm font-black ${
-              totals.changeGiven !== null ? 'text-[#22c55e]' : 'text-[#a7d8cb]'
+              totals.changeGiven !== null ? 'text-[var(--success)]' : 'text-[var(--muted)]'
             }`}
           >
             {totals.changeGiven !== null ? formatRs(totals.changeGiven) : '—'}
@@ -429,29 +427,29 @@ export default function PosPage() {
 
   const renderTotalsSummary = () => (
     <div className="space-y-1 text-xs sm:text-sm tabular-nums">
-      <div className="flex justify-between gap-2 text-[#a7d8cb]">
+      <div className="flex justify-between gap-2 text-[var(--muted)]">
         <span>Subtotal</span>
-        <span className="font-bold text-white">{formatRs(totals.subtotal)}</span>
+        <span className="font-bold text-[var(--text)]">{formatRs(totals.subtotal)}</span>
       </div>
-      <div className="flex justify-between gap-2 text-[#a7d8cb]">
+      <div className="flex justify-between gap-2 text-[var(--muted)]">
         <span>Discount</span>
-        <span className={totals.discount > 0 ? 'font-bold text-[#fca5a5]' : 'font-semibold'}>
+        <span className={totals.discount > 0 ? 'font-bold text-[var(--danger-text)]' : 'font-semibold'}>
           {totals.discount > 0 ? `-${formatRs(totals.discount)}` : formatRs(0)}
         </span>
       </div>
-      <div className="flex justify-between gap-2 text-[#a7d8cb]">
+      <div className="flex justify-between gap-2 text-[var(--muted)]">
         <span>Delivery</span>
-        <span className="font-semibold text-white">{formatRs(totals.deliveryFee)}</span>
+        <span className="font-semibold text-[var(--text)]">{formatRs(totals.deliveryFee)}</span>
       </div>
-      <div className="flex justify-between gap-2 items-baseline border-t border-dashed border-[#2b7a68] pt-1.5 text-sm xl:text-base font-black text-white">
+      <div className="flex justify-between gap-2 items-baseline border-t border-dashed border-[var(--dashed-border)] pt-1.5 text-sm xl:text-base font-black text-[var(--text)]">
         <span className="whitespace-nowrap">TOTAL (Cash)</span>
-        <span className="text-[#fb923c] text-base xl:text-lg whitespace-nowrap">{formatRs(totals.total)}</span>
+        <span className="text-[var(--price)] text-base xl:text-lg whitespace-nowrap">{formatRs(totals.total)}</span>
       </div>
     </div>
   );
 
   const billButtonClass =
-    'min-h-[56px] h-[56px] rounded-full font-black text-base transition-colors cursor-pointer bg-[#f97316] hover:bg-[#fb923c] text-white shadow-lg disabled:bg-[#0b453c] disabled:text-[#a7d8cb]/60 disabled:border disabled:border-[#0e5a4d] disabled:shadow-none disabled:cursor-not-allowed';
+    'min-h-[56px] h-[56px] rounded-full font-black text-base transition-colors cursor-pointer bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white shadow-lg disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:border disabled:border-[var(--border)] disabled:shadow-none disabled:cursor-not-allowed';
 
   return (
     <AdminLayout title="Counter Billing (POS)">
@@ -459,28 +457,27 @@ export default function PosPage() {
         {/* TOP STICKY BILL PANEL (Always visible above Categories + Items) */}
         <div
           style={{ top: `${headerHeight}px` }}
-          className="sticky z-20 bg-[#06231f] pt-2 pb-2 -mt-2"
+          className="sticky z-20 bg-[var(--bg)] pt-2 pb-2 -mt-2"
         >
           <section
             aria-label="Counter Bill Panel"
-            className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl shadow-[0_12px_28px_rgba(4,26,22,0.85)] max-h-[calc(100dvh-4.5rem)] pb-[env(safe-area-inset-bottom)]"
+            className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-[var(--pos-shadow)] max-h-[calc(100dvh-4.5rem)] pb-[env(safe-area-inset-bottom)]"
           >
           {completedOrder ? (
-            /* Success State Inside Bill Panel */
             <div className="p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-full bg-[#22c55e]/20 border border-[#22c55e]/40 flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="w-5 h-5 text-[#22c55e]" />
+                <div className="w-10 h-10 rounded-full bg-[var(--success-soft)] border border-[var(--success-border)] flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-5 h-5 text-[var(--success)]" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-base sm:text-lg font-black text-white">
+                  <div className="text-base sm:text-lg font-black text-[var(--text)]">
                     Bill #{completedOrder.order_no} save ho gaya
                   </div>
-                  <div className="text-xs sm:text-sm text-[#a7d8cb] tabular-nums">
-                    Total: <span className="font-black text-[#fb923c]">{formatRs(completedOrder.total)}</span>
+                  <div className="text-xs sm:text-sm text-[var(--muted)] tabular-nums">
+                    Total: <span className="font-black text-[var(--price)]">{formatRs(completedOrder.total)}</span>
                     {completedOrder.change_given !== null && completedOrder.change_given !== undefined && (
                       <>
-                        {' · '}Wapsi: <span className="font-black text-[#22c55e]">{formatRs(completedOrder.change_given)}</span>
+                        {' · '}Wapsi: <span className="font-black text-[var(--success)]">{formatRs(completedOrder.change_given)}</span>
                       </>
                     )}
                   </div>
@@ -492,15 +489,15 @@ export default function PosPage() {
                   type="button"
                   onClick={handleReprint}
                   disabled={reprinting}
-                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 sm:px-5 rounded-full bg-[#0b453c] hover:bg-[#0e5a4d] border border-[#0e5a4d] text-white font-bold text-sm cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 sm:px-5 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-sm cursor-pointer disabled:opacity-50"
                 >
-                  <Printer className="w-4 h-4 text-[#fb923c]" />
+                  <Printer className="w-4 h-4 text-[var(--accent-strong)]" />
                   <span>{reprinting ? 'Printing...' : 'Dobara Print'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={resetForNewBill}
-                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 sm:px-6 rounded-full bg-[#f97316] hover:bg-[#fb923c] text-white font-black text-sm shadow-lg cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 sm:px-6 rounded-full bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm shadow-lg cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" />
                   <span>Naya Bill</span>
@@ -509,19 +506,19 @@ export default function PosPage() {
             </div>
           ) : (
             <>
-              {/* MOBILE & TABLET PORTRAIT (<1024px): Collapsed Top Bar + Smooth Expandable Details */}
+              {/* MOBILE & TABLET PORTRAIT (<1024px) */}
               <div className="lg:hidden">
                 <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 sm:px-4">
                   <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center sm:gap-3">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs sm:text-sm font-black text-white whitespace-nowrap">
-                        Counter Bill <span className="text-[#fb923c] tabular-nums">({totalQty} items)</span>
+                      <span className="text-xs sm:text-sm font-black text-[var(--text)] whitespace-nowrap">
+                        Counter Bill <span className="text-[var(--accent-strong)] tabular-nums">({totalQty} items)</span>
                       </span>
                       <button
                         type="button"
                         onClick={() => setMobileDetailsOpen((o) => !o)}
                         aria-expanded={mobileDetailsOpen}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0b453c] hover:bg-[#0e5a4d] border border-[#0e5a4d] text-[11px] font-bold text-[#d7f0e8] cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-[11px] font-bold text-[var(--soft)] cursor-pointer whitespace-nowrap"
                       >
                         <span>Details</span>
                         {mobileDetailsOpen ? (
@@ -531,7 +528,7 @@ export default function PosPage() {
                         )}
                       </button>
                     </div>
-                    <div className="text-xl sm:text-2xl font-black text-[#fb923c] tabular-nums leading-tight sm:ml-auto">
+                    <div className="text-xl sm:text-2xl font-black text-[var(--price)] tabular-nums leading-tight sm:ml-auto">
                       {formatRs(totals.total)}
                     </div>
                   </div>
@@ -553,16 +550,16 @@ export default function PosPage() {
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <div className="border-t border-[#0e5a4d] px-3 py-3 sm:px-4 space-y-3">
+                    <div className="border-t border-[var(--border)] px-3 py-3 sm:px-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#a7d8cb]">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
                           Items & Hisaab
                         </span>
                         {cart.length > 0 && (
                           <button
                             type="button"
                             onClick={clearPosCart}
-                            className="text-xs font-bold text-[#fca5a5] hover:underline cursor-pointer"
+                            className="text-xs font-bold text-[var(--danger-text)] hover:underline cursor-pointer"
                           >
                             Clear Cart
                           </button>
@@ -577,20 +574,19 @@ export default function PosPage() {
                 </div>
               </div>
 
-              {/* DESKTOP & TABLET LANDSCAPE (>=1024px): Slim 3-Column Horizontal Strip */}
+              {/* DESKTOP & TABLET LANDSCAPE (>=1024px) */}
               <div className="hidden lg:grid lg:grid-cols-[1.4fr_1.1fr_1fr] gap-3 p-3.5 items-start">
-                {/* Col 1: Counter Bill Header + Cart Lines */}
                 <div className="min-w-0 flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="text-sm font-black text-white">
+                    <div className="text-sm font-black text-[var(--text)]">
                       Counter Bill{' '}
-                      <span className="text-[#fb923c] tabular-nums">({totalQty} items)</span>
+                      <span className="text-[var(--accent-strong)] tabular-nums">({totalQty} items)</span>
                     </div>
                     {cart.length > 0 && (
                       <button
                         type="button"
                         onClick={clearPosCart}
-                        className="text-xs font-bold text-[#fca5a5] hover:underline cursor-pointer"
+                        className="text-xs font-bold text-[var(--danger-text)] hover:underline cursor-pointer"
                       >
                         Clear Cart
                       </button>
@@ -599,13 +595,11 @@ export default function PosPage() {
                   {renderCartLines()}
                 </div>
 
-                {/* Col 2: 2x2 Equal Fields Grid */}
                 <div className="min-w-0">
                   {renderFieldsGrid('pos-desk')}
                 </div>
 
-                {/* Col 3: Totals Summary + Full-Pill Bill Button */}
-                <div className="min-w-0 flex flex-col justify-between gap-2.5 bg-[#06231f]/80 border border-[#0e5a4d]/80 rounded-xl p-2.5">
+                <div className="min-w-0 flex flex-col justify-between gap-2.5 bg-[var(--bg)] border border-[var(--border)] rounded-xl p-2.5">
                   {renderTotalsSummary()}
                   <button
                     type="button"
@@ -625,14 +619,14 @@ export default function PosPage() {
         {/* CATEGORIES + ITEMS BELOW BILL PANEL */}
         <section aria-label="POS Menu Selection" className="space-y-3.5">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#a7d8cb] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="POS item search... maslan paratha, chai, karahi"
               aria-label="Search POS items"
-              className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#08302a] border-2 border-[#0e5a4d] focus:border-[#f97316] text-white text-sm outline-none"
+              className="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--surface)] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-sm outline-none"
             />
           </div>
 
@@ -642,10 +636,10 @@ export default function PosPage() {
                 key={tab}
                 type="button"
                 onClick={() => setActiveTab(tab)}
-                className={`shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap ${
+                className={`shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap border ${
                   activeTab === tab
-                    ? 'bg-[#f97316] text-white'
-                    : 'bg-[#0b453c] text-[#d7f0e8] hover:bg-[#0e5a4d]'
+                    ? 'bg-[var(--accent-strong)] text-white border-[var(--accent-strong)]'
+                    : 'bg-[var(--tab-bg)] text-[var(--tab-text)] border-[var(--border)] hover:border-[var(--accent-strong)]/50'
                 }`}
               >
                 {tab}
@@ -656,7 +650,7 @@ export default function PosPage() {
           {menuLoading ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
               {Array.from({ length: 10 }).map((_, idx) => (
-                <div key={idx} className="h-24 bg-[#08302a] rounded-2xl animate-pulse" />
+                <div key={idx} className="h-24 bg-[var(--skeleton-bg)] rounded-2xl animate-pulse" />
               ))}
             </div>
           ) : menuError ? (
@@ -665,7 +659,7 @@ export default function PosPage() {
               onRetry={() => refetchMenu()}
             />
           ) : displayedProducts.length === 0 ? (
-            <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-6 text-center text-sm text-[#a7d8cb]">
+            <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6 text-center text-sm text-[var(--muted)]">
               Koi item nahi mila. Search clear karein ya doosri category chunein.
             </div>
           ) : (
@@ -681,29 +675,29 @@ export default function PosPage() {
                     type="button"
                     disabled={!prod.isAvailable}
                     onClick={() => addToPosCart(prod)}
-                    className={`min-w-0 relative text-left p-3 sm:p-3.5 rounded-2xl border transition-all duration-150 cursor-pointer active:scale-95 min-h-[86px] flex flex-col justify-between ${
+                    className={`min-w-0 relative text-left p-3 sm:p-3.5 rounded-2xl border transition-all duration-150 cursor-pointer active:scale-95 min-h-[86px] flex flex-col justify-between shadow-[var(--card-shadow)] ${
                       prod.isAvailable
                         ? isFlashing
-                          ? 'bg-[#0e5a4d] border-[#fb923c] ring-2 ring-[#fb923c]/70 scale-[0.98]'
+                          ? 'bg-[var(--surface-2)] border-[var(--accent-strong)] ring-2 ring-[var(--accent)]/60 scale-[0.98]'
                           : inCartQty > 0
-                          ? 'bg-[#0b453c] border-[#f97316]'
-                          : 'bg-[#08302a] border-[#0e5a4d] hover:border-[#fb923c]'
-                        : 'bg-[#08302a]/40 border-[#0e5a4d]/40 opacity-45 cursor-not-allowed'
+                          ? 'bg-[var(--surface-2)] border-[var(--accent-strong)]'
+                          : 'bg-[var(--surface)] border-[var(--border)] hover:border-[var(--accent-strong)]'
+                        : 'bg-[var(--surface)] border-[var(--border)] opacity-45 cursor-not-allowed'
                     }`}
                   >
-                    <div className="text-sm font-extrabold text-white leading-snug pr-6 break-words">
+                    <div className="text-sm font-extrabold text-[var(--text)] leading-snug pr-6 break-words">
                       {prod.name}
                     </div>
                     <div className="flex items-center justify-between gap-2 mt-2">
-                      <span className="text-sm font-black text-[#fb923c] tabular-nums">
+                      <span className="text-sm font-black text-[var(--price)] tabular-nums">
                         {formatRs(prod.rate)}
                       </span>
                       {!prod.isAvailable && (
-                        <span className="text-[10px] font-black text-[#fca5a5]">Khatam</span>
+                        <span className="text-[10px] font-black text-[var(--danger-text)]">Khatam</span>
                       )}
                     </div>
                     {inCartQty > 0 && (
-                      <span className="absolute top-2 right-2 bg-[#f97316] text-white text-xs font-black px-2 py-0.5 rounded-full tabular-nums">
+                      <span className="absolute top-2 right-2 bg-[var(--accent-strong)] text-white text-xs font-black px-2 py-0.5 rounded-full tabular-nums">
                         {inCartQty}
                       </span>
                     )}

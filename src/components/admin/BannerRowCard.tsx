@@ -35,10 +35,10 @@ const TYPE_OPTIONS: Array<{ value: BannerType; label: string; hint: string; icon
 ];
 
 const TYPE_BADGE: Record<BannerType, { label: string; cls: string }> = {
-  default: { label: 'Default', cls: 'bg-[#0b453c] text-[#a7d8cb] border-[#0e5a4d]' },
-  video: { label: 'Video', cls: 'bg-[#f97316]/20 text-[#fb923c] border-[#f97316]/50' },
-  image: { label: 'Image', cls: 'bg-[#38bdf8]/20 text-[#7dd3fc] border-[#38bdf8]/40' },
-  none: { label: 'None', cls: 'bg-[#ef4444]/15 text-[#fca5a5] border-[#ef4444]/40' },
+  default: { label: 'Default', cls: 'bg-[var(--surface-2)] text-[var(--muted)] border-[var(--border)]' },
+  video: { label: 'Video', cls: 'bg-[#f97316]/15 text-[var(--accent-dark)] border-[#f97316]/45' },
+  image: { label: 'Image', cls: 'bg-[var(--info-soft)] text-[var(--info-text)] border-[var(--info-border)]' },
+  none: { label: 'None', cls: 'bg-[var(--danger-soft)] text-[var(--danger-text)] border-[var(--danger-border)]' },
 };
 
 export function BannerRowCard({
@@ -165,13 +165,13 @@ export function BannerRowCard({
 
   return (
     <article
-      className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4 sm:p-5 space-y-4"
+      className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4 sm:p-5 space-y-4"
       data-testid={`banner-row-${slugId}`}
     >
       {/* Row Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0e5a4d] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
         <div className="flex items-center gap-2.5">
-          <h3 className="text-base sm:text-lg font-black text-white">{label}</h3>
+          <h3 className="text-base sm:text-lg font-black text-[var(--text)]">{label}</h3>
           <span className={`text-[11px] font-black px-2.5 py-0.5 rounded-full border ${badge.cls}`}>
             {badge.label}
           </span>
@@ -181,7 +181,7 @@ export function BannerRowCard({
           type="button"
           disabled={saving || uploadingMedia}
           onClick={handleResetClick}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0b453c] hover:bg-[#0e5a4d] text-xs font-bold text-[#d7f0e8] cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] text-xs font-bold text-[var(--soft)] hover:opacity-90 cursor-pointer disabled:opacity-50"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Default par wapas
@@ -191,12 +191,12 @@ export function BannerRowCard({
       <div className="grid lg:grid-cols-12 gap-5 items-start">
         {/* Left: Live Preview */}
         <div className="lg:col-span-5 space-y-2">
-          <div className="text-xs font-bold text-[#a7d8cb]">Live Preview — {label}</div>
+          <div className="text-xs font-bold text-[var(--muted)]">Live Preview — {label}</div>
           {currentType === 'none' ? (
-            <div className="h-[230px] rounded-[20px] border border-dashed border-[#0e5a4d] bg-[#06231f] flex flex-col items-center justify-center text-center p-4">
-              <EyeOff className="w-7 h-7 text-[#a7d8cb] mb-2" />
-              <div className="text-sm font-bold text-white">Banner Chhupaya Hua Hai (None)</div>
-              <div className="text-xs text-[#a7d8cb] mt-1">
+            <div className="h-[230px] rounded-[20px] border border-dashed border-[var(--border)] bg-[var(--bg)] flex flex-col items-center justify-center text-center p-4">
+              <EyeOff className="w-7 h-7 text-[var(--muted)] mb-2" />
+              <div className="text-sm font-bold text-[var(--text)]">Banner Chhupaya Hua Hai (None)</div>
+              <div className="text-xs text-[var(--muted)] mt-1">
                 Customer site par {label} tab mein banner nahi dikhega.
               </div>
             </div>
@@ -218,7 +218,7 @@ export function BannerRowCard({
         <div className="lg:col-span-7 space-y-3.5">
           {/* Type Selector */}
           <div>
-            <span className="block text-xs font-bold text-[#a7d8cb] mb-1.5">Banner Type</span>
+            <span className="block text-xs font-bold text-[var(--muted)] mb-1.5">Banner Type</span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {TYPE_OPTIONS.map((opt) => {
                 const Icon = opt.icon;
@@ -233,13 +233,13 @@ export function BannerRowCard({
                     }}
                     className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#f97316]/20 border-[#f97316] text-white'
-                        : 'bg-[#06231f] border-[#0e5a4d] text-[#d7f0e8] hover:border-[#fb923c]/60'
+                        ? 'bg-[#f97316]/15 border-[var(--accent-strong)] text-[var(--text)]'
+                        : 'bg-[var(--bg)] border-[var(--border)] text-[var(--soft)] hover:border-[var(--accent-strong)]/60'
                     }`}
                   >
-                    <Icon className={`w-4 h-4 mb-1 ${active ? 'text-[#fb923c]' : 'text-[#a7d8cb]'}`} />
+                    <Icon className={`w-4 h-4 mb-1 ${active ? 'text-[var(--accent-strong)]' : 'text-[var(--muted)]'}`} />
                     <div className="text-xs font-black leading-tight">{opt.label}</div>
-                    <div className="text-[10px] text-[#a7d8cb] mt-0.5">{opt.hint}</div>
+                    <div className="text-[10px] text-[var(--muted)] mt-0.5">{opt.hint}</div>
                   </button>
                 );
               })}
@@ -247,16 +247,16 @@ export function BannerRowCard({
           </div>
 
           {/* Video Upload + Video Link Paste */}
-          <div className="bg-[#06231f] border border-[#0e5a4d] rounded-xl p-3.5 space-y-3">
+          <div className="bg-[var(--bg)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-xs font-black text-white">Video Banner (MP4 / WebM, max 25 MB)</div>
-                <div className="text-[11px] text-[#a7d8cb]">
+                <div className="text-xs font-black text-[var(--text)]">Video Banner (MP4 / WebM, max 25 MB)</div>
+                <div className="text-[11px] text-[var(--muted)]">
                   Upload ke baad pehle frame se poster khud ban jayega.
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <label className="inline-flex items-center gap-1.5 bg-[#f97316] hover:bg-[#fb923c] text-white text-xs font-black px-3 py-2 rounded-xl cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white text-xs font-black px-3 py-2 rounded-xl cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
                   {uploadingMedia ? 'Uploading...' : 'Video Upload Karein'}
                   <input
@@ -272,8 +272,8 @@ export function BannerRowCard({
                   />
                 </label>
 
-                <label className="inline-flex items-center gap-1.5 bg-[#0b453c] hover:bg-[#0e5a4d] text-white text-xs font-black px-3 py-2 rounded-xl cursor-pointer border border-[#0e5a4d]">
-                  <ImageIcon className="w-3.5 h-3.5 text-[#fb923c]" />
+                <label className="inline-flex items-center gap-1.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] text-xs font-black px-3 py-2 rounded-xl cursor-pointer hover:opacity-90">
+                  <ImageIcon className="w-3.5 h-3.5 text-[var(--accent-strong)]" />
                   {uploadingMedia ? 'Uploading...' : 'Image Upload Karein'}
                   <input
                     type="file"
@@ -292,7 +292,7 @@ export function BannerRowCard({
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor={`video-url-${slugId}`} className="block text-[11px] font-bold text-[#a7d8cb] mb-1">
+                <label htmlFor={`video-url-${slugId}`} className="block text-[11px] font-bold text-[var(--muted)] mb-1">
                   Video Link Paste Karein (.mp4 / .webm)
                 </label>
                 <input
@@ -314,12 +314,12 @@ export function BannerRowCard({
                     }
                   }}
                   placeholder="https://.../video.mp4"
-                  className="w-full px-3 py-2 rounded-lg bg-[#08302a] border border-[#0e5a4d] focus:border-[#f97316] text-white text-xs outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-[var(--input-bg)] border border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] text-xs outline-none"
                 />
               </div>
 
               <div>
-                <label htmlFor={`image-url-${slugId}`} className="block text-[11px] font-bold text-[#a7d8cb] mb-1">
+                <label htmlFor={`image-url-${slugId}`} className="block text-[11px] font-bold text-[var(--muted)] mb-1">
                   Image URL (agar Image mode chunein)
                 </label>
                 <input
@@ -336,13 +336,13 @@ export function BannerRowCard({
                     setUrlError(null);
                   }}
                   placeholder="https://.../banner.jpg"
-                  className="w-full px-3 py-2 rounded-lg bg-[#08302a] border border-[#0e5a4d] focus:border-[#f97316] text-white text-xs outline-none"
+                  className="w-full px-3 py-2 rounded-lg bg-[var(--input-bg)] border border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] text-xs outline-none"
                 />
               </div>
             </div>
 
             {urlError && (
-              <p role="alert" className="text-xs font-bold text-[#fca5a5]">
+              <p role="alert" className="text-xs font-bold text-[var(--danger-text)]">
                 {urlError}
               </p>
             )}
@@ -352,10 +352,10 @@ export function BannerRowCard({
                 <img
                   src={draft.posterUrl}
                   alt={`${label} video poster`}
-                  className="w-20 h-12 object-cover rounded-lg border border-[#0e5a4d]"
+                  className="w-20 h-12 object-cover rounded-lg border border-[var(--border)]"
                 />
-                <div className="text-[11px] text-[#a7d8cb]">
-                  <span className="font-bold text-[#22c55e]">Auto Poster Ready</span> — 1st frame se save hoga.
+                <div className="text-[11px] text-[var(--muted)]">
+                  <span className="font-bold text-[var(--success)]">Auto Poster Ready</span> — 1st frame se save hoga.
                 </div>
               </div>
             )}
@@ -364,7 +364,7 @@ export function BannerRowCard({
           {/* Caption + Save */}
           <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
             <div className="flex-1">
-              <label htmlFor={`caption-${slugId}`} className="block text-xs font-bold text-[#a7d8cb] mb-1">
+              <label htmlFor={`caption-${slugId}`} className="block text-xs font-bold text-[var(--muted)] mb-1">
                 Banner Caption (Optional)
               </label>
               <input
@@ -373,7 +373,7 @@ export function BannerRowCard({
                 value={draft.caption}
                 onChange={(e) => setDraft((prev) => ({ ...prev, caption: e.target.value }))}
                 placeholder="Khali chhorne par default caption dikhega"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] focus:border-[#f97316] text-white text-sm outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] text-sm outline-none"
               />
             </div>
 
@@ -381,7 +381,7 @@ export function BannerRowCard({
               type="button"
               disabled={saving || uploadingMedia}
               onClick={handleSaveClick}
-              className="inline-flex items-center justify-center gap-2 bg-[#f97316] hover:bg-[#fb923c] disabled:opacity-50 text-white font-black px-5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer shrink-0 min-h-[42px]"
+              className="inline-flex items-center justify-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black px-5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer shrink-0 min-h-[42px]"
             >
               <Save className="w-4 h-4" />
               {saving ? 'Saving...' : 'Save'}

@@ -11,7 +11,7 @@ export function Hero({ settings }: HeroProps) {
   const restWords = parts.slice(1).join(' ') || 'QASIM';
 
   return (
-    <section id="home" className="relative overflow-hidden text-center">
+    <section id="home" className="relative overflow-hidden text-center text-white">
       <div className="relative h-[340px] w-full overflow-hidden">
         <img
           src={HERO_IMAGE}
@@ -34,24 +34,25 @@ export function Hero({ settings }: HeroProps) {
 
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[linear-gradient(transparent_28%,rgba(6,35,31,0.95))]"
+          style={{ backgroundImage: 'var(--hero-shade)' }}
+          className="absolute inset-0"
         />
 
         <div className="absolute inset-x-0 bottom-4 px-4 animate-fade-up">
           <h1 className="font-display text-[38px] sm:text-[42px] font-black tracking-[1px] text-white [text-shadow:0_3px_14px_#000] leading-tight">
             {firstWord.toUpperCase()} <span className="text-[#fb923c]">{restWords.toUpperCase()}</span>
           </h1>
-          <p className="text-[#d7f0e8] text-[14px] sm:text-[15px] mt-1 font-medium [text-shadow:0_2px_8px_rgba(0,0,0,0.9)]">
+          <p className="text-[var(--hero-sub)] text-[14px] sm:text-[15px] mt-1 font-medium [text-shadow:0_2px_8px_rgba(0,0,0,0.9)]">
             {settings.address} • {settings.timings_text}
           </p>
           <div className="flex flex-wrap gap-2 justify-center mt-3 animate-fade-up-delay text-[13px] font-extrabold text-white">
-            <span className="bg-[#f97316]/95 px-[13px] py-[7px] rounded-full">
+            <span className="bg-[var(--accent-strong)]/95 px-[13px] py-[7px] rounded-full shadow-sm">
               Chicken Karahi Half — Rs 900
             </span>
-            <span className="bg-[#f97316]/95 px-[13px] py-[7px] rounded-full">
+            <span className="bg-[var(--accent-strong)]/95 px-[13px] py-[7px] rounded-full shadow-sm">
               BBQ Platter — Rs 2,499
             </span>
-            <span className="bg-[#f97316]/95 px-[13px] py-[7px] rounded-full">
+            <span className="bg-[var(--accent-strong)]/95 px-[13px] py-[7px] rounded-full shadow-sm">
               Kashmiri Chai — Rs 200
             </span>
           </div>

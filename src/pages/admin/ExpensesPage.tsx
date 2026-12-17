@@ -70,15 +70,15 @@ export default function ExpensesPage() {
             e.preventDefault();
             addMutation.mutate();
           }}
-          className="lg:col-span-5 bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-5 space-y-3.5"
+          className="lg:col-span-5 bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 space-y-3.5"
         >
-          <h2 className="text-base font-black text-white flex items-center gap-2">
-            <Plus className="w-4 h-4 text-[#fb923c]" />
+          <h2 className="text-base font-black text-[var(--text)] flex items-center gap-2">
+            <Plus className="w-4 h-4 text-[var(--accent-strong)]" />
             Naya Kharcha Likhein
           </h2>
 
           <div>
-            <label htmlFor="exp-date" className="block text-xs font-bold text-[#d7f0e8] mb-1">
+            <label htmlFor="exp-date" className="block text-xs font-bold text-[var(--soft)] mb-1">
               Date
             </label>
             <input
@@ -86,12 +86,12 @@ export default function ExpensesPage() {
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none"
+              className="w-full px-3 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
             />
           </div>
 
           <div>
-            <label htmlFor="exp-title" className="block text-xs font-bold text-[#d7f0e8] mb-1">
+            <label htmlFor="exp-title" className="block text-xs font-bold text-[var(--soft)] mb-1">
               Kharchay Ka Naam *
             </label>
             <input
@@ -101,13 +101,13 @@ export default function ExpensesPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Maslan: Chicken / Sabzi / Gas"
-              className="w-full px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none focus:border-[#f97316]"
+              className="w-full px-3 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="exp-amount" className="block text-xs font-bold text-[#d7f0e8] mb-1">
+              <label htmlFor="exp-amount" className="block text-xs font-bold text-[var(--soft)] mb-1">
                 Raqam (Rs) *
               </label>
               <input
@@ -118,19 +118,19 @@ export default function ExpensesPage() {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="500"
-                className="w-full px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none tabular-nums focus:border-[#f97316]"
+                className="w-full px-3 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none tabular-nums focus:border-[var(--accent)]"
               />
             </div>
 
             <div>
-              <label htmlFor="exp-cat" className="block text-xs font-bold text-[#d7f0e8] mb-1">
+              <label htmlFor="exp-cat" className="block text-xs font-bold text-[var(--soft)] mb-1">
                 Category
               </label>
               <select
                 id="exp-cat"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-                className="w-full px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm font-bold outline-none"
+                className="w-full px-3 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm font-bold outline-none focus:border-[var(--accent)]"
               >
                 {EXPENSE_CATS.map((c) => (
                   <option key={c} value={c}>
@@ -142,7 +142,7 @@ export default function ExpensesPage() {
           </div>
 
           <div>
-            <label htmlFor="exp-note" className="block text-xs font-bold text-[#d7f0e8] mb-1">
+            <label htmlFor="exp-note" className="block text-xs font-bold text-[var(--soft)] mb-1">
               Note (Optional)
             </label>
             <input
@@ -151,30 +151,30 @@ export default function ExpensesPage() {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Tafseel..."
-              className="w-full px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none"
+              className="w-full px-3 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
             />
           </div>
 
           <button
             type="submit"
             disabled={addMutation.isPending}
-            className="w-full bg-[#f97316] hover:bg-[#fb923c] disabled:opacity-50 text-white font-black text-sm py-3 rounded-full cursor-pointer"
+            className="w-full bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-sm py-3 rounded-full cursor-pointer"
           >
             {addMutation.isPending ? 'Saving...' : 'Kharcha Save Karein'}
           </button>
         </form>
 
         <div className="lg:col-span-7 space-y-3">
-          <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4 flex items-center justify-between">
+          <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4 flex items-center justify-between">
             <div>
-              <div className="text-xs text-[#a7d8cb]">Selected Date Total ({selectedDate})</div>
-              <div className="text-2xl font-black text-[#fb923c] tabular-nums">{formatRs(dayTotal)}</div>
+              <div className="text-xs text-[var(--muted)]">Selected Date Total ({selectedDate})</div>
+              <div className="text-2xl font-black text-[var(--price)] tabular-nums">{formatRs(dayTotal)}</div>
             </div>
-            <div className="text-xs text-[#a7d8cb] tabular-nums">{(expenses ?? []).length} entries</div>
+            <div className="text-xs text-[var(--muted)] tabular-nums">{(expenses ?? []).length} entries</div>
           </div>
 
           {isLoading ? (
-            <div className="h-40 bg-[#08302a] rounded-2xl animate-pulse" />
+            <div className="h-40 bg-[var(--skeleton-bg)] border border-[var(--border)] rounded-2xl animate-pulse" />
           ) : error ? (
             <ErrorState
               message={error instanceof Error ? error.message : 'Expenses load nahi hue'}
@@ -187,24 +187,24 @@ export default function ExpensesPage() {
               {expenses.map((exp) => (
                 <div
                   key={exp.id}
-                  className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4 flex items-center justify-between gap-3"
+                  className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="font-extrabold text-white text-sm">{exp.title}</div>
-                    <div className="text-xs text-[#a7d8cb] mt-0.5">
+                    <div className="font-extrabold text-[var(--text)] text-sm">{exp.title}</div>
+                    <div className="text-xs text-[var(--muted)] mt-0.5">
                       {exp.category}
                       {exp.note ? ` · ${exp.note}` : ''}
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-black text-[#fb923c] text-base tabular-nums">
+                    <span className="font-black text-[var(--price)] text-base tabular-nums">
                       {formatRs(exp.amount)}
                     </span>
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(exp)}
                       aria-label={`Delete ${exp.title}`}
-                      className="p-2 rounded-lg bg-[#0b453c] hover:bg-[#ef4444]/30 text-[#fca5a5] cursor-pointer"
+                      className="p-2 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--danger-soft)] text-[var(--danger-text)] cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

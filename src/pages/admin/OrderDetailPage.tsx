@@ -89,14 +89,14 @@ export default function OrderDetailPage() {
       <div className="space-y-4">
         <Link
           to="/admin/orders"
-          className="inline-flex items-center gap-2 text-sm font-bold text-[#a7d8cb] hover:text-[#fb923c]"
+          className="inline-flex items-center gap-2 text-sm font-bold text-[var(--muted)] hover:text-[var(--accent-strong)]"
         >
           <ArrowLeft className="w-4 h-4" />
           Orders List Par Wapas
         </Link>
 
         {isLoading ? (
-          <div className="h-64 bg-[#08302a] rounded-2xl animate-pulse" />
+          <div className="h-64 bg-[var(--skeleton-bg)] rounded-2xl animate-pulse" />
         ) : error ? (
           <ErrorState
             message={error instanceof Error ? error.message : 'Order load nahi hua.'}
@@ -107,16 +107,16 @@ export default function OrderDetailPage() {
         ) : (
           <div className="grid lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2 space-y-4">
-              <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#0e5a4d] pb-3">
+              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
                   <div>
                     <div className="flex items-center gap-3">
-                      <h2 className="text-2xl font-black text-white font-mono-num">
+                      <h2 className="text-2xl font-black text-[var(--text)] font-mono-num">
                         #{order.order_no}
                       </h2>
                       <StatusBadge status={order.status} />
                     </div>
-                    <p className="text-xs text-[#a7d8cb] mt-1">
+                    <p className="text-xs text-[var(--muted)] mt-1">
                       {order.source === 'counter' ? 'Counter POS' : 'Online COD'} ·{' '}
                       {formatPktDateTime(order.created_at)}
                     </p>
@@ -128,7 +128,7 @@ export default function OrderDetailPage() {
                         type="button"
                         disabled={statusMutation.isPending}
                         onClick={() => statusMutation.mutate(nextStatus)}
-                        className="inline-flex items-center gap-1.5 bg-[#f97316] hover:bg-[#fb923c] text-white font-black text-xs px-4 py-2.5 rounded-full cursor-pointer"
+                        className="inline-flex items-center gap-1.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-xs px-4 py-2.5 rounded-full cursor-pointer"
                       >
                         <span>Next: {nextStatus.replace(/_/g, ' ')}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -138,7 +138,7 @@ export default function OrderDetailPage() {
                     <button
                       type="button"
                       onClick={handlePrint}
-                      className="inline-flex items-center gap-1.5 bg-[#0b453c] hover:bg-[#0e5a4d] text-white font-bold text-xs px-4 py-2.5 rounded-full cursor-pointer"
+                      className="inline-flex items-center gap-1.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-xs px-4 py-2.5 rounded-full cursor-pointer hover:opacity-90"
                     >
                       <Printer className="w-4 h-4" />
                       <span>Print Receipt</span>
@@ -148,7 +148,7 @@ export default function OrderDetailPage() {
                       <button
                         type="button"
                         onClick={() => setCancelOpen(true)}
-                        className="inline-flex items-center gap-1.5 bg-[#ef4444]/15 hover:bg-[#ef4444]/30 text-[#fca5a5] font-bold text-xs px-4 py-2.5 rounded-full cursor-pointer"
+                        className="inline-flex items-center gap-1.5 bg-[var(--danger-soft)] border border-[var(--danger-border)] hover:opacity-90 text-[var(--danger-text)] font-bold text-xs px-4 py-2.5 rounded-full cursor-pointer"
                       >
                         <XCircle className="w-4 h-4" />
                         <span>Cancel Order</span>
@@ -158,89 +158,89 @@ export default function OrderDetailPage() {
                 </div>
 
                 {order.status === 'cancelled' && order.cancel_reason && (
-                  <div className="bg-[#ef4444]/15 border border-[#ef4444]/40 rounded-xl p-3 text-xs text-[#fecaca]">
+                  <div className="bg-[var(--danger-soft)] border border-[var(--danger-border)] rounded-xl p-3 text-xs text-[var(--danger-text)]">
                     <span className="font-black">Cancel Reason: </span>
                     {order.cancel_reason}
                   </div>
                 )}
 
                 {order.source === 'online' && (
-                  <div className="bg-[#06231f] border border-[#0e5a4d] rounded-xl p-4 text-sm space-y-1">
-                    <div className="font-bold text-white">{order.customer_name}</div>
+                  <div className="bg-[var(--bg)] border border-[var(--border)] rounded-xl p-4 text-sm space-y-1">
+                    <div className="font-bold text-[var(--text)]">{order.customer_name}</div>
                     {order.customer_phone && (
                       <a
                         href={`tel:${order.customer_phone}`}
-                        className="inline-flex items-center gap-1.5 text-[#fb923c] font-bold"
+                        className="inline-flex items-center gap-1.5 text-[var(--accent-strong)] font-bold"
                       >
                         <Phone className="w-3.5 h-3.5" />
                         {order.customer_phone}
                       </a>
                     )}
-                    <div className="text-xs text-[#a7d8cb]">{order.customer_address}</div>
+                    <div className="text-xs text-[var(--muted)]">{order.customer_address}</div>
                     {order.note && (
-                      <div className="text-xs text-[#fde047] pt-1">Note: {order.note}</div>
+                      <div className="text-xs text-[var(--warning-text)] pt-1">Note: {order.note}</div>
                     )}
                   </div>
                 )}
 
                 <div>
-                  <h3 className="text-sm font-black text-white mb-2">Items</h3>
-                  <div className="divide-y divide-[#0e5a4d] text-sm tabular-nums">
+                  <h3 className="text-sm font-black text-[var(--text)] mb-2">Items</h3>
+                  <div className="divide-y divide-[var(--border)] text-sm tabular-nums">
                     {(order.items ?? []).map((it) => (
                       <div key={it.id} className="py-2.5 flex justify-between gap-3">
                         <div>
-                          <div className="font-bold text-white">{it.name_snapshot}</div>
-                          <div className="text-xs text-[#a7d8cb]">
+                          <div className="font-bold text-[var(--text)]">{it.name_snapshot}</div>
+                          <div className="text-xs text-[var(--muted)]">
                             {it.quantity} × {formatRs(it.rate_snapshot)}
                           </div>
                         </div>
-                        <div className="font-black text-[#fb923c]">{formatRs(it.line_total)}</div>
+                        <div className="font-black text-[var(--price)]">{formatRs(it.line_total)}</div>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="border-t border-dashed border-[#2b7a68] pt-3 space-y-1.5 text-sm tabular-nums">
-                  <div className="flex justify-between text-[#a7d8cb]">
+                <div className="border-t border-dashed border-[var(--dashed-border)] pt-3 space-y-1.5 text-sm tabular-nums">
+                  <div className="flex justify-between text-[var(--muted)]">
                     <span>Subtotal</span>
                     <span>{formatRs(order.subtotal)}</span>
                   </div>
                   {order.discount > 0 && (
-                    <div className="flex justify-between text-[#fca5a5]">
+                    <div className="flex justify-between text-[var(--danger-text)]">
                       <span>Discount</span>
                       <span>-{formatRs(order.discount)}</span>
                     </div>
                   )}
                   {order.delivery_fee > 0 && (
-                    <div className="flex justify-between text-[#a7d8cb]">
+                    <div className="flex justify-between text-[var(--muted)]">
                       <span>Delivery Fee</span>
                       <span>{formatRs(order.delivery_fee)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-lg font-black text-white pt-1">
+                  <div className="flex justify-between text-lg font-black text-[var(--text)] pt-1">
                     <span>Total ({order.payment_status})</span>
-                    <span className="text-[#fb923c]">{formatRs(order.total)}</span>
+                    <span className="text-[var(--price)]">{formatRs(order.total)}</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-5">
-              <h3 className="text-base font-black text-white mb-3">Status History</h3>
+            <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5">
+              <h3 className="text-base font-black text-[var(--text)] mb-3">Status History</h3>
               {!order.history || order.history.length === 0 ? (
-                <p className="text-xs text-[#a7d8cb]">Koi status history nahi.</p>
+                <p className="text-xs text-[var(--muted)]">Koi status history nahi.</p>
               ) : (
                 <ol className="space-y-3 text-xs">
                   {order.history.map((h) => (
-                    <li key={h.id} className="border-b border-[#0e5a4d]/60 pb-2.5 last:border-0">
+                    <li key={h.id} className="border-b border-[var(--border)] pb-2.5 last:border-0">
                       <div className="flex items-center justify-between gap-2">
                         <StatusBadge status={h.to_status} />
-                        <span className="text-[#a7d8cb]">{formatPktDateTime(h.created_at)}</span>
+                        <span className="text-[var(--muted)]">{formatPktDateTime(h.created_at)}</span>
                       </div>
                       {h.changed_by_name && (
-                        <div className="text-[#d7f0e8] mt-1">By: {h.changed_by_name}</div>
+                        <div className="text-[var(--soft)] mt-1">By: {h.changed_by_name}</div>
                       )}
-                      {h.note && <div className="text-[#fde047] mt-0.5">{h.note}</div>}
+                      {h.note && <div className="text-[var(--warning-text)] mt-0.5">{h.note}</div>}
                     </li>
                   ))}
                 </ol>
@@ -277,7 +277,7 @@ export default function OrderDetailPage() {
           value={cancelReason}
           onChange={(e) => setCancelReason(e.target.value)}
           placeholder="Wajah likhein... maslan: Customer ne cancel kiya"
-          className="w-full px-3.5 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none focus:border-[#ef4444]"
+          className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--placeholder)] text-sm outline-none focus:border-[var(--danger)]"
         />
       </ConfirmDialog>
     </AdminLayout>

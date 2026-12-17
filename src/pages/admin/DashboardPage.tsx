@@ -37,20 +37,20 @@ export default function DashboardPage() {
       <div className="space-y-6">
         {/* Quick Action Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-[#a7d8cb]">
+          <p className="text-sm text-[var(--muted)]">
             Counter sale, online sale, kharchay aur top items ka mukammal summary.
           </p>
           <div className="flex gap-2.5">
             <Link
               to="/admin/pos"
-              className="inline-flex items-center gap-2 bg-[#f97316] hover:bg-[#fb923c] text-white font-black text-sm px-4 py-2.5 rounded-full"
+              className="inline-flex items-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm px-4 py-2.5 rounded-full"
             >
               <Calculator className="w-4 h-4" />
               <span>Counter POS Kholen</span>
             </Link>
             <Link
               to="/admin/orders"
-              className="inline-flex items-center gap-2 bg-[#0b453c] hover:bg-[#0e5a4d] text-white font-bold text-sm px-4 py-2.5 rounded-full"
+              className="inline-flex items-center gap-2 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-sm px-4 py-2.5 rounded-full hover:opacity-90"
             >
               <ClipboardList className="w-4 h-4" />
               <span>Orders Dekhein</span>
@@ -61,7 +61,7 @@ export default function DashboardPage() {
         {isLoading ? (
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 6 }).map((_, idx) => (
-              <div key={idx} className="h-28 bg-[#08302a] rounded-2xl animate-pulse border border-[#0e5a4d]" />
+              <div key={idx} className="h-28 bg-[var(--skeleton-bg)] rounded-2xl animate-pulse border border-[var(--border)]" />
             ))}
           </div>
         ) : error ? (
@@ -72,102 +72,102 @@ export default function DashboardPage() {
         ) : data ? (
           <>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-              <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
-                <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
+              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--muted)]">
                   <span>Aaj Ki Total Sale</span>
-                  <TrendingUp className="w-4 h-4 text-[#fb923c]" />
+                  <TrendingUp className="w-4 h-4 text-[var(--accent-strong)]" />
                 </div>
-                <div className="text-2xl sm:text-3xl font-black text-[#fb923c] mt-2 tabular-nums">
+                <div className="text-2xl sm:text-3xl font-black text-[var(--price)] mt-2 tabular-nums">
                   {formatRs(totalSales)}
                 </div>
-                <div className="text-xs text-[#a7d8cb] mt-1 tabular-nums">{ordersCount} orders</div>
+                <div className="text-xs text-[var(--muted)] mt-1 tabular-nums">{ordersCount} orders</div>
               </div>
 
-              <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
-                <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
+              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--muted)]">
                   <span>Counter Sale</span>
-                  <Calculator className="w-4 h-4 text-[#22c55e]" />
+                  <Calculator className="w-4 h-4 text-[var(--success)]" />
                 </div>
-                <div className="text-2xl sm:text-3xl font-black text-white mt-2 tabular-nums">
+                <div className="text-2xl sm:text-3xl font-black text-[var(--text)] mt-2 tabular-nums">
                   {formatRs(counterSales)}
                 </div>
-                <div className="text-xs text-[#a7d8cb] mt-1">Counter POS bills</div>
+                <div className="text-xs text-[var(--muted)] mt-1">Counter POS bills</div>
               </div>
 
-              <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
-                <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
+              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--muted)]">
                   <span>Online Sale (Delivered)</span>
-                  <ShoppingBag className="w-4 h-4 text-[#38bdf8]" />
+                  <ShoppingBag className="w-4 h-4 text-[var(--info-text)]" />
                 </div>
-                <div className="text-2xl sm:text-3xl font-black text-white mt-2 tabular-nums">
+                <div className="text-2xl sm:text-3xl font-black text-[var(--text)] mt-2 tabular-nums">
                   {formatRs(onlineSales)}
                 </div>
-                <div className="text-xs text-[#a7d8cb] mt-1">Cash on Delivery</div>
+                <div className="text-xs text-[var(--muted)] mt-1">Cash on Delivery</div>
               </div>
 
-              <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
-                <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
+              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--muted)]">
                   <span>Naye / Active Online Orders</span>
-                  <ClipboardList className="w-4 h-4 text-[#fb923c]" />
+                  <ClipboardList className="w-4 h-4 text-[var(--accent-strong)]" />
                 </div>
-                <div className="text-2xl sm:text-3xl font-black text-white mt-2 tabular-nums">
+                <div className="text-2xl sm:text-3xl font-black text-[var(--text)] mt-2 tabular-nums">
                   {newOnlineOrders}
                 </div>
-                <Link to="/admin/orders?source=online" className="text-xs font-bold text-[#fb923c] hover:underline mt-1 inline-block">
+                <Link to="/admin/orders?source=online" className="text-xs font-bold text-[var(--accent-strong)] hover:underline mt-1 inline-block">
                   Online Orders Kholen →
                 </Link>
               </div>
 
-              <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
-                <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
+              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--muted)]">
                   <span>Aaj Ke Kharchay</span>
-                  <Receipt className="w-4 h-4 text-[#ef4444]" />
+                  <Receipt className="w-4 h-4 text-[var(--danger)]" />
                 </div>
-                <div className="text-2xl sm:text-3xl font-black text-white mt-2 tabular-nums">
+                <div className="text-2xl sm:text-3xl font-black text-[var(--text)] mt-2 tabular-nums">
                   {formatRs(expensesTotal)}
                 </div>
-                <Link to="/admin/expenses" className="text-xs font-bold text-[#a7d8cb] hover:text-white mt-1 inline-block">
+                <Link to="/admin/expenses" className="text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] mt-1 inline-block">
                   Expenses Manage Karein →
                 </Link>
               </div>
 
-              <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
-                <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
+              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--muted)]">
                   <span>Net Profit</span>
-                  <Banknote className="w-4 h-4 text-[#22c55e]" />
+                  <Banknote className="w-4 h-4 text-[var(--success)]" />
                 </div>
                 <div
                   className={`text-2xl sm:text-3xl font-black mt-2 tabular-nums ${
-                    netProfit >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'
+                    netProfit >= 0 ? 'text-[var(--success)]' : 'text-[var(--danger)]'
                   }`}
                 >
                   {formatRs(netProfit)}
                 </div>
-                <div className="text-xs text-[#a7d8cb] mt-1">Total Sale − Kharchay</div>
+                <div className="text-xs text-[var(--muted)] mt-1">Total Sale − Kharchay</div>
               </div>
             </div>
 
             {/* Top 5 Items */}
-            <section className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-5">
-              <h2 className="text-base font-black text-white mb-3">Aaj Ke Top 5 Items</h2>
+            <section className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5">
+              <h2 className="text-base font-black text-[var(--text)] mb-3">Aaj Ke Top 5 Items</h2>
               {topItems.length === 0 ? (
                 <EmptyState
                   title="Aaj abhi tak koi item sale nahi hua"
                   description="POS bill ya online order deliver hone par yahan top items dikhenge."
                 />
               ) : (
-                <div className="divide-y divide-[#0e5a4d]">
+                <div className="divide-y divide-[var(--border)]">
                   {topItems.map((item, idx) => (
                     <div key={`${item.name}-${idx}`} className="py-2.5 flex items-center justify-between gap-3 text-sm tabular-nums">
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-6 h-6 rounded-full bg-[#0b453c] text-[#fb923c] text-xs font-black flex items-center justify-center shrink-0">
+                        <span className="w-6 h-6 rounded-full bg-[var(--surface-2)] text-[var(--price)] text-xs font-black flex items-center justify-center shrink-0">
                           {idx + 1}
                         </span>
-                        <span className="font-bold text-white truncate">{item.name}</span>
+                        <span className="font-bold text-[var(--text)] truncate">{item.name}</span>
                       </div>
                       <div className="flex items-center gap-4 shrink-0">
-                        <span className="text-xs text-[#a7d8cb]">{item.qty} sold</span>
-                        <span className="font-black text-[#fb923c]">{formatRs(item.revenue)}</span>
+                        <span className="text-xs text-[var(--muted)]">{item.qty} sold</span>
+                        <span className="font-black text-[var(--price)]">{formatRs(item.revenue)}</span>
                       </div>
                     </div>
                   ))}

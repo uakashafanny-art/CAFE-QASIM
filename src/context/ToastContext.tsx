@@ -35,10 +35,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => {
           const style =
             t.variant === 'error'
-              ? 'bg-[#ef4444] text-white'
+              ? 'bg-[var(--danger)] text-white'
               : t.variant === 'success'
-              ? 'bg-[#22c55e] text-[#06231f]'
-              : 'bg-white text-[#08302a]';
+              ? 'bg-[var(--success)] text-[var(--success-fg)]'
+              : 'bg-[var(--toast-info-bg)] text-[var(--toast-info-text)]';
           return (
             <div
               key={t.id}

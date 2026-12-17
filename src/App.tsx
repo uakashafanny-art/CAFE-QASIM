@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/admin/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { PrinterProvider } from './context/PrinterContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import HomePage from './pages/site/HomePage';
 import CheckoutPage from './pages/site/CheckoutPage';
@@ -38,9 +39,9 @@ const queryClient = new QueryClient({
 
 function AdminLoadingFallback() {
   return (
-    <div className="min-h-screen bg-[#06231f] text-white flex flex-col items-center justify-center gap-3 p-6">
-      <Loader2 className="w-7 h-7 text-[#fb923c] animate-spin" />
-      <div className="text-sm font-bold text-[#a7d8cb]">Admin panel load ho raha hai...</div>
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col items-center justify-center gap-3 p-6">
+      <Loader2 className="w-7 h-7 text-[var(--accent-strong)] animate-spin" />
+      <div className="text-sm font-bold text-[var(--muted)]">Admin panel load ho raha hai...</div>
     </div>
   );
 }
@@ -48,13 +49,14 @@ function AdminLoadingFallback() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <AuthProvider>
-          <CartProvider>
-            <PrinterProvider>
-              <BrowserRouter>
-                <AdminErrorBoundary>
-                  <Suspense fallback={<AdminLoadingFallback />}>
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <CartProvider>
+              <PrinterProvider>
+                <BrowserRouter>
+                  <AdminErrorBoundary>
+                    <Suspense fallback={<AdminLoadingFallback />}>
                     <Routes>
                     {/* Public Customer Routes */}
                     <Route path="/" element={<HomePage />} />
@@ -165,6 +167,7 @@ export default function App() {
           </CartProvider>
         </AuthProvider>
       </ToastProvider>
-    </QueryClientProvider>
+    </ThemeProvider>
+  </QueryClientProvider>
   );
 }

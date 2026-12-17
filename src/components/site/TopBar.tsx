@@ -1,6 +1,7 @@
 import { ShoppingCart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { ThemeToggleButton } from '../ui/ThemeToggleButton';
 
 interface TopBarProps {
   cafeName: string;
@@ -16,62 +17,66 @@ export function TopBar({ cafeName, onOpenCart, showSectionNav = true }: TopBarPr
 
   return (
     <div className="sticky top-0 z-50">
-      <header className="bg-[#06231f]/[0.96] backdrop-blur border-b-2 border-[#f97316] px-[14px] py-[10px]">
-        <div className="max-w-[980px] mx-auto flex items-center justify-between gap-4">
+      <header className="bg-[var(--topbar-bg)] backdrop-blur border-b-2 border-[var(--accent)] shadow-[var(--topbar-shadow)] px-2.5 min-[400px]:px-3 sm:px-[14px] py-[10px] transition-colors">
+        <div className="max-w-[980px] mx-auto flex items-center justify-between gap-1.5 min-[400px]:gap-2 sm:gap-3">
           <Link
             to="/"
-            className="font-display font-black text-[20px] tracking-tight text-white whitespace-nowrap shrink-0"
+            className="font-display font-black text-[16px] min-[400px]:text-[18px] sm:text-[20px] tracking-tight text-[var(--text)] whitespace-nowrap shrink-0"
           >
-            {firstWord.toUpperCase()} <span className="text-[#fb923c]">{restWords.toUpperCase()}</span>
+            {firstWord.toUpperCase()} <span className="text-[var(--accent-light)]">{restWords.toUpperCase()}</span>
           </Link>
 
-          <button
-            type="button"
-            onClick={onOpenCart}
-            aria-label={`Open cart with ${totalCount} items`}
-            className="inline-flex items-center gap-1.5 bg-[#f97316] hover:bg-[#fb923c] text-white font-extrabold text-[15px] px-[14px] py-[9px] rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <ShoppingCart className="w-4 h-4" />
-            <span>Cart</span>
-            <b className="bg-white text-[#c2410c] rounded-full px-[7px] py-[1px] ml-0.5 text-xs font-black tabular-nums">
-              {totalCount}
-            </b>
-          </button>
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <ThemeToggleButton />
+
+            <button
+              type="button"
+              onClick={onOpenCart}
+              aria-label={`Open cart with ${totalCount} items`}
+              className="inline-flex items-center gap-1 min-[400px]:gap-1.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-extrabold text-[13px] min-[400px]:text-[13.5px] sm:text-[15px] px-2.5 min-[400px]:px-3 sm:px-[14px] py-[7px] min-[400px]:py-[8px] sm:py-[9px] rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span>Cart</span>
+              <b className="bg-white text-[var(--accent-dark)] rounded-full px-[6px] sm:px-[7px] py-[1px] ml-0.5 text-xs font-black tabular-nums">
+                {totalCount}
+              </b>
+            </button>
+          </div>
         </div>
       </header>
 
       {showSectionNav && (
         <nav
           aria-label="Primary navigation"
-          className="bg-[#08302a] border-b border-[#0e5a4d]/40 flex items-center justify-start sm:justify-center gap-1.5 sm:gap-2 px-3 py-2 sm:py-[10px] overflow-x-auto no-scrollbar"
+          className="bg-[var(--surface)] border-b border-[var(--border)] flex items-center justify-start sm:justify-center gap-1.5 sm:gap-2 px-3 py-2 sm:py-[10px] overflow-x-auto no-scrollbar transition-colors"
         >
           <a
             href="#home"
-            className="bg-[#0b453c] hover:bg-[#0e5a4d] active:bg-[#f97316] text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
+            className="bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Home
           </a>
           <a
             href="#menu"
-            className="bg-[#0b453c] hover:bg-[#0e5a4d] active:bg-[#f97316] text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
+            className="bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Menu
           </a>
           <a
             href="#deals"
-            className="bg-[#0b453c] hover:bg-[#0e5a4d] active:bg-[#f97316] text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
+            className="bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Deals
           </a>
           <a
             href="#contact"
-            className="bg-[#0b453c] hover:bg-[#0e5a4d] active:bg-[#f97316] text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
+            className="bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Contact
           </a>
           <Link
             to="/track"
-            className="bg-[#0b453c] hover:bg-[#0e5a4d] active:bg-[#f97316] text-[#fb923c] px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
+            className="bg-[var(--surface-2)] text-[var(--price)] border border-[var(--accent)]/35 hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Track Order
           </Link>

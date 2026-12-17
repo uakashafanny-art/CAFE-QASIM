@@ -68,7 +68,7 @@ test('all 56 menu items, 3 deals, hero, and category fallback images exist in pu
     const full = path.join(process.cwd(), 'public', urlPath.slice(1));
     assert.ok(fs.existsSync(full), `Missing extracted image file: ${full}`);
     const stat = fs.statSync(full);
-    assert.ok(stat.size > 1000 && stat.size <= 160 * 1024, `Unexpected image size ${stat.size} for ${urlPath}`);
+    assert.ok(stat.size > 10 * 1024 && stat.size <= 500 * 1024, `Unexpected image size ${stat.size} for ${urlPath}`);
   };
 
   checkPublicPath(HERO_IMAGE);

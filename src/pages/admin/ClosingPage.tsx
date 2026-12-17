@@ -64,15 +64,15 @@ export default function ClosingPage() {
             e.preventDefault();
             saveMutation.mutate();
           }}
-          className="lg:col-span-5 bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-5 space-y-4"
+          className="lg:col-span-5 bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 space-y-4"
         >
           <div className="flex items-center gap-2">
-            <Wallet className="w-5 h-5 text-[#fb923c]" />
-            <h2 className="text-base font-black text-white">Daily Cash Entry</h2>
+            <Wallet className="w-5 h-5 text-[var(--accent-strong)]" />
+            <h2 className="text-base font-black text-[var(--text)]">Daily Cash Entry</h2>
           </div>
 
           <div>
-            <label htmlFor="close-date" className="block text-xs font-bold text-[#d7f0e8] mb-1">
+            <label htmlFor="close-date" className="block text-xs font-bold text-[var(--soft)] mb-1">
               Date
             </label>
             <input
@@ -80,12 +80,12 @@ export default function ClosingPage() {
               type="date"
               value={closingDate}
               onChange={(e) => setClosingDate(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none"
+              className="w-full px-3 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
             />
           </div>
 
           <div>
-            <label htmlFor="open-cash" className="block text-xs font-bold text-[#d7f0e8] mb-1">
+            <label htmlFor="open-cash" className="block text-xs font-bold text-[var(--soft)] mb-1">
               Subah Gallay Mein Opening Cash (Rs)
             </label>
             <input
@@ -94,24 +94,24 @@ export default function ClosingPage() {
               min="0"
               value={openingCash}
               onChange={(e) => setOpeningCash(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm font-bold outline-none tabular-nums"
+              className="w-full px-3 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm font-bold outline-none tabular-nums focus:border-[var(--accent)]"
             />
           </div>
 
-          <div className="bg-[#06231f] border border-[#0e5a4d] rounded-xl p-3.5 tabular-nums">
-            <div className="text-xs text-[#a7d8cb]">Expected Cash (Opening + Sales − Expenses)</div>
-            <div className="text-2xl font-black text-[#fb923c] mt-1">
+          <div className="bg-[var(--citem-bg)] border border-[var(--border)] rounded-xl p-3.5 tabular-nums">
+            <div className="text-xs text-[var(--muted)]">Expected Cash (Opening + Sales − Expenses)</div>
+            <div className="text-2xl font-black text-[var(--price)] mt-1">
               {expLoading ? '...' : formatRs(expectedVal)}
             </div>
             {expError && (
-              <p className="text-xs text-[#fca5a5] mt-1">
+              <p className="text-xs text-[var(--danger-text)] mt-1">
                 {expError instanceof Error ? expError.message : 'Expected cash hisaab load nahi hua.'}
               </p>
             )}
           </div>
 
           <div>
-            <label htmlFor="actual-cash" className="block text-xs font-bold text-[#d7f0e8] mb-1">
+            <label htmlFor="actual-cash" className="block text-xs font-bold text-[var(--soft)] mb-1">
               Asal Ginti Wala Cash (Actual Cash Rs) *
             </label>
             <input
@@ -122,16 +122,16 @@ export default function ClosingPage() {
               value={actualCash}
               onChange={(e) => setActualCash(e.target.value)}
               placeholder="Galla gin kar likhein"
-              className="w-full px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm font-bold outline-none tabular-nums focus:border-[#f97316]"
+              className="w-full px-3 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm font-bold outline-none tabular-nums focus:border-[var(--accent)]"
             />
           </div>
 
           {diff !== null && (
-            <div className="bg-[#06231f] border border-[#0e5a4d] rounded-xl p-3 flex items-center justify-between text-sm tabular-nums">
-              <span className="font-bold text-[#d7f0e8]">Fark (Difference)</span>
+            <div className="bg-[var(--citem-bg)] border border-[var(--border)] rounded-xl p-3 flex items-center justify-between text-sm tabular-nums">
+              <span className="font-bold text-[var(--soft)]">Fark (Difference)</span>
               <span
                 className={`font-black ${
-                  diff === 0 ? 'text-[#22c55e]' : diff > 0 ? 'text-[#38bdf8]' : 'text-[#ef4444]'
+                  diff === 0 ? 'text-[var(--success)]' : diff > 0 ? 'text-[var(--info-text)]' : 'text-[var(--danger)]'
                 }`}
               >
                 {diff > 0 ? `+${formatRs(diff)}` : formatRs(diff)}
@@ -140,7 +140,7 @@ export default function ClosingPage() {
           )}
 
           <div>
-            <label htmlFor="close-note" className="block text-xs font-bold text-[#d7f0e8] mb-1">
+            <label htmlFor="close-note" className="block text-xs font-bold text-[var(--soft)] mb-1">
               Note (Optional)
             </label>
             <input
@@ -149,23 +149,23 @@ export default function ClosingPage() {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Maslan: Hisaab barabar"
-              className="w-full px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none"
+              className="w-full px-3 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
             />
           </div>
 
           <button
             type="submit"
             disabled={saveMutation.isPending}
-            className="w-full bg-[#f97316] hover:bg-[#fb923c] disabled:opacity-50 text-white font-black text-sm py-3.5 rounded-full cursor-pointer"
+            className="w-full bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-sm py-3.5 rounded-full cursor-pointer"
           >
             {saveMutation.isPending ? 'Saving...' : 'Closing Save Karein'}
           </button>
         </form>
 
         <div className="lg:col-span-7 space-y-3">
-          <h2 className="text-base font-black text-white">Pichle Closings</h2>
+          <h2 className="text-base font-black text-[var(--text)]">Pichle Closings</h2>
           {histLoading ? (
-            <div className="h-40 bg-[#08302a] rounded-2xl animate-pulse" />
+            <div className="h-40 bg-[var(--skeleton-bg)] border border-[var(--border)] rounded-2xl animate-pulse" />
           ) : histError ? (
             <ErrorState
               message={histError instanceof Error ? histError.message : 'History load nahi hui'}
@@ -178,32 +178,32 @@ export default function ClosingPage() {
               {history.map((c) => (
                 <div
                   key={c.id}
-                  className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4 space-y-2 tabular-nums"
+                  className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4 space-y-2 tabular-nums"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-black text-white text-sm">{c.closing_date}</span>
+                    <span className="font-black text-[var(--text)] text-sm">{c.closing_date}</span>
                     <span
-                      className={`text-xs font-black px-2.5 py-0.5 rounded-full ${
+                      className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${
                         c.difference === 0
-                          ? 'bg-[#22c55e]/20 text-[#86efac]'
-                          : 'bg-[#eab308]/20 text-[#fde047]'
+                          ? 'bg-[var(--success-soft)] text-[var(--success-text)] border-[var(--success-border)]'
+                          : 'bg-[var(--warning-soft)] text-[var(--warning-text)] border-[var(--warning-border)]'
                       }`}
                     >
                       Diff: {c.difference > 0 ? `+${formatRs(c.difference)}` : formatRs(c.difference)}
                     </span>
                   </div>
-                  <div className="grid grid-cols-3 gap-2 text-xs text-[#a7d8cb]">
+                  <div className="grid grid-cols-3 gap-2 text-xs text-[var(--muted)]">
                     <div>
-                      Opening: <span className="text-white font-bold">{formatRs(c.opening_cash)}</span>
+                      Opening: <span className="text-[var(--text)] font-bold">{formatRs(c.opening_cash)}</span>
                     </div>
                     <div>
-                      Expected: <span className="text-white font-bold">{formatRs(c.expected_cash)}</span>
+                      Expected: <span className="text-[var(--text)] font-bold">{formatRs(c.expected_cash)}</span>
                     </div>
                     <div>
-                      Actual: <span className="text-[#fb923c] font-bold">{formatRs(c.actual_cash)}</span>
+                      Actual: <span className="text-[var(--price)] font-bold">{formatRs(c.actual_cash)}</span>
                     </div>
                   </div>
-                  {c.note && <div className="text-xs text-[#d7f0e8]">Note: {c.note}</div>}
+                  {c.note && <div className="text-xs text-[var(--soft)]">Note: {c.note}</div>}
                 </div>
               ))}
             </div>

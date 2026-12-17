@@ -5,7 +5,7 @@ import { BannerRowCard, type BannerDraft } from '../../components/admin/BannerRo
 import { EmptyState, ErrorState } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { CATEGORY_IMAGES, HERO_IMAGE, SEED_SETTINGS } from '../../data/seedData';
+import { CATEGORY_IMAGES, HERO_IMAGE, SEED_SETTINGS, resolveMenuItemImage } from '../../data/seedData';
 import { useMenu, useSettings } from '../../hooks/useMenu';
 import { normalizeBannerType } from '../../lib/bannerConfig';
 import { menuService } from '../../services/menuService';
@@ -27,8 +27,9 @@ export default function BannersPage() {
   const firstItemImageByCategory = useMemo(() => {
     const map = new Map<string, string>();
     for (const item of items) {
-      if (item.category_name && item.image_url && !map.has(item.category_name)) {
-        map.set(item.category_name, item.image_url);
+      const resolved = resolveMenuItemImage(item);
+      if (item.category_name && resolved && !map.has(item.category_name)) {
+        map.set(item.category_name, resolved);
       }
     }
     return map;
@@ -75,17 +76,17 @@ export default function BannersPage() {
   return (
     <AdminLayout title="Category Banners">
       <div className="space-y-4">
-        <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-black text-white">
+            <h2 className="text-sm font-black text-[var(--text)]">
               Customer Website Banners ("Sab" aur har Category)
             </h2>
-            <p className="text-xs text-[#a7d8cb] mt-0.5">
+            <p className="text-xs text-[var(--muted)] mt-0.5">
               Har row mein live preview dekhein, video/image upload karein ya link paste karke Save karein.
             </p>
           </div>
           {!isConfigured && (
-            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#0b453c] text-[#fb923c] border border-[#0e5a4d]">
+            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[var(--surface-2)] text-[var(--price)] border border-[var(--border)]">
               Local Mode (bucket: category-media)
             </span>
           )}
@@ -94,7 +95,7 @@ export default function BannersPage() {
         {menuLoading || settingsLoading ? (
           <div className="space-y-4">
             {Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className="h-64 rounded-2xl bg-[#08302a] animate-pulse" />
+              <div key={idx} className="h-64 rounded-2xl bg-[var(--skeleton-bg)] border border-[var(--border)] animate-pulse" />
             ))}
           </div>
         ) : menuError ? (
@@ -109,7 +110,7 @@ export default function BannersPage() {
               rowKey="Sab"
               label="Sab (All Categories)"
               initialDraft={sabDraft}
-              fallbackImageUrl={items[0]?.image_url ?? HERO_IMAGE}
+              fallbackImageUrl={(items[0] ? resolveMenuItemImage(items[0]) : null) ?? HERO_IMAGE}
               onUploadVideo={(file, key) => storageService.uploadCategoryVideo(file, key)}
               onUploadImage={(file, key) => storageService.uploadCategoryImage(file, key)}
               onSave={saveForSab}

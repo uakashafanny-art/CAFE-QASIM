@@ -10,7 +10,7 @@ import { MenuSection } from '../../components/site/MenuSection';
 import { TopBar } from '../../components/site/TopBar';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
-import { SEED_SETTINGS } from '../../data/seedData';
+import { SEED_SETTINGS, resolveDealImage, resolveMenuItemImage } from '../../data/seedData';
 import { useDeals, useMenu, useSettings } from '../../hooks/useMenu';
 import type { Deal, MenuItem } from '../../types/db';
 
@@ -34,7 +34,7 @@ export default function HomePage() {
       description: item.description,
       rate: item.rate,
       categoryLabel: item.category_name || 'Menu',
-      image_url: item.image_url,
+      image_url: resolveMenuItemImage(item),
       is_available: item.is_available,
     });
   };
@@ -47,7 +47,7 @@ export default function HomePage() {
       description: deal.description,
       rate: deal.price,
       categoryLabel: 'Khaas Deal',
-      image_url: deal.image_url,
+      image_url: resolveDealImage(deal),
       is_available: deal.is_available,
     });
   };
@@ -59,7 +59,7 @@ export default function HomePage() {
       id: item.id,
       name: item.name,
       rate: item.rate,
-      image_url: item.image_url,
+      image_url: resolveMenuItemImage(item),
     });
     showToast(`${item.name} cart mein add ho gaya`, 'success');
   };
@@ -71,7 +71,7 @@ export default function HomePage() {
       id: deal.id,
       name: deal.name,
       rate: deal.price,
-      image_url: deal.image_url,
+      image_url: resolveDealImage(deal),
     });
     showToast(`${deal.name} cart mein add ho gaya`, 'success');
   };
@@ -94,7 +94,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#06231f] text-white pb-24">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-24 transition-colors">
       <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} />
       <main>
         <Hero settings={settings} />

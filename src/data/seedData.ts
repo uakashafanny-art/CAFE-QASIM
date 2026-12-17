@@ -164,6 +164,33 @@ export const SEED_DEALS: Deal[] = [
   },
 ];
 
+const seedMenuById = new Map(SEED_MENU_ITEMS.map((i) => [i.id, i.image_url]));
+const seedMenuByName = new Map(SEED_MENU_ITEMS.map((i) => [i.name.trim().toLowerCase(), i.image_url]));
+const seedDealById = new Map(SEED_DEALS.map((d) => [d.id, d.image_url]));
+const seedDealByName = new Map(SEED_DEALS.map((d) => [d.name.trim().toLowerCase(), d.image_url]));
+
+export function resolveMenuItemImage(item: {
+  id: number;
+  name: string;
+  image_url: string | null | undefined;
+}): string | null {
+  if (item.image_url && !item.image_url.startsWith('/src/assets/')) {
+    return item.image_url;
+  }
+  return seedMenuByName.get(item.name.trim().toLowerCase()) ?? seedMenuById.get(item.id) ?? null;
+}
+
+export function resolveDealImage(deal: {
+  id: number;
+  name: string;
+  image_url: string | null | undefined;
+}): string | null {
+  if (deal.image_url && !deal.image_url.startsWith('/src/assets/')) {
+    return deal.image_url;
+  }
+  return seedDealByName.get(deal.name.trim().toLowerCase()) ?? seedDealById.get(deal.id) ?? null;
+}
+
 export const SEED_OWNER_PROFILE: Profile = {
   id: 'owner-1',
   full_name: 'Qasim Malik',

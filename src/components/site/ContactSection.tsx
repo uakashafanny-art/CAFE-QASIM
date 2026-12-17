@@ -15,39 +15,39 @@ export function ContactSection({ settings }: ContactSectionProps) {
   return (
     <>
       <section id="contact" className="pt-[22px] pb-[6px] px-[14px] max-w-[980px] mx-auto scroll-mt-[110px]">
-        <h2 className="font-display text-[26px] font-black text-white mb-1">
-          Rabta <span className="text-[#fb923c]">Karein</span>
+        <h2 className="font-display text-[26px] font-black text-[var(--text)] mb-1">
+          Rabta <span className="text-[var(--accent-light)]">Karein</span>
         </h2>
-        <p className="text-[#a7d8cb] text-[14px] mb-[14px]">
+        <p className="text-[var(--muted)] text-[14px] mb-[14px]">
           Order ya maloomat ke liye:
         </p>
 
-        <div className="bg-[#0a3a32] rounded-[18px] p-[18px] leading-[1.85] text-[15px]">
+        <div className="bg-[var(--card)] text-[var(--text)] shadow-[var(--card-shadow)] rounded-[18px] p-[18px] leading-[1.85] text-[15px]">
           <div className="flex items-start gap-2.5">
-            <MapPin className="w-4 h-4 text-[#fb923c] shrink-0 mt-1.5" />
+            <MapPin className="w-4 h-4 text-[var(--accent-strong)] shrink-0 mt-1.5" />
             <div>
-              <b className="text-white">Location: </b>
-              <span className="text-[#d7f0e8]">{settings.address}</span>
+              <b className="text-[var(--text)]">Location: </b>
+              <span className="text-[var(--soft)]">{settings.address}</span>
             </div>
           </div>
 
           <div className="flex items-start gap-2.5">
-            <Clock className="w-4 h-4 text-[#fb923c] shrink-0 mt-1.5" />
+            <Clock className="w-4 h-4 text-[var(--accent-strong)] shrink-0 mt-1.5" />
             <div>
-              <b className="text-white">Timing: </b>
-              <span className="text-[#d7f0e8]">{settings.timings_text}</span>
+              <b className="text-[var(--text)]">Timing: </b>
+              <span className="text-[var(--soft)]">{settings.timings_text}</span>
             </div>
           </div>
 
           <div className="flex items-start gap-2.5">
-            <Phone className="w-4 h-4 text-[#fb923c] shrink-0 mt-1.5" />
+            <Phone className="w-4 h-4 text-[var(--accent-strong)] shrink-0 mt-1.5" />
             <div className="flex flex-wrap gap-x-4 gap-y-1">
-              <b className="text-white">Phone: </b>
-              <a href={`tel:${settings.phone_1.replace(/\s+/g, '')}`} className="text-[#d7f0e8] hover:text-[#fb923c] font-bold">
+              <b className="text-[var(--text)]">Phone: </b>
+              <a href={`tel:${settings.phone_1.replace(/\s+/g, '')}`} className="text-[var(--soft)] hover:text-[var(--accent-strong)] font-bold">
                 {settings.phone_1}
               </a>
               {settings.phone_2 && (
-                <a href={`tel:${settings.phone_2.replace(/\s+/g, '')}`} className="text-[#d7f0e8] hover:text-[#fb923c] font-bold">
+                <a href={`tel:${settings.phone_2.replace(/\s+/g, '')}`} className="text-[var(--soft)] hover:text-[var(--accent-strong)] font-bold">
                   {settings.phone_2}
                 </a>
               )}
@@ -59,14 +59,14 @@ export function ContactSection({ settings }: ContactSectionProps) {
               href={waLink}
               target="_blank"
               rel="noreferrer"
-              className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 bg-[#22c55e] hover:bg-[#16a34a] text-[#06231f] font-black p-[14px] rounded-[14px] text-sm transition-colors"
+              className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 bg-[var(--success)] hover:bg-[var(--success-hover)] text-[var(--success-fg)] font-black p-[14px] rounded-[14px] text-sm transition-colors"
             >
               <MessageCircle className="w-4 h-4" />
               WhatsApp Rabta
             </a>
             <a
               href={`tel:${settings.phone_1.replace(/\s+/g, '')}`}
-              className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 bg-[#f97316] hover:bg-[#fb923c] text-white font-black p-[14px] rounded-[14px] text-sm transition-colors"
+              className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black p-[14px] rounded-[14px] text-sm transition-colors"
             >
               <Phone className="w-4 h-4" />
               Call Karein
@@ -75,17 +75,17 @@ export function ContactSection({ settings }: ContactSectionProps) {
         </div>
       </section>
 
-      <footer className="text-center text-[#7fb3a5] text-[13px] py-[14px] px-4 max-w-[980px] mx-auto leading-[1.7] mt-3">
-        <p className="font-semibold text-[#a7d8cb]">
+      <footer className="text-center text-[var(--footer)] text-[13px] py-[14px] px-4 max-w-[980px] mx-auto leading-[1.7] mt-3">
+        <p className="font-semibold text-[var(--muted)]">
           {settings.cafe_name} — {settings.address}
         </p>
         <div className="flex items-center justify-center gap-4 mt-1.5">
-          <Link to="/track" className="hover:text-[#fb923c] underline underline-offset-4">
+          <Link to="/track" className="hover:text-[var(--accent-strong)] underline underline-offset-4">
             Order Track Karein
           </Link>
           <span aria-hidden="true">·</span>
-          <Link to="/admin/login" className="hover:text-[#fb923c] underline underline-offset-4">
-            Staff / Admin Login
+          <Link to="/admin/login" className="hover:text-[var(--accent-strong)] underline underline-offset-4">
+            Admin Login
           </Link>
         </div>
       </footer>

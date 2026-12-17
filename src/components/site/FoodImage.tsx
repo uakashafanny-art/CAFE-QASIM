@@ -18,7 +18,7 @@ export function FoodImage({ src, alt, className = '', eager = false }: FoodImage
   if (!src || failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#0b453c] to-[#06231f] text-[#a7d8cb] ${className}`}
+        className={`flex flex-col items-center justify-center bg-[var(--surface-2)] text-[var(--muted)] ${className}`}
         aria-label={alt}
       >
         <UtensilsCrossed className="w-7 h-7 opacity-70" />

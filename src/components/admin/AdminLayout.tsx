@@ -25,6 +25,7 @@ import { useNewOrderSound } from '../../hooks/useNewOrderSound';
 import { useRealtimeOrders } from '../../hooks/useRealtimeOrders';
 import { ordersService } from '../../services/ordersService';
 import { PrinterStatusButton } from '../pos/PrinterStatusButton';
+import { ThemeToggleButton } from '../ui/ThemeToggleButton';
 import { AdminErrorBoundary } from './AdminErrorBoundary';
 
 interface AdminLayoutProps {
@@ -87,15 +88,15 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#06231f] text-white flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col lg:flex-row transition-colors">
       {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:w-[240px] lg:flex-col lg:fixed lg:inset-y-0 bg-[#08302a] border-r border-[#0e5a4d] z-40">
-        <div className="p-4 border-b border-[#0e5a4d]">
-          <Link to="/admin" className="font-display text-xl font-black tracking-tight text-white">
-            CAFE <span className="text-[#fb923c]">QASIM</span>
+      <aside className="hidden lg:flex lg:w-[240px] lg:flex-col lg:fixed lg:inset-y-0 bg-[var(--surface)] border-r border-[var(--border)] z-40">
+        <div className="p-4 border-b border-[var(--border)]">
+          <Link to="/admin" className="font-display text-xl font-black tracking-tight text-[var(--text)]">
+            CAFE <span className="text-[var(--accent-light)]">QASIM</span>
           </Link>
-          <div className="text-xs text-[#a7d8cb] mt-1">
-            {user?.full_name} · <span className="uppercase text-[#fb923c] font-bold">{user?.role}</span>
+          <div className="text-xs text-[var(--muted)] mt-1">
+            {user?.full_name} · <span className="uppercase text-[var(--accent-strong)] font-bold">{user?.role}</span>
           </div>
         </div>
 
@@ -110,15 +111,15 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
                     isActive
-                      ? 'bg-[#f97316] text-white'
-                      : 'text-[#d7f0e8] hover:bg-[#0b453c] hover:text-white'
+                      ? 'bg-[var(--accent-strong)] text-white shadow-sm'
+                      : 'text-[var(--soft)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]'
                   }`
                 }
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 <span className="flex-1">{item.label}</span>
                 {item.to === '/admin/orders' && newOrdersCount > 0 && (
-                  <span className="bg-white text-[#c2410c] text-xs font-black px-2 py-0.5 rounded-full tabular-nums">
+                  <span className="bg-white text-[var(--accent-dark)] text-xs font-black px-2 py-0.5 rounded-full tabular-nums">
                     {newOrdersCount}
                   </span>
                 )}
@@ -127,10 +128,10 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
           })}
         </nav>
 
-        <div className="p-3 border-t border-[#0e5a4d] space-y-1.5">
+        <div className="p-3 border-t border-[var(--border)] space-y-1.5">
           <Link
             to="/"
-            className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#a7d8cb] hover:bg-[#0b453c] hover:text-white"
+            className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
           >
             <ExternalLink className="w-4 h-4" />
             Customer Website
@@ -138,7 +139,7 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold text-[#fca5a5] hover:bg-[#ef4444]/15 cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold text-[var(--danger-text)] hover:bg-[var(--danger-soft)] cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             Logout
@@ -149,14 +150,14 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 lg:pl-[240px] flex flex-col min-h-screen pb-20 lg:pb-8 overflow-x-clip">
         {!isOnline && (
-          <div className="bg-[#ef4444] text-white text-xs font-bold px-4 py-2 flex items-center justify-center gap-2">
+          <div className="bg-[var(--danger)] text-white text-xs font-bold px-4 py-2 flex items-center justify-center gap-2">
             <WifiOff className="w-4 h-4" />
             Internet nahi hai — connection check karein
           </div>
         )}
 
         {!isConfigured && (
-          <div className="bg-[#0b453c] border-b border-[#0e5a4d] text-[#d7f0e8] text-xs px-4 py-1.5 flex items-center justify-between gap-2">
+          <div className="bg-[var(--surface-2)] border-b border-[var(--border)] text-[var(--soft)] text-xs px-4 py-1.5 flex items-center justify-between gap-2">
             <span>
               Supabase connect nahi hai — Demo Mode active hai (local browser storage par save ho raha hai).
             </span>
@@ -164,23 +165,25 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
         )}
 
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 bg-[#06231f]/95 backdrop-blur border-b border-[#0e5a4d] px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 bg-[var(--topbar-bg)] backdrop-blur border-b border-[var(--border)] shadow-[var(--topbar-shadow)] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="min-w-0">
-              <h1 className="font-display text-lg sm:text-xl font-black text-white truncate">{title}</h1>
+              <h1 className="font-display text-lg sm:text-xl font-black text-[var(--text)] truncate">{title}</h1>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <ThemeToggleButton />
+
               <Link
                 to="/admin/orders?source=online&status=new"
                 className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap ${
                   newOrdersCount > 0
-                    ? 'bg-[#f97316] text-white'
-                    : 'bg-[#0b453c] text-[#d7f0e8] hover:bg-[#0e5a4d]'
+                    ? 'bg-[var(--accent-strong)] text-white'
+                    : 'bg-[var(--surface-2)] border border-[var(--border)] text-[var(--nav-text)] hover:opacity-90'
                 }`}
               >
                 <span>New Online</span>
-                <span className="bg-white text-[#c2410c] px-1.5 py-0.2 rounded-full font-black tabular-nums">
+                <span className="bg-white text-[var(--accent-dark)] px-1.5 py-0.2 rounded-full font-black tabular-nums">
                   {newOrdersCount}
                 </span>
               </Link>
@@ -192,9 +195,9 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
                 onClick={toggleSound}
                 aria-label={soundEnabled ? 'Mute new order sound' : 'Enable new order sound'}
                 title={soundEnabled ? 'Sound On' : 'Sound Off'}
-                className="p-2 rounded-full bg-[#0b453c] hover:bg-[#0e5a4d] text-[#d7f0e8] cursor-pointer"
+                className="p-2 rounded-full bg-[var(--surface-2)] border border-[var(--border)] hover:border-[var(--accent-strong)] text-[var(--soft)] cursor-pointer"
               >
-                {soundEnabled ? <Volume2 className="w-4 h-4 text-[#22c55e]" /> : <VolumeX className="w-4 h-4" />}
+                {soundEnabled ? <Volume2 className="w-4 h-4 text-[var(--success)]" /> : <VolumeX className="w-4 h-4" />}
               </button>
             </div>
           </div>
@@ -208,14 +211,14 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile admin navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#08302a] border-t border-[#0e5a4d] grid grid-cols-5 h-16"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--surface)] border-t border-[var(--border)] grid grid-cols-5 h-16"
       >
         <NavLink
           to="/admin"
           end
           className={({ isActive }) =>
             `flex flex-col items-center justify-center text-[11px] font-bold ${
-              isActive ? 'text-[#fb923c]' : 'text-[#a7d8cb]'
+              isActive ? 'text-[var(--accent-strong)]' : 'text-[var(--muted)]'
             }`
           }
         >
@@ -226,7 +229,7 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
           to="/admin/pos"
           className={({ isActive }) =>
             `flex flex-col items-center justify-center text-[11px] font-bold ${
-              isActive ? 'text-[#fb923c]' : 'text-[#a7d8cb]'
+              isActive ? 'text-[var(--accent-strong)]' : 'text-[var(--muted)]'
             }`
           }
         >
@@ -237,14 +240,14 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
           to="/admin/orders"
           className={({ isActive }) =>
             `relative flex flex-col items-center justify-center text-[11px] font-bold ${
-              isActive ? 'text-[#fb923c]' : 'text-[#a7d8cb]'
+              isActive ? 'text-[var(--accent-strong)]' : 'text-[var(--muted)]'
             }`
           }
         >
           <ClipboardList className="w-5 h-5 mb-0.5" />
           Orders
           {newOrdersCount > 0 && (
-            <span className="absolute top-1.5 right-3 bg-[#f97316] text-white text-[10px] font-black px-1.5 rounded-full tabular-nums">
+            <span className="absolute top-1.5 right-3 bg-[var(--accent-strong)] text-white text-[10px] font-black px-1.5 rounded-full tabular-nums">
               {newOrdersCount}
             </span>
           )}
@@ -253,7 +256,7 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
           to="/admin/menu"
           className={({ isActive }) =>
             `flex flex-col items-center justify-center text-[11px] font-bold ${
-              isActive ? 'text-[#fb923c]' : 'text-[#a7d8cb]'
+              isActive ? 'text-[var(--accent-strong)]' : 'text-[var(--muted)]'
             }`
           }
         >
@@ -263,7 +266,7 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
         <button
           type="button"
           onClick={() => setMoreOpen(true)}
-          className="flex flex-col items-center justify-center text-[11px] font-bold text-[#a7d8cb] cursor-pointer"
+          className="flex flex-col items-center justify-center text-[11px] font-bold text-[var(--muted)] cursor-pointer"
         >
           <MenuIcon className="w-5 h-5 mb-0.5" />
           More
@@ -273,22 +276,22 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
       {/* Mobile More Drawer */}
       {moreOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 bg-black/75 flex items-end"
+          className="lg:hidden fixed inset-0 z-50 bg-[var(--overlay-bg)] flex items-end"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMoreOpen(false);
           }}
         >
-          <div className="w-full bg-[#08302a] border-t border-[#0e5a4d] rounded-t-3xl p-5 animate-sheet-up">
+          <div className="w-full bg-[var(--surface)] border-t border-[var(--border)] rounded-t-3xl p-5 animate-sheet-up">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <div className="font-black text-white">{user?.full_name}</div>
-                <div className="text-xs text-[#fb923c] uppercase font-bold">{user?.role}</div>
+                <div className="font-black text-[var(--text)]">{user?.full_name}</div>
+                <div className="text-xs text-[var(--accent-strong)] uppercase font-bold">{user?.role}</div>
               </div>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
                 aria-label="Close menu"
-                className="p-2 rounded-full bg-[#0b453c] text-white cursor-pointer"
+                className="p-2 rounded-full bg-[var(--surface-2)] text-[var(--text)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -301,9 +304,9 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
                     key={item.to}
                     to={item.to}
                     onClick={() => setMoreOpen(false)}
-                    className="flex items-center gap-2.5 bg-[#0b453c] hover:bg-[#0e5a4d] text-white font-bold text-sm px-4 py-3 rounded-xl"
+                    className="flex items-center gap-2.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-sm px-4 py-3 rounded-xl"
                   >
-                    <Icon className="w-4 h-4 text-[#fb923c]" />
+                    <Icon className="w-4 h-4 text-[var(--accent-strong)]" />
                     <span>{item.label}</span>
                   </Link>
                 );
@@ -311,7 +314,7 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
               <Link
                 to="/"
                 onClick={() => setMoreOpen(false)}
-                className="flex items-center gap-2.5 bg-[#0b453c] text-[#d7f0e8] font-bold text-sm px-4 py-3 rounded-xl"
+                className="flex items-center gap-2.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--soft)] font-bold text-sm px-4 py-3 rounded-xl"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>Customer Site</span>
@@ -319,7 +322,7 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex items-center gap-2.5 bg-[#ef4444]/15 text-[#fca5a5] font-bold text-sm px-4 py-3 rounded-xl cursor-pointer"
+                className="flex items-center gap-2.5 bg-[var(--danger-soft)] border border-[var(--danger-border)] text-[var(--danger-text)] font-bold text-sm px-4 py-3 rounded-xl cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Logout</span>

@@ -61,7 +61,7 @@ export default function SettingsPage() {
   return (
     <AdminLayout title="Cafe Settings">
       {isLoading ? (
-        <div className="h-64 bg-[#08302a] rounded-2xl animate-pulse" />
+        <div className="h-64 bg-[var(--skeleton-bg)] border border-[var(--border)] rounded-2xl animate-pulse" />
       ) : error ? (
         <ErrorState
           message={error instanceof Error ? error.message : 'Settings load nahi ho sakin'}
@@ -73,12 +73,12 @@ export default function SettingsPage() {
             e.preventDefault();
             saveMutation.mutate();
           }}
-          className="max-w-2xl bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-5 sm:p-6 space-y-4"
+          className="max-w-2xl bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 sm:p-6 space-y-4"
         >
-          <div className="flex items-center justify-between gap-4 bg-[#06231f] border border-[#0e5a4d] rounded-xl p-4">
+          <div className="flex items-center justify-between gap-4 bg-[var(--citem-bg)] border border-[var(--border)] rounded-xl p-4">
             <div>
-              <div className="font-black text-white text-sm">Website Par Online Orders</div>
-              <div className="text-xs text-[#a7d8cb]">
+              <div className="font-black text-[var(--text)] text-sm">Website Par Online Orders</div>
+              <div className="text-xs text-[var(--muted)]">
                 Band karne par customer checkout nahi kar sakenge
               </div>
             </div>
@@ -87,9 +87,9 @@ export default function SettingsPage() {
                 type="checkbox"
                 checked={onlineEnabled}
                 onChange={(e) => setOnlineEnabled(e.target.checked)}
-                className="accent-[#22c55e] w-5 h-5"
+                className="accent-[var(--success)] w-5 h-5"
               />
-              <span className={`text-xs font-black ${onlineEnabled ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
+              <span className={`text-xs font-black ${onlineEnabled ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
                 {onlineEnabled ? 'ON' : 'OFF'}
               </span>
             </label>
@@ -97,83 +97,83 @@ export default function SettingsPage() {
 
           <div className="grid sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-bold text-[#d7f0e8] mb-1">Cafe Name</label>
+              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Cafe Name</label>
               <input
                 type="text"
                 value={cafeName}
                 onChange={(e) => setCafeName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none focus:border-[#f97316]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#d7f0e8] mb-1">Timings Text</label>
+              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Timings Text</label>
               <input
                 type="text"
                 value={timingsText}
                 onChange={(e) => setTimingsText(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none focus:border-[#f97316]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
               />
             </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-bold text-[#d7f0e8] mb-1">Phone 1</label>
+              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Phone 1</label>
               <input
                 type="text"
                 value={phone1}
                 onChange={(e) => setPhone1(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#d7f0e8] mb-1">Phone 2</label>
+              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Phone 2</label>
               <input
                 type="text"
                 value={phone2}
                 onChange={(e) => setPhone2(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#d7f0e8] mb-1">Address</label>
+            <label className="block text-xs font-bold text-[var(--soft)] mb-1">Address</label>
             <input
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
             />
           </div>
 
           <div className="grid sm:grid-cols-3 gap-3.5">
             <div>
-              <label className="block text-xs font-bold text-[#d7f0e8] mb-1">Delivery Fee (Rs)</label>
+              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Delivery Fee (Rs)</label>
               <input
                 type="number"
                 min="0"
                 value={deliveryFee}
                 onChange={(e) => setDeliveryFee(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm tabular-nums outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm tabular-nums outline-none focus:border-[var(--accent)]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#d7f0e8] mb-1">Minimum Order (Rs)</label>
+              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Minimum Order (Rs)</label>
               <input
                 type="number"
                 min="0"
                 value={minOrder}
                 onChange={(e) => setMinOrder(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm tabular-nums outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm tabular-nums outline-none focus:border-[var(--accent)]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#d7f0e8] mb-1">Receipt Paper Width</label>
+              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Receipt Paper Width</label>
               <select
                 value={paperWidth}
                 onChange={(e) => setPaperWidth(Number(e.target.value) as 58 | 80)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm font-bold outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm font-bold outline-none focus:border-[var(--accent)]"
               >
                 <option value={80}>80mm (48 chars)</option>
                 <option value={58}>58mm (32 chars)</option>
@@ -182,19 +182,19 @@ export default function SettingsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#d7f0e8] mb-1">Receipt Footer Message</label>
+            <label className="block text-xs font-bold text-[var(--soft)] mb-1">Receipt Footer Message</label>
             <input
               type="text"
               value={receiptFooter}
               onChange={(e) => setReceiptFooter(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
             />
           </div>
 
           <button
             type="submit"
             disabled={saveMutation.isPending}
-            className="inline-flex items-center gap-2 bg-[#f97316] hover:bg-[#fb923c] disabled:opacity-50 text-white font-black text-sm px-6 py-3 rounded-full cursor-pointer"
+            className="inline-flex items-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-sm px-6 py-3 rounded-full cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>{saveMutation.isPending ? 'Saving...' : 'Settings Save Karein'}</span>

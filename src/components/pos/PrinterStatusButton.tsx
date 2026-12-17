@@ -12,7 +12,7 @@ export function PrinterStatusButton() {
             ? 'iPhone/iPad par Bluetooth print support nahi karta — Browser Print fallback chalega'
             : 'Browser Print fallback active'
         }
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#fde047] bg-[#eab308]/15 border border-[#eab308]/40 px-3 py-1.5 rounded-full whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--warning-text)] bg-[var(--warning-soft)] border border-[var(--warning-border)] px-3 py-1.5 rounded-full whitespace-nowrap"
       >
         <Printer className="w-3.5 h-3.5" />
         <span className="hidden sm:inline">{isIos ? 'iOS: Browser Print' : 'Browser Print'}</span>
@@ -26,7 +26,7 @@ export function PrinterStatusButton() {
         type="button"
         onClick={disconnect}
         title="Bluetooth printer disconnect karein"
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#86efac] bg-[#22c55e]/15 border border-[#22c55e]/40 hover:bg-[#22c55e]/25 px-3 py-1.5 rounded-full cursor-pointer whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--success-text)] bg-[var(--success-soft)] border border-[var(--success-border)] hover:opacity-85 px-3 py-1.5 rounded-full cursor-pointer whitespace-nowrap"
       >
         <BluetoothConnected className="w-3.5 h-3.5" />
         <span className="hidden sm:inline max-w-[120px] truncate">{deviceName || 'Printer Ready'}</span>
@@ -39,9 +39,9 @@ export function PrinterStatusButton() {
       type="button"
       onClick={connect}
       disabled={connecting}
-      className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[#0b453c] hover:bg-[#0e5a4d] border border-[#0e5a4d] px-3 py-1.5 rounded-full cursor-pointer whitespace-nowrap disabled:opacity-50"
+      className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text)] bg-[var(--surface-2)] hover:opacity-90 border border-[var(--border)] px-3 py-1.5 rounded-full cursor-pointer whitespace-nowrap disabled:opacity-50"
     >
-      <Bluetooth className="w-3.5 h-3.5 text-[#fb923c]" />
+      <Bluetooth className="w-3.5 h-3.5 text-[var(--accent-strong)]" />
       <span>{connecting ? 'Connecting...' : 'Printer Connect'}</span>
     </button>
   );

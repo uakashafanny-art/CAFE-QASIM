@@ -101,10 +101,10 @@ export default function OrdersPage() {
     <AdminLayout title="Orders — Counter & Online">
       <div className="space-y-4">
         {/* Filters */}
-        <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4 space-y-3">
+        <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4 space-y-3">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="relative">
-              <Search className="w-4 h-4 text-[#a7d8cb] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 value={search}
@@ -114,7 +114,7 @@ export default function OrdersPage() {
                 }}
                 placeholder="Order #, phone, naam..."
                 aria-label="Search orders"
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none focus:border-[#f97316]"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--placeholder)] text-sm outline-none focus:border-[var(--accent-strong)]"
               />
             </div>
 
@@ -125,7 +125,7 @@ export default function OrdersPage() {
                 setPage(1);
               }}
               aria-label="Filter by order source"
-              className="px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm font-bold outline-none"
+              className="px-3 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm font-bold outline-none"
             >
               <option value="all">Source: Sab (Counter + Online)</option>
               <option value="online">Sirf Online</option>
@@ -139,7 +139,7 @@ export default function OrdersPage() {
                 setPage(1);
               }}
               aria-label="Filter by order status"
-              className="px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm font-bold outline-none"
+              className="px-3 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm font-bold outline-none"
             >
               <option value="all">Status: Sab</option>
               <option value="new">New</option>
@@ -152,7 +152,7 @@ export default function OrdersPage() {
             </select>
 
             <div className="flex items-center gap-2">
-              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#d7f0e8] cursor-pointer whitespace-nowrap">
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-[var(--soft)] cursor-pointer whitespace-nowrap">
                 <input
                   type="checkbox"
                   checked={allDates}
@@ -173,7 +173,7 @@ export default function OrdersPage() {
                     setPage(1);
                   }}
                   aria-label="Filter date"
-                  className="flex-1 px-2.5 py-2 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-xs font-bold outline-none"
+                  className="flex-1 px-2.5 py-2 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-xs font-bold outline-none"
                 />
               )}
             </div>
@@ -183,7 +183,7 @@ export default function OrdersPage() {
         {isLoading ? (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-24 bg-[#08302a] rounded-2xl animate-pulse" />
+              <div key={i} className="h-24 bg-[var(--skeleton-bg)] rounded-2xl animate-pulse" />
             ))}
           </div>
         ) : error ? (
@@ -195,7 +195,6 @@ export default function OrdersPage() {
           <EmptyState title="Koi order nahi mila" description="Filters badal kar dobara dekhein." />
         ) : (
           <>
-            {/* Card list (mobile + tablet) & clean structured rows */}
             <div className="space-y-3">
               {orders.map((ord) => {
                 const nextSt = ord.source === 'online' ? getNextOnlineStatus(ord.status) : null;
@@ -204,8 +203,8 @@ export default function OrdersPage() {
                 return (
                   <div
                     key={ord.id}
-                    className={`bg-[#08302a] border rounded-2xl p-4 transition-colors ${
-                      isNewHighlight ? 'border-[#f97316]' : 'border-[#0e5a4d]'
+                    className={`bg-[var(--surface)] border shadow-[var(--card-shadow)] rounded-2xl p-4 transition-colors ${
+                      isNewHighlight ? 'border-[var(--accent-strong)]' : 'border-[var(--border)]'
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -213,36 +212,36 @@ export default function OrdersPage() {
                         <div className="flex items-center gap-2.5 flex-wrap">
                           <Link
                             to={`/admin/orders/${ord.id}`}
-                            className="text-lg font-black text-white hover:text-[#fb923c] font-mono-num"
+                            className="text-lg font-black text-[var(--text)] hover:text-[var(--accent-strong)] font-mono-num"
                           >
                             #{ord.order_no}
                           </Link>
-                          <span className="text-xs font-bold uppercase text-[#a7d8cb]">
+                          <span className="text-xs font-bold uppercase text-[var(--muted)]">
                             {ord.source === 'counter' ? 'Counter POS' : 'Online COD'}
                           </span>
                           <StatusBadge status={ord.status} />
                         </div>
-                        <div className="text-xs text-[#a7d8cb] mt-1">
+                        <div className="text-xs text-[var(--muted)] mt-1">
                           {formatPktDateTime(ord.created_at)}
                         </div>
                       </div>
 
                       <div className="text-right tabular-nums">
-                        <div className="text-lg font-black text-[#fb923c]">{formatRs(ord.total)}</div>
-                        <div className="text-xs text-[#a7d8cb]">
+                        <div className="text-lg font-black text-[var(--price)]">{formatRs(ord.total)}</div>
+                        <div className="text-xs text-[var(--muted)]">
                           {(ord.items ?? []).reduce((s, i) => s + i.quantity, 0)} items
                         </div>
                       </div>
                     </div>
 
                     {ord.source === 'online' && (
-                      <div className="mt-3 pt-3 border-t border-[#0e5a4d]/60 text-xs sm:text-sm text-[#d7f0e8] space-y-1">
+                      <div className="mt-3 pt-3 border-t border-[var(--border)] text-xs sm:text-sm text-[var(--soft)] space-y-1">
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                          <span className="font-bold text-white">{ord.customer_name}</span>
+                          <span className="font-bold text-[var(--text)]">{ord.customer_name}</span>
                           {ord.customer_phone && (
                             <a
                               href={`tel:${ord.customer_phone}`}
-                              className="inline-flex items-center gap-1 text-[#fb923c] font-bold hover:underline"
+                              className="inline-flex items-center gap-1 text-[var(--accent-strong)] font-bold hover:underline"
                             >
                               <Phone className="w-3.5 h-3.5" />
                               {ord.customer_phone}
@@ -250,19 +249,19 @@ export default function OrdersPage() {
                           )}
                         </div>
                         {ord.customer_address && (
-                          <div className="text-xs text-[#a7d8cb]">{ord.customer_address}</div>
+                          <div className="text-xs text-[var(--muted)]">{ord.customer_address}</div>
                         )}
                       </div>
                     )}
 
-                    <div className="mt-3 pt-3 border-t border-[#0e5a4d]/60 flex flex-wrap items-center justify-between gap-2">
+                    <div className="mt-3 pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap gap-2">
                         {nextSt && (
                           <button
                             type="button"
                             disabled={statusMutation.isPending}
                             onClick={() => statusMutation.mutate({ orderId: ord.id, nextStatus: nextSt })}
-                            className="inline-flex items-center gap-1.5 bg-[#f97316] hover:bg-[#fb923c] text-white font-black text-xs px-3.5 py-2 rounded-full cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-xs px-3.5 py-2 rounded-full cursor-pointer disabled:opacity-50"
                           >
                             <span>{STATUS_NEXT_LABELS[nextSt] ?? nextSt}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
@@ -271,7 +270,7 @@ export default function OrdersPage() {
                         <button
                           type="button"
                           onClick={() => handlePrint(ord)}
-                          className="inline-flex items-center gap-1.5 bg-[#0b453c] hover:bg-[#0e5a4d] text-white font-bold text-xs px-3.5 py-2 rounded-full cursor-pointer"
+                          className="inline-flex items-center gap-1.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-xs px-3.5 py-2 rounded-full cursor-pointer hover:opacity-90"
                         >
                           <Printer className="w-3.5 h-3.5" />
                           <span>Print</span>
@@ -280,7 +279,7 @@ export default function OrdersPage() {
 
                       <Link
                         to={`/admin/orders/${ord.id}`}
-                        className="text-xs font-bold text-[#fb923c] hover:underline px-2 py-1"
+                        className="text-xs font-bold text-[var(--accent-strong)] hover:underline px-2 py-1"
                       >
                         Detail Dekhein →
                       </Link>
@@ -292,7 +291,7 @@ export default function OrdersPage() {
 
             {totalPages > 1 && (
               <div className="flex items-center justify-between pt-2">
-                <span className="text-xs text-[#a7d8cb] tabular-nums">
+                <span className="text-xs text-[var(--muted)] tabular-nums">
                   Page {page} of {totalPages} ({totalCount} orders)
                 </span>
                 <div className="flex gap-2">
@@ -300,7 +299,7 @@ export default function OrdersPage() {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => setPage((p) => p - 1)}
-                    className="p-2 rounded-xl bg-[#08302a] border border-[#0e5a4d] disabled:opacity-40 cursor-pointer"
+                    className="p-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] disabled:opacity-40 cursor-pointer"
                     aria-label="Previous page"
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -309,7 +308,7 @@ export default function OrdersPage() {
                     type="button"
                     disabled={page >= totalPages}
                     onClick={() => setPage((p) => p + 1)}
-                    className="p-2 rounded-xl bg-[#08302a] border border-[#0e5a4d] disabled:opacity-40 cursor-pointer"
+                    className="p-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] disabled:opacity-40 cursor-pointer"
                     aria-label="Next page"
                   >
                     <ChevronRight className="w-4 h-4" />

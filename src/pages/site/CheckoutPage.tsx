@@ -88,33 +88,33 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#06231f] text-white pb-16">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-16 transition-colors">
       <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} showSectionNav={false} />
 
       <main className="max-w-[780px] mx-auto px-4 pt-6">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-sm font-bold text-[#a7d8cb] hover:text-[#fb923c] mb-4"
+          className="inline-flex items-center gap-2 text-sm font-bold text-[var(--muted)] hover:text-[var(--accent-strong)] mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
           Menu par Wapas Jayein
         </Link>
 
-        <h1 className="font-display text-2xl sm:text-3xl font-black text-white">
-          Order <span className="text-[#fb923c]">Checkout</span>
+        <h1 className="font-display text-2xl sm:text-3xl font-black text-[var(--text)]">
+          Order <span className="text-[var(--accent-light)]">Checkout</span>
         </h1>
-        <p className="text-[#a7d8cb] text-sm mt-1">
+        <p className="text-[var(--muted)] text-sm mt-1">
           Apna naam, phone aur pata likhein — sirf Cash on Delivery.
         </p>
 
         {items.length === 0 ? (
-          <div className="mt-6 bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-8 text-center">
-            <ShoppingBag className="w-10 h-10 text-[#a7d8cb] mx-auto mb-3 opacity-80" />
-            <p className="text-lg font-extrabold text-white">Aap ka cart khali hai</p>
-            <p className="text-sm text-[#a7d8cb] mt-1">Order dene ke liye pehle menu se kuch add karein.</p>
+          <div className="mt-6 bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-8 text-center">
+            <ShoppingBag className="w-10 h-10 text-[var(--muted)] mx-auto mb-3 opacity-80" />
+            <p className="text-lg font-extrabold text-[var(--text)]">Aap ka cart khali hai</p>
+            <p className="text-sm text-[var(--muted)] mt-1">Order dene ke liye pehle menu se kuch add karein.</p>
             <Link
               to="/"
-              className="inline-block mt-4 bg-[#f97316] hover:bg-[#fb923c] text-white font-black text-sm px-6 py-3 rounded-full"
+              className="inline-block mt-4 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm px-6 py-3 rounded-full"
             >
               Menu Dekhein
             </Link>
@@ -123,11 +123,11 @@ export default function CheckoutPage() {
           <div className="grid md:grid-cols-5 gap-6 mt-5">
             <form onSubmit={handleSubmit} className="md:col-span-3 space-y-4">
               {ordersClosed && (
-                <div className="bg-[#ef4444]/15 border border-[#ef4444]/50 rounded-2xl p-4 text-sm text-[#fecaca]">
+                <div className="bg-[var(--danger-soft)] border border-[var(--danger-border)] rounded-2xl p-4 text-sm text-[var(--danger-text)]">
                   <p className="font-extrabold">Abhi online orders band hain.</p>
                   <a
                     href={`tel:${settings.phone_1.replace(/\s+/g, '')}`}
-                    className="inline-flex items-center gap-1.5 text-white font-bold underline mt-1"
+                    className="inline-flex items-center gap-1.5 text-[var(--text)] font-bold underline mt-1"
                   >
                     <Phone className="w-4 h-4" /> Seedha call karein: {settings.phone_1}
                   </a>
@@ -135,7 +135,7 @@ export default function CheckoutPage() {
               )}
 
               {belowMinOrder && (
-                <div className="bg-[#eab308]/15 border border-[#eab308]/50 rounded-2xl p-4 text-sm text-[#fef08a]">
+                <div className="bg-[var(--warning-soft)] border border-[var(--warning-border)] rounded-2xl p-4 text-sm text-[var(--warning-text)]">
                   Minimum order {formatRs(settings.min_order)} zaroori hai. Abhi subtotal {formatRs(subtotal)} hai.
                 </div>
               )}
@@ -143,15 +143,15 @@ export default function CheckoutPage() {
               {submitError && (
                 <div
                   role="alert"
-                  className="bg-[#ef4444]/20 border border-[#ef4444] rounded-2xl p-3.5 text-sm font-bold text-[#fecaca]"
+                  className="bg-[var(--danger-soft)] border border-[var(--danger-border)] rounded-2xl p-3.5 text-sm font-bold text-[var(--danger-text)]"
                 >
                   {submitError}
                 </div>
               )}
 
-              <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-5 space-y-4">
+              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 space-y-4">
                 <div>
-                  <label htmlFor="checkout-name" className="block text-sm font-bold text-[#d7f0e8] mb-1.5">
+                  <label htmlFor="checkout-name" className="block text-sm font-bold text-[var(--soft)] mb-1.5">
                     Aap Ka Naam *
                   </label>
                   <input
@@ -160,15 +160,15 @@ export default function CheckoutPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Maslan: Ahmed Raza"
-                    className="w-full px-4 py-3 rounded-[14px] bg-[#06231f] border-2 border-[#0e5a4d] focus:border-[#f97316] text-white text-base outline-none"
+                    className="w-full px-4 py-3 rounded-[14px] bg-[var(--input-bg)] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-base outline-none"
                   />
                   {fieldErrors.customer_name && (
-                    <p className="text-xs font-bold text-[#fca5a5] mt-1">{fieldErrors.customer_name}</p>
+                    <p className="text-xs font-bold text-[var(--danger-text)] mt-1">{fieldErrors.customer_name}</p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="checkout-phone" className="block text-sm font-bold text-[#d7f0e8] mb-1.5">
+                  <label htmlFor="checkout-phone" className="block text-sm font-bold text-[var(--soft)] mb-1.5">
                     Mobile Number *
                   </label>
                   <input
@@ -177,15 +177,15 @@ export default function CheckoutPage() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="03001234567"
-                    className="w-full px-4 py-3 rounded-[14px] bg-[#06231f] border-2 border-[#0e5a4d] focus:border-[#f97316] text-white text-base outline-none tabular-nums"
+                    className="w-full px-4 py-3 rounded-[14px] bg-[var(--input-bg)] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-base outline-none tabular-nums"
                   />
                   {fieldErrors.customer_phone && (
-                    <p className="text-xs font-bold text-[#fca5a5] mt-1">{fieldErrors.customer_phone}</p>
+                    <p className="text-xs font-bold text-[var(--danger-text)] mt-1">{fieldErrors.customer_phone}</p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="checkout-address" className="block text-sm font-bold text-[#d7f0e8] mb-1.5">
+                  <label htmlFor="checkout-address" className="block text-sm font-bold text-[var(--soft)] mb-1.5">
                     Mukammal Pata (Address) *
                   </label>
                   <textarea
@@ -194,15 +194,15 @@ export default function CheckoutPage() {
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="Ghar number, gali, muhalla / colony, Sadiqabad"
-                    className="w-full px-4 py-3 rounded-[14px] bg-[#06231f] border-2 border-[#0e5a4d] focus:border-[#f97316] text-white text-base outline-none"
+                    className="w-full px-4 py-3 rounded-[14px] bg-[var(--input-bg)] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-base outline-none"
                   />
                   {fieldErrors.customer_address && (
-                    <p className="text-xs font-bold text-[#fca5a5] mt-1">{fieldErrors.customer_address}</p>
+                    <p className="text-xs font-bold text-[var(--danger-text)] mt-1">{fieldErrors.customer_address}</p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="checkout-note" className="block text-sm font-bold text-[#d7f0e8] mb-1.5">
+                  <label htmlFor="checkout-note" className="block text-sm font-bold text-[var(--soft)] mb-1.5">
                     Khaas Hidayat (Optional)
                   </label>
                   <input
@@ -211,22 +211,22 @@ export default function CheckoutPage() {
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="Maslan: Mirch halki rakhein, raita saath bhejen"
-                    className="w-full px-4 py-3 rounded-[14px] bg-[#06231f] border-2 border-[#0e5a4d] focus:border-[#f97316] text-white text-base outline-none"
+                    className="w-full px-4 py-3 rounded-[14px] bg-[var(--input-bg)] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-base outline-none"
                   />
                 </div>
 
-                <div className="flex items-center gap-3 bg-[#0b453c]/70 border border-[#0e5a4d] rounded-xl p-3.5 text-sm">
-                  <Banknote className="w-5 h-5 text-[#22c55e] shrink-0" />
+                <div className="flex items-center gap-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-xl p-3.5 text-sm">
+                  <Banknote className="w-5 h-5 text-[var(--success)] shrink-0" />
                   <div>
-                    <p className="font-extrabold text-white">Payment: Cash on Delivery (COD)</p>
-                    <p className="text-xs text-[#a7d8cb]">Order milne par cash ada karein.</p>
+                    <p className="font-extrabold text-[var(--text)]">Payment: Cash on Delivery (COD)</p>
+                    <p className="text-xs text-[var(--muted)]">Order milne par cash ada karein.</p>
                   </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting || ordersClosed || belowMinOrder}
-                  className="w-full bg-[#f97316] hover:bg-[#fb923c] disabled:opacity-50 text-white font-black text-base py-4 rounded-[15px] transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  className="w-full bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-base py-4 rounded-[15px] transition-colors cursor-pointer disabled:cursor-not-allowed"
                 >
                   {submitting ? 'Order Place Ho Raha Hai...' : `Order Place Karein — ${formatRs(total)}`}
                 </button>
@@ -234,30 +234,30 @@ export default function CheckoutPage() {
             </form>
 
             <aside className="md:col-span-2">
-              <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-5 sticky top-24">
-                <h2 className="font-extrabold text-lg text-white mb-3">Order Summary</h2>
+              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 sticky top-24">
+                <h2 className="font-extrabold text-lg text-[var(--text)] mb-3">Order Summary</h2>
                 <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1 text-sm">
                   {items.map((it) => (
-                    <div key={it.key} className="flex justify-between gap-2 text-[#d7f0e8] tabular-nums">
+                    <div key={it.key} className="flex justify-between gap-2 text-[var(--soft)] tabular-nums">
                       <span>
                         {it.name} × {it.qty}
                       </span>
-                      <span className="font-bold text-white shrink-0">{formatRs(it.rate * it.qty)}</span>
+                      <span className="font-bold text-[var(--text)] shrink-0">{formatRs(it.rate * it.qty)}</span>
                     </div>
                   ))}
                 </div>
-                <div className="border-t border-dashed border-[#2b7a68] mt-4 pt-3 space-y-1.5 text-sm tabular-nums">
-                  <div className="flex justify-between text-[#a7d8cb]">
+                <div className="border-t border-dashed border-[var(--dashed-border)] mt-4 pt-3 space-y-1.5 text-sm tabular-nums">
+                  <div className="flex justify-between text-[var(--muted)]">
                     <span>Subtotal</span>
                     <span>{formatRs(subtotal)}</span>
                   </div>
-                  <div className="flex justify-between text-[#a7d8cb]">
+                  <div className="flex justify-between text-[var(--muted)]">
                     <span>Delivery Fee</span>
                     <span>{deliveryFee === 0 ? 'Free' : formatRs(deliveryFee)}</span>
                   </div>
-                  <div className="flex justify-between text-lg font-black text-white pt-1.5">
+                  <div className="flex justify-between text-lg font-black text-[var(--text)] pt-1.5">
                     <span>Total</span>
-                    <span className="text-[#fb923c]">{formatRs(total)}</span>
+                    <span className="text-[var(--price)]">{formatRs(total)}</span>
                   </div>
                 </div>
               </div>
