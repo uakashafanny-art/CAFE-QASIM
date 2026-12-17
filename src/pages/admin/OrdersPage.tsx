@@ -1,0 +1,332 @@
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, ChevronLeft, ChevronRight, Phone, Printer, Search } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { AdminLayout } from '../../components/admin/AdminLayout';
+import { ReceiptModal } from '../../components/pos/ReceiptModal';
+import { EmptyState, ErrorState, StatusBadge } from '../../components/ui/Primitives';
+import { useAuth } from '../../context/AuthContext';
+import { usePrinter } from '../../context/PrinterContext';
+import { useToast } from '../../context/ToastContext';
+import { SEED_SETTINGS } from '../../data/seedData';
+import { useSettings } from '../../hooks/useMenu';
+import { getNextOnlineStatus } from '../../lib/calculations';
+import { formatPktDateTime, formatRs, getPktToday } from '../../lib/format';
+import { ordersService } from '../../services/ordersService';
+import type { Order, OrderSource, OrderStatus } from '../../types/db';
+
+const STATUS_NEXT_LABELS: Partial<Record<OrderStatus, string>> = {
+  preparing: 'Start Preparing',
+  ready: 'Mark Ready',
+  out_for_delivery: 'Send Delivery',
+  delivered: 'Mark Delivered',
+};
+
+export default function OrdersPage() {
+  const [searchParams] = useSearchParams();
+  const { user } = useAuth();
+  const { showToast } = useToast();
+  const { printOrder } = usePrinter();
+  const { data: settingsData } = useSettings();
+  const settings = settingsData ?? SEED_SETTINGS;
+  const queryClient = useQueryClient();
+
+  const [source, setSource] = useState<OrderSource | 'all'>(
+    (searchParams.get('source') as OrderSource | 'all') || 'all'
+  );
+  const [status, setStatus] = useState<OrderStatus | 'all'>(
+    (searchParams.get('status') as OrderStatus | 'all') || 'all'
+  );
+  const [dateFilter, setDateFilter] = useState<string>(getPktToday());
+  const [allDates, setAllDates] = useState(true);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    const s = searchParams.get('source');
+    const st = searchParams.get('status');
+    if (s === 'online' || s === 'counter' || s === 'all') setSource(s);
+    if (st) setStatus(st as OrderStatus | 'all');
+  }, [searchParams]);
+
+  const pageSize = 25;
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['orders', source, status, allDates ? 'all' : dateFilter, search, page],
+    queryFn: () =>
+      ordersService.list({
+        source,
+        status,
+        dateFrom: allDates ? undefined : dateFilter,
+        dateTo: allDates ? undefined : dateFilter,
+        search,
+        page,
+        pageSize,
+      }),
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: async ({ orderId, nextStatus }: { orderId: string; nextStatus: OrderStatus }) => {
+      await ordersService.updateStatus(
+        orderId,
+        nextStatus,
+        undefined,
+        user ? { id: user.id, full_name: user.full_name } : undefined
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-today'] });
+      showToast('Order status update ho gaya', 'success');
+    },
+    onError: (err) => {
+      showToast(err instanceof Error ? err.message : 'Status update fail ho gaya', 'error');
+    },
+  });
+
+  const orders = data?.orders ?? [];
+  const totalCount = data?.totalCount ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+  const handlePrint = async (order: Order) => {
+    const res = await printOrder(order, settings);
+    if (res.method === 'bluetooth') {
+      showToast(`Order #${order.order_no} print ho gaya`, 'success');
+    } else {
+      setReceiptOrder(order);
+    }
+  };
+
+  return (
+    <AdminLayout title="Orders — Counter & Online">
+      <div className="space-y-4">
+        {/* Filters */}
+        <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4 space-y-3">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#a7d8cb] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Order #, phone, naam..."
+                aria-label="Search orders"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm outline-none focus:border-[#f97316]"
+              />
+            </div>
+
+            <select
+              value={source}
+              onChange={(e) => {
+                setSource(e.target.value as OrderSource | 'all');
+                setPage(1);
+              }}
+              aria-label="Filter by order source"
+              className="px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm font-bold outline-none"
+            >
+              <option value="all">Source: Sab (Counter + Online)</option>
+              <option value="online">Sirf Online</option>
+              <option value="counter">Sirf Counter (POS)</option>
+            </select>
+
+            <select
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value as OrderStatus | 'all');
+                setPage(1);
+              }}
+              aria-label="Filter by order status"
+              className="px-3 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-sm font-bold outline-none"
+            >
+              <option value="all">Status: Sab</option>
+              <option value="new">New</option>
+              <option value="preparing">Preparing</option>
+              <option value="ready">Ready</option>
+              <option value="out_for_delivery">Out for Delivery</option>
+              <option value="delivered">Delivered</option>
+              <option value="completed">Completed (Counter)</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+
+            <div className="flex items-center gap-2">
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#d7f0e8] cursor-pointer whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  checked={allDates}
+                  onChange={(e) => {
+                    setAllDates(e.target.checked);
+                    setPage(1);
+                  }}
+                  className="accent-[#f97316] w-4 h-4"
+                />
+                Sab Dates
+              </label>
+              {!allDates && (
+                <input
+                  type="date"
+                  value={dateFilter}
+                  onChange={(e) => {
+                    setDateFilter(e.target.value);
+                    setPage(1);
+                  }}
+                  aria-label="Filter date"
+                  className="flex-1 px-2.5 py-2 rounded-xl bg-[#06231f] border border-[#0e5a4d] text-white text-xs font-bold outline-none"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-24 bg-[#08302a] rounded-2xl animate-pulse" />
+            ))}
+          </div>
+        ) : error ? (
+          <ErrorState
+            message={error instanceof Error ? error.message : 'Orders load nahi ho sake.'}
+            onRetry={() => refetch()}
+          />
+        ) : orders.length === 0 ? (
+          <EmptyState title="Koi order nahi mila" description="Filters badal kar dobara dekhein." />
+        ) : (
+          <>
+            {/* Card list (mobile + tablet) & clean structured rows */}
+            <div className="space-y-3">
+              {orders.map((ord) => {
+                const nextSt = ord.source === 'online' ? getNextOnlineStatus(ord.status) : null;
+                const isNewHighlight = ord.source === 'online' && ord.status === 'new';
+
+                return (
+                  <div
+                    key={ord.id}
+                    className={`bg-[#08302a] border rounded-2xl p-4 transition-colors ${
+                      isNewHighlight ? 'border-[#f97316]' : 'border-[#0e5a4d]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          <Link
+                            to={`/admin/orders/${ord.id}`}
+                            className="text-lg font-black text-white hover:text-[#fb923c] font-mono-num"
+                          >
+                            #{ord.order_no}
+                          </Link>
+                          <span className="text-xs font-bold uppercase text-[#a7d8cb]">
+                            {ord.source === 'counter' ? 'Counter POS' : 'Online COD'}
+                          </span>
+                          <StatusBadge status={ord.status} />
+                        </div>
+                        <div className="text-xs text-[#a7d8cb] mt-1">
+                          {formatPktDateTime(ord.created_at)}
+                        </div>
+                      </div>
+
+                      <div className="text-right tabular-nums">
+                        <div className="text-lg font-black text-[#fb923c]">{formatRs(ord.total)}</div>
+                        <div className="text-xs text-[#a7d8cb]">
+                          {(ord.items ?? []).reduce((s, i) => s + i.quantity, 0)} items
+                        </div>
+                      </div>
+                    </div>
+
+                    {ord.source === 'online' && (
+                      <div className="mt-3 pt-3 border-t border-[#0e5a4d]/60 text-xs sm:text-sm text-[#d7f0e8] space-y-1">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                          <span className="font-bold text-white">{ord.customer_name}</span>
+                          {ord.customer_phone && (
+                            <a
+                              href={`tel:${ord.customer_phone}`}
+                              className="inline-flex items-center gap-1 text-[#fb923c] font-bold hover:underline"
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                              {ord.customer_phone}
+                            </a>
+                          )}
+                        </div>
+                        {ord.customer_address && (
+                          <div className="text-xs text-[#a7d8cb]">{ord.customer_address}</div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="mt-3 pt-3 border-t border-[#0e5a4d]/60 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-2">
+                        {nextSt && (
+                          <button
+                            type="button"
+                            disabled={statusMutation.isPending}
+                            onClick={() => statusMutation.mutate({ orderId: ord.id, nextStatus: nextSt })}
+                            className="inline-flex items-center gap-1.5 bg-[#f97316] hover:bg-[#fb923c] text-white font-black text-xs px-3.5 py-2 rounded-full cursor-pointer disabled:opacity-50"
+                          >
+                            <span>{STATUS_NEXT_LABELS[nextSt] ?? nextSt}</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handlePrint(ord)}
+                          className="inline-flex items-center gap-1.5 bg-[#0b453c] hover:bg-[#0e5a4d] text-white font-bold text-xs px-3.5 py-2 rounded-full cursor-pointer"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>Print</span>
+                        </button>
+                      </div>
+
+                      <Link
+                        to={`/admin/orders/${ord.id}`}
+                        className="text-xs font-bold text-[#fb923c] hover:underline px-2 py-1"
+                      >
+                        Detail Dekhein →
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-xs text-[#a7d8cb] tabular-nums">
+                  Page {page} of {totalPages} ({totalCount} orders)
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => p - 1)}
+                    className="p-2 rounded-xl bg-[#08302a] border border-[#0e5a4d] disabled:opacity-40 cursor-pointer"
+                    aria-label="Previous page"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage((p) => p + 1)}
+                    className="p-2 rounded-xl bg-[#08302a] border border-[#0e5a4d] disabled:opacity-40 cursor-pointer"
+                    aria-label="Next page"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <ReceiptModal
+        order={receiptOrder}
+        settings={settings}
+        title={receiptOrder ? `Order #${receiptOrder.order_no} Receipt` : undefined}
+        onClose={() => setReceiptOrder(null)}
+      />
+    </AdminLayout>
+  );
+}
