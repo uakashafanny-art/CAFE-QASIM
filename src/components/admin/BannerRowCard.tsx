@@ -1,0 +1,394 @@
+import { useEffect, useState } from 'react';
+import { EyeOff, Film, Image as ImageIcon, RotateCcw, Save, Sparkles, Upload } from 'lucide-react';
+import {
+  normalizeBannerType,
+  validateBannerImageUrl,
+  validateDirectVideoUrl,
+} from '../../lib/bannerConfig';
+import type { BannerType } from '../../types/db';
+import { CategoryBanner } from '../site/CategoryBanner';
+
+export interface BannerDraft {
+  bannerType: BannerType;
+  videoUrl: string;
+  posterUrl: string;
+  imageUrl: string;
+  caption: string;
+}
+
+interface BannerRowCardProps {
+  rowKey: string;
+  label: string;
+  initialDraft: BannerDraft;
+  fallbackImageUrl?: string | null;
+  onUploadVideo: (file: File, rowKey: string) => Promise<{ videoUrl: string; posterUrl: string; isSessionOnly: boolean }>;
+  onUploadImage: (file: File, rowKey: string) => Promise<string>;
+  onSave: (draft: BannerDraft, successMessage: string) => Promise<void>;
+  onNotify: (msg: string, variant: 'success' | 'error' | 'info') => void;
+}
+
+const TYPE_OPTIONS: Array<{ value: BannerType; label: string; hint: string; icon: typeof Sparkles }> = [
+  { value: 'default', label: 'Default', hint: 'Real Footage', icon: Sparkles },
+  { value: 'video', label: 'Video', hint: 'MP4 / WebM', icon: Film },
+  { value: 'image', label: 'Image', hint: 'JPG / PNG / WebP', icon: ImageIcon },
+  { value: 'none', label: 'None', hint: 'Hide Banner', icon: EyeOff },
+];
+
+const TYPE_BADGE: Record<BannerType, { label: string; cls: string }> = {
+  default: { label: 'Default', cls: 'bg-[#0b453c] text-[#a7d8cb] border-[#0e5a4d]' },
+  video: { label: 'Video', cls: 'bg-[#f97316]/20 text-[#fb923c] border-[#f97316]/50' },
+  image: { label: 'Image', cls: 'bg-[#38bdf8]/20 text-[#7dd3fc] border-[#38bdf8]/40' },
+  none: { label: 'None', cls: 'bg-[#ef4444]/15 text-[#fca5a5] border-[#ef4444]/40' },
+};
+
+export function BannerRowCard({
+  rowKey,
+  label,
+  initialDraft,
+  fallbackImageUrl,
+  onUploadVideo,
+  onUploadImage,
+  onSave,
+  onNotify,
+}: BannerRowCardProps) {
+  const [draft, setDraft] = useState<BannerDraft>(initialDraft);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [urlError, setUrlError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraft(initialDraft);
+    setUrlError(null);
+  }, [
+    initialDraft.bannerType,
+    initialDraft.videoUrl,
+    initialDraft.posterUrl,
+    initialDraft.imageUrl,
+    initialDraft.caption,
+  ]);
+
+  const currentType = normalizeBannerType(draft.bannerType);
+  const badge = TYPE_BADGE[currentType];
+
+  const handleVideoFile = async (file: File) => {
+    setUploadingMedia(true);
+    setUrlError(null);
+    try {
+      const res = await onUploadVideo(file, rowKey);
+      setDraft((prev) => ({
+        ...prev,
+        bannerType: 'video',
+        videoUrl: res.videoUrl,
+        posterUrl: res.posterUrl,
+      }));
+      onNotify(
+        res.isSessionOnly
+          ? `${label}: Video aur 1st-frame poster tayyar! Save dabayein (Supabase connect hone par permanent save hoga).`
+          : `${label}: Video aur 1st-frame poster upload ho gaye — ab Save dabayein.`,
+        'success'
+      );
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Video upload nahi ho saka', 'error');
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleImageFile = async (file: File) => {
+    setUploadingMedia(true);
+    setUrlError(null);
+    try {
+      const imageUrl = await onUploadImage(file, rowKey);
+      setDraft((prev) => ({
+        ...prev,
+        bannerType: 'image',
+        imageUrl,
+      }));
+      onNotify(`${label}: Image upload ho gayi — ab Save dabayein.`, 'success');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Image upload nahi ho saki', 'error');
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleSaveClick = async () => {
+    setUrlError(null);
+    if (currentType === 'video') {
+      const check = validateDirectVideoUrl(draft.videoUrl);
+      if (!check.valid) {
+        setUrlError(check.error ?? 'Invalid video URL');
+        onNotify(check.error ?? 'Invalid video URL', 'error');
+        return;
+      }
+    }
+    if (currentType === 'image') {
+      const check = validateBannerImageUrl(draft.imageUrl);
+      if (!check.valid) {
+        setUrlError(check.error ?? 'Invalid image URL');
+        onNotify(check.error ?? 'Invalid image URL', 'error');
+        return;
+      }
+    }
+
+    setSaving(true);
+    try {
+      await onSave({ ...draft, bannerType: currentType }, `${label} banner save ho gaya`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Banner save nahi ho saka', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleResetClick = async () => {
+    setUrlError(null);
+    const resetDraft: BannerDraft = {
+      bannerType: 'default',
+      videoUrl: '',
+      posterUrl: '',
+      imageUrl: '',
+      caption: '',
+    };
+    setDraft(resetDraft);
+    setSaving(true);
+    try {
+      await onSave(resetDraft, `${label} ko Default par wapas kar diya gaya`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Reset fail ho gaya', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const slugId = rowKey.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+  return (
+    <article
+      className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4 sm:p-5 space-y-4"
+      data-testid={`banner-row-${slugId}`}
+    >
+      {/* Row Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0e5a4d] pb-3">
+        <div className="flex items-center gap-2.5">
+          <h3 className="text-base sm:text-lg font-black text-white">{label}</h3>
+          <span className={`text-[11px] font-black px-2.5 py-0.5 rounded-full border ${badge.cls}`}>
+            {badge.label}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          disabled={saving || uploadingMedia}
+          onClick={handleResetClick}
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0b453c] hover:bg-[#0e5a4d] text-xs font-bold text-[#d7f0e8] cursor-pointer disabled:opacity-50"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          Default par wapas
+        </button>
+      </div>
+
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
+        {/* Left: Live Preview */}
+        <div className="lg:col-span-5 space-y-2">
+          <div className="text-xs font-bold text-[#a7d8cb]">Live Preview — {label}</div>
+          {currentType === 'none' ? (
+            <div className="h-[230px] rounded-[20px] border border-dashed border-[#0e5a4d] bg-[#06231f] flex flex-col items-center justify-center text-center p-4">
+              <EyeOff className="w-7 h-7 text-[#a7d8cb] mb-2" />
+              <div className="text-sm font-bold text-white">Banner Chhupaya Hua Hai (None)</div>
+              <div className="text-xs text-[#a7d8cb] mt-1">
+                Customer site par {label} tab mein banner nahi dikhega.
+              </div>
+            </div>
+          ) : (
+            <CategoryBanner
+              key={`preview-${rowKey}-${currentType}-${draft.videoUrl}-${draft.imageUrl}`}
+              categoryName={rowKey}
+              bannerType={currentType}
+              videoUrl={draft.videoUrl || null}
+              posterUrl={draft.posterUrl || null}
+              imageUrl={draft.imageUrl || null}
+              caption={draft.caption || null}
+              fallbackImageUrl={fallbackImageUrl}
+            />
+          )}
+        </div>
+
+        {/* Right: Controls */}
+        <div className="lg:col-span-7 space-y-3.5">
+          {/* Type Selector */}
+          <div>
+            <span className="block text-xs font-bold text-[#a7d8cb] mb-1.5">Banner Type</span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {TYPE_OPTIONS.map((opt) => {
+                const Icon = opt.icon;
+                const active = currentType === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      setUrlError(null);
+                      setDraft((prev) => ({ ...prev, bannerType: opt.value }));
+                    }}
+                    className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#f97316]/20 border-[#f97316] text-white'
+                        : 'bg-[#06231f] border-[#0e5a4d] text-[#d7f0e8] hover:border-[#fb923c]/60'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 mb-1 ${active ? 'text-[#fb923c]' : 'text-[#a7d8cb]'}`} />
+                    <div className="text-xs font-black leading-tight">{opt.label}</div>
+                    <div className="text-[10px] text-[#a7d8cb] mt-0.5">{opt.hint}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Video Upload + Video Link Paste */}
+          <div className="bg-[#06231f] border border-[#0e5a4d] rounded-xl p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-black text-white">Video Banner (MP4 / WebM, max 25 MB)</div>
+                <div className="text-[11px] text-[#a7d8cb]">
+                  Upload ke baad pehle frame se poster khud ban jayega.
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <label className="inline-flex items-center gap-1.5 bg-[#f97316] hover:bg-[#fb923c] text-white text-xs font-black px-3 py-2 rounded-xl cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  {uploadingMedia ? 'Uploading...' : 'Video Upload Karein'}
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,.mp4,.webm"
+                    disabled={uploadingMedia}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleVideoFile(file);
+                      e.target.value = '';
+                    }}
+                    className="hidden"
+                  />
+                </label>
+
+                <label className="inline-flex items-center gap-1.5 bg-[#0b453c] hover:bg-[#0e5a4d] text-white text-xs font-black px-3 py-2 rounded-xl cursor-pointer border border-[#0e5a4d]">
+                  <ImageIcon className="w-3.5 h-3.5 text-[#fb923c]" />
+                  {uploadingMedia ? 'Uploading...' : 'Image Upload Karein'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                    disabled={uploadingMedia}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleImageFile(file);
+                      e.target.value = '';
+                    }}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor={`video-url-${slugId}`} className="block text-[11px] font-bold text-[#a7d8cb] mb-1">
+                  Video Link Paste Karein (.mp4 / .webm)
+                </label>
+                <input
+                  id={`video-url-${slugId}`}
+                  type="url"
+                  value={draft.videoUrl}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setDraft((prev) => ({
+                      ...prev,
+                      videoUrl: val,
+                      bannerType: val.trim() ? 'video' : prev.bannerType,
+                    }));
+                    if (val.trim()) {
+                      const check = validateDirectVideoUrl(val);
+                      setUrlError(check.valid ? null : check.error ?? null);
+                    } else {
+                      setUrlError(null);
+                    }
+                  }}
+                  placeholder="https://.../video.mp4"
+                  className="w-full px-3 py-2 rounded-lg bg-[#08302a] border border-[#0e5a4d] focus:border-[#f97316] text-white text-xs outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor={`image-url-${slugId}`} className="block text-[11px] font-bold text-[#a7d8cb] mb-1">
+                  Image URL (agar Image mode chunein)
+                </label>
+                <input
+                  id={`image-url-${slugId}`}
+                  type="text"
+                  value={draft.imageUrl}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setDraft((prev) => ({
+                      ...prev,
+                      imageUrl: val,
+                      bannerType: val.trim() ? 'image' : prev.bannerType,
+                    }));
+                    setUrlError(null);
+                  }}
+                  placeholder="https://.../banner.jpg"
+                  className="w-full px-3 py-2 rounded-lg bg-[#08302a] border border-[#0e5a4d] focus:border-[#f97316] text-white text-xs outline-none"
+                />
+              </div>
+            </div>
+
+            {urlError && (
+              <p role="alert" className="text-xs font-bold text-[#fca5a5]">
+                {urlError}
+              </p>
+            )}
+
+            {draft.posterUrl && (
+              <div className="flex items-center gap-3 pt-1">
+                <img
+                  src={draft.posterUrl}
+                  alt={`${label} video poster`}
+                  className="w-20 h-12 object-cover rounded-lg border border-[#0e5a4d]"
+                />
+                <div className="text-[11px] text-[#a7d8cb]">
+                  <span className="font-bold text-[#22c55e]">Auto Poster Ready</span> — 1st frame se save hoga.
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Caption + Save */}
+          <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+            <div className="flex-1">
+              <label htmlFor={`caption-${slugId}`} className="block text-xs font-bold text-[#a7d8cb] mb-1">
+                Banner Caption (Optional)
+              </label>
+              <input
+                id={`caption-${slugId}`}
+                type="text"
+                value={draft.caption}
+                onChange={(e) => setDraft((prev) => ({ ...prev, caption: e.target.value }))}
+                placeholder="Khali chhorne par default caption dikhega"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#06231f] border border-[#0e5a4d] focus:border-[#f97316] text-white text-sm outline-none"
+              />
+            </div>
+
+            <button
+              type="button"
+              disabled={saving || uploadingMedia}
+              onClick={handleSaveClick}
+              className="inline-flex items-center justify-center gap-2 bg-[#f97316] hover:bg-[#fb923c] disabled:opacity-50 text-white font-black px-5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer shrink-0 min-h-[42px]"
+            >
+              <Save className="w-4 h-4" />
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}

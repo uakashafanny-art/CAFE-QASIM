@@ -8,17 +8,18 @@ import type {
   Profile,
   Settings,
 } from '../types/db';
+import { slugifyAssetName } from '../lib/bannerConfig';
 import { getPktToday, getPktDateDaysAgo } from '../lib/format';
 
-export const HERO_IMAGE = '/src/assets/images/hero_chicken_karahi_1797476416957.jpg';
+export const HERO_IMAGE = '/images/hero.jpg';
 
 export const CATEGORY_IMAGES: Record<string, string> = {
-  Nashta: '/src/assets/images/food_nashta_paratha_1797476416894.jpg',
-  Salan: '/src/assets/images/food_chicken_biryani_1797476417550.jpg',
-  Karahi: '/src/assets/images/hero_chicken_karahi_1797476416957.jpg',
-  BBQ: '/src/assets/images/food_bbq_platter_1797476417382.jpg',
-  'Fast Food': '/src/assets/images/food_zinger_burger_1797476417686.jpg',
-  'Chai & Drinks': '/src/assets/images/food_kashmiri_chai_1797476419853.jpg',
+  Nashta: '/images/menu/item-1-aloo-paratha.jpg',
+  Salan: '/images/menu/item-26-chicken-biryani.jpg',
+  Karahi: '/images/menu/item-27-chicken-karahi-half.jpg',
+  BBQ: '/images/menu/item-42-bbq-platter.jpg',
+  'Fast Food': '/images/menu/item-44-zinger-burger.jpg',
+  'Chai & Drinks': '/images/menu/item-51-kashmiri-chai.jpg',
 };
 
 export const SEED_SETTINGS: Settings = {
@@ -34,7 +35,7 @@ export const SEED_SETTINGS: Settings = {
   online_orders_enabled: true,
   paper_width_mm: 80,
   printer_name: 'Thermal BLE Printer',
-  all_banner_type: 'scene',
+  all_banner_type: 'default',
   all_banner_video_url: null,
   all_banner_poster_url: null,
   all_banner_image_url: null,
@@ -42,12 +43,12 @@ export const SEED_SETTINGS: Settings = {
 };
 
 export const SEED_CATEGORIES: Category[] = [
-  { id: 1, name: 'Nashta', sort_order: 1, is_active: true, banner_type: 'scene', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
-  { id: 2, name: 'Salan', sort_order: 2, is_active: true, banner_type: 'scene', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
-  { id: 3, name: 'Karahi', sort_order: 3, is_active: true, banner_type: 'scene', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
-  { id: 4, name: 'BBQ', sort_order: 4, is_active: true, banner_type: 'scene', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
-  { id: 5, name: 'Fast Food', sort_order: 5, is_active: true, banner_type: 'scene', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
-  { id: 6, name: 'Chai & Drinks', sort_order: 6, is_active: true, banner_type: 'scene', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 1, name: 'Nashta', sort_order: 1, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 2, name: 'Salan', sort_order: 2, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 3, name: 'Karahi', sort_order: 3, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 4, name: 'BBQ', sort_order: 4, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 5, name: 'Fast Food', sort_order: 5, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 6, name: 'Chai & Drinks', sort_order: 6, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
 ];
 
 type RawMenuSeed = [number, string, string, number, string | null, string];
@@ -121,7 +122,7 @@ export const SEED_MENU_ITEMS: MenuItem[] = RAW_MENU.map(([id, name, cat, rate, b
   description,
   rate,
   badge,
-  image_url: CATEGORY_IMAGES[cat] ?? HERO_IMAGE,
+  image_url: `/images/menu/item-${id}-${slugifyAssetName(name)}.jpg`,
   is_available: true,
   is_active: true,
   sort_order: id,
@@ -134,7 +135,7 @@ export const SEED_DEALS: Deal[] = [
     description: 'Chicken Karahi Half + 4 Naan + Cold Drink 1.5L',
     price: 1999,
     badge: 'Deal',
-    image_url: HERO_IMAGE,
+    image_url: '/images/deals/deal-101-family-deal.jpg',
     is_available: true,
     is_active: true,
     sort_order: 1,
@@ -145,7 +146,7 @@ export const SEED_DEALS: Deal[] = [
     description: 'Poora BBQ platter + 4 Naan + Raita + Salad',
     price: 2499,
     badge: 'Deal',
-    image_url: CATEGORY_IMAGES['BBQ'],
+    image_url: '/images/deals/deal-102-bbq-platter-deal.jpg',
     is_available: true,
     is_active: true,
     sort_order: 2,
@@ -156,7 +157,7 @@ export const SEED_DEALS: Deal[] = [
     description: 'Zinger Burger + Fries + Cold Drink',
     price: 599,
     badge: 'Deal',
-    image_url: CATEGORY_IMAGES['Fast Food'],
+    image_url: '/images/deals/deal-103-student-deal.jpg',
     is_available: true,
     is_active: true,
     sort_order: 3,

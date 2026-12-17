@@ -12,7 +12,7 @@ export function Hero({ settings }: HeroProps) {
 
   return (
     <section id="home" className="relative overflow-hidden text-center">
-      <div className="relative h-[365px] sm:h-[400px] w-full overflow-hidden">
+      <div className="relative h-[340px] w-full overflow-hidden">
         <img
           src={HERO_IMAGE}
           alt="Garam Chicken Karahi — Cafe Qasim"
@@ -20,35 +20,38 @@ export function Hero({ settings }: HeroProps) {
           className="w-full h-full object-cover animate-hero-zoom block"
         />
 
-        {/* Subtle CSS steam wisps over hot karahi (no emojis) */}
-        <div aria-hidden="true" className="pointer-events-none absolute top-[18%] left-1/2 -translate-x-1/2 flex gap-6">
+        {/* Subtle CSS steam wisps over hot karahi */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-[24%] left-1/2 -translate-x-1/2 flex gap-5"
+        >
           <span className="w-6 h-14 rounded-full bg-white/25 blur-md animate-steam" />
           <span
             className="w-8 h-16 rounded-full bg-white/20 blur-lg animate-steam"
-            style={{ animationDelay: '0.9s' }}
+            style={{ animationDelay: '0.8s' }}
           />
         </div>
 
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#06231f]/25 via-[#06231f]/65 to-[#06231f]"
+          className="absolute inset-0 bg-[linear-gradient(transparent_28%,rgba(6,35,31,0.95))]"
         />
 
-        <div className="absolute inset-x-0 bottom-4 sm:bottom-6 px-3 sm:px-4 animate-fade-up">
-          <h1 className="font-display text-4xl sm:text-5xl font-black tracking-wide text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)]">
+        <div className="absolute inset-x-0 bottom-4 px-4 animate-fade-up">
+          <h1 className="font-display text-[38px] sm:text-[42px] font-black tracking-[1px] text-white [text-shadow:0_3px_14px_#000] leading-tight">
             {firstWord.toUpperCase()} <span className="text-[#fb923c]">{restWords.toUpperCase()}</span>
           </h1>
-          <p className="text-[#d7f0e8] text-xs sm:text-base mt-1.5 font-semibold drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+          <p className="text-[#d7f0e8] text-[14px] sm:text-[15px] mt-1 font-medium [text-shadow:0_2px_8px_rgba(0,0,0,0.9)]">
             {settings.address} • {settings.timings_text}
           </p>
-          <div className="flex flex-wrap gap-1.5 sm:gap-2 justify-center mt-3 animate-fade-up-delay text-[11px] sm:text-[13px] font-bold text-white">
-            <span className="bg-[#f97316] shadow-sm px-2.5 sm:px-3 py-1 rounded-full">
+          <div className="flex flex-wrap gap-2 justify-center mt-3 animate-fade-up-delay text-[13px] font-extrabold text-white">
+            <span className="bg-[#f97316]/95 px-[13px] py-[7px] rounded-full">
               Chicken Karahi Half — Rs 900
             </span>
-            <span className="bg-[#f97316] shadow-sm px-2.5 sm:px-3 py-1 rounded-full">
+            <span className="bg-[#f97316]/95 px-[13px] py-[7px] rounded-full">
               BBQ Platter — Rs 2,499
             </span>
-            <span className="bg-[#f97316] shadow-sm px-2.5 sm:px-3 py-1 rounded-full">
+            <span className="bg-[#f97316]/95 px-[13px] py-[7px] rounded-full">
               Kashmiri Chai — Rs 200
             </span>
           </div>

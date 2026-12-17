@@ -32,7 +32,7 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[85] bg-black/75 flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-[85] bg-black/[0.72] flex items-end justify-center sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -41,18 +41,18 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Aap Ka Cart"
-        className="bg-[#08302a] w-full max-w-[540px] max-h-[90vh] overflow-auto rounded-t-[24px] sm:rounded-[24px] border border-[#0e5a4d] p-5 animate-sheet-up"
+        className="bg-[#08302a] w-full max-w-[560px] max-h-[92vh] overflow-auto rounded-t-[24px] sm:rounded-[24px] p-[18px] animate-sheet-up"
       >
-        <h3 className="text-xl font-black text-white">Aap Ka Cart</h3>
-        <p className="text-[#a7d8cb] text-sm mt-1 mb-4">
-          Quantity badlein ya item hatayein, phir Order Karein par tap karein.
+        <h3 className="text-[24px] font-bold text-white">Aap Ka Cart</h3>
+        <p className="text-[#a7d8cb] text-sm mt-[7px] mb-[14px] leading-[1.55]">
+          Quantity badlein ya item hatayein, phir Cash on Delivery checkout par jayein.
         </p>
 
         {items.length === 0 ? (
-          <div className="text-center py-10 px-4">
+          <div className="text-center py-[34px] px-[10px] text-[#a7d8cb] leading-[1.7]">
             <ShoppingBag className="w-10 h-10 text-[#a7d8cb] mx-auto mb-3 opacity-75" />
-            <p className="text-[#d7f0e8] font-bold">Cart khali hai</p>
-            <p className="text-xs text-[#a7d8cb] mt-1">Menu se apni pasand ki dishes add karein.</p>
+            <p className="text-[#d7f0e8] font-bold">Cart khaali hai</p>
+            <p className="text-xs text-[#a7d8cb] mt-1">Menu se kuch add karein.</p>
             <button
               type="button"
               onClick={onClose}
@@ -63,36 +63,36 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
           </div>
         ) : (
           <>
-            <div className="space-y-2.5 max-h-[45vh] overflow-y-auto pr-1">
+            <div className="max-h-[45vh] overflow-y-auto pr-1">
               {items.map((item) => (
                 <div
                   key={item.key}
-                  className="flex items-center gap-3 bg-[#0a3a32] rounded-[15px] p-2.5 border border-[#0e5a4d]/50"
+                  className="flex items-center gap-[11px] bg-[#0a3a32] rounded-[15px] p-[10px] mb-[11px]"
                 >
-                  <div className="w-14 h-14 rounded-[11px] overflow-hidden shrink-0">
-                    <FoodImage src={item.image_url} alt={item.name} className="w-full h-full object-cover" />
+                  <div className="w-[58px] h-[58px] rounded-[11px] overflow-hidden shrink-0">
+                    <FoodImage src={item.image_url} alt={item.name} className="w-[58px] h-[58px] object-cover block" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="text-sm font-extrabold text-white truncate">{item.name}</h4>
-                    <div className="text-[#fb923c] text-xs font-bold tabular-nums mt-0.5">
+                    <h4 className="text-[14.5px] font-bold text-white truncate">{item.name}</h4>
+                    <div className="text-[#fdba74] text-[13.5px] font-extrabold tabular-nums mt-0.5">
                       {formatRs(item.rate)} × {item.qty} = {formatRs(item.rate * item.qty)}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-[9px] shrink-0 ml-auto">
                     <button
                       type="button"
                       onClick={() => setQty(item.key, item.qty - 1)}
                       aria-label={`Decrease ${item.name} quantity`}
-                      className="w-8 h-8 rounded-full bg-[#0e5a4d] hover:bg-[#147464] text-white font-black cursor-pointer"
+                      className="w-[31px] h-[31px] rounded-full bg-[#0e5a4d] hover:bg-[#147464] text-white text-[17px] font-black cursor-pointer"
                     >
                       −
                     </button>
-                    <span className="w-6 text-center text-sm font-black tabular-nums">{item.qty}</span>
+                    <b className="w-5 text-center text-sm font-black tabular-nums">{item.qty}</b>
                     <button
                       type="button"
                       onClick={() => setQty(item.key, item.qty + 1)}
                       aria-label={`Increase ${item.name} quantity`}
-                      className="w-8 h-8 rounded-full bg-[#0e5a4d] hover:bg-[#147464] text-white font-black cursor-pointer"
+                      className="w-[31px] h-[31px] rounded-full bg-[#0e5a4d] hover:bg-[#147464] text-white text-[17px] font-black cursor-pointer"
                     >
                       +
                     </button>
@@ -100,7 +100,7 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
                       type="button"
                       onClick={() => removeItem(item.key)}
                       aria-label={`Remove ${item.name}`}
-                      className="p-1.5 text-[#a7d8cb] hover:text-[#ef4444] cursor-pointer ml-1"
+                      className="p-1.5 text-[#a7d8cb] hover:text-[#ef4444] cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -109,7 +109,7 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
               ))}
             </div>
 
-            <div className="border-t border-dashed border-[#2b7a68] mt-4 pt-3 space-y-1.5 text-sm tabular-nums">
+            <div className="border-t border-dashed border-[#2b7a68] mt-1.5 pt-3 space-y-1.5 text-sm tabular-nums">
               <div className="flex justify-between text-[#d7f0e8]">
                 <span>Subtotal</span>
                 <span>{formatRs(subtotal)}</span>
@@ -118,9 +118,9 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
                 <span>Delivery Fee</span>
                 <span>{deliveryFee === 0 ? 'Free' : formatRs(deliveryFee)}</span>
               </div>
-              <div className="flex justify-between text-lg font-black text-white pt-1">
-                <span>Total (Cash on Delivery)</span>
-                <span className="text-[#fb923c]">{formatRs(total)}</span>
+              <div className="flex justify-between text-[19px] font-black text-white py-2">
+                <span>Total (COD)</span>
+                <span className="text-[#fdba74]">{formatRs(total)}</span>
               </div>
             </div>
 
@@ -130,9 +130,9 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
                 onClose();
                 navigate('/checkout');
               }}
-              className="w-full mt-4 bg-[#f97316] hover:bg-[#fb923c] text-white font-black text-base py-4 rounded-[15px] transition-colors cursor-pointer"
+              className="w-full bg-[#22c55e] hover:bg-[#16a34a] text-[#06231f] font-black text-[17px] p-4 rounded-[15px] transition-colors cursor-pointer"
             >
-              Order Karein — {formatRs(total)}
+              Order Karein (COD) — {formatRs(total)}
             </button>
           </>
         )}
@@ -140,7 +140,7 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
         <button
           type="button"
           onClick={onClose}
-          className="w-full text-[#a7d8cb] hover:text-white py-3 text-sm font-bold cursor-pointer mt-1"
+          className="w-full text-[#a7d8cb] hover:text-white p-[13px] text-[15px] font-bold cursor-pointer"
         >
           Band karein ✕
         </button>

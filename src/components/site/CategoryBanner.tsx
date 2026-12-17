@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { CategoryScene } from '../../scenes/CategoryScene';
+import { CATEGORY_IMAGES, HERO_IMAGE } from '../../data/seedData';
+import {
+  getDefaultBanner,
+  normalizeBannerType,
+  parseSafeCaption,
+} from '../../lib/bannerConfig';
 import type { BannerType } from '../../types/db';
 
 interface CategoryBannerProps {
   categoryName: string;
-  bannerType?: BannerType | null;
+  bannerType?: BannerType | string | null;
   videoUrl?: string | null;
   posterUrl?: string | null;
   imageUrl?: string | null;
   caption?: string | null;
+  fallbackImageUrl?: string | null;
 }
 
 function getIsSaveDataEnabled(): boolean {
@@ -24,12 +30,15 @@ export function CategoryBanner({
   posterUrl,
   imageUrl,
   caption,
+  fallbackImageUrl,
 }: CategoryBannerProps) {
-  const effectiveType: BannerType = bannerType ?? 'scene';
+  const effectiveType = normalizeBannerType(bannerType);
+  const def = getDefaultBanner(categoryName);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [inView, setInView] = useState(true);
+  const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
@@ -39,16 +48,30 @@ export function CategoryBanner({
   );
   const [saveData] = useState<boolean>(() => getIsSaveDataEnabled());
 
-  // Reset media failure state when category or URL changes
+  const resolvedFallback =
+    fallbackImageUrl ||
+    CATEGORY_IMAGES[categoryName] ||
+    HERO_IMAGE;
+
+  const activeVideoSrc =
+    effectiveType === 'video'
+      ? videoUrl?.trim() || def.src
+      : effectiveType === 'default'
+        ? def.src
+        : null;
+
+  const activePoster =
+    (effectiveType === 'video' ? posterUrl?.trim() : null) || resolvedFallback;
+
   useEffect(() => {
+    setVideoReady(false);
     setVideoFailed(false);
-  }, [categoryName, videoUrl]);
+  }, [categoryName, effectiveType, activeVideoSrc]);
 
   useEffect(() => {
     setImageFailed(false);
   }, [categoryName, imageUrl]);
 
-  // Listen to prefers-reduced-motion dynamically
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -58,106 +81,117 @@ export function CategoryBanner({
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Only play video while banner is inside viewport
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry) {
-          setInView(entry.isIntersecting);
-        }
+        if (entry) setInView(entry.isIntersecting);
       },
       { threshold: 0.2 }
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [effectiveType, videoUrl]);
+  }, [effectiveType, activeVideoSrc]);
 
   useEffect(() => {
     const vid = videoRef.current;
     if (!vid) return;
-    if (inView && !reducedMotion && !saveData) {
+    if (inView && !reducedMotion && !saveData && videoReady && !videoFailed) {
       vid.play().catch(() => {
         // Ignore browser autoplay policy promise rejection
       });
     } else {
       vid.pause();
     }
-  }, [inView, reducedMotion, saveData, videoUrl]);
+  }, [inView, reducedMotion, saveData, videoReady, videoFailed, activeVideoSrc]);
 
   if (effectiveType === 'none') {
     return null;
   }
 
-  const trimmedCaption = caption?.trim();
-  const staticMode = reducedMotion || saveData;
+  const trimmedCaption = caption?.trim() ?? '';
 
-  if (effectiveType === 'video') {
-    if (!videoUrl || videoFailed) {
-      return <CategoryScene categoryName={categoryName} caption={caption} staticMode={staticMode} />;
+  const renderCaptionNode = () => {
+    if (trimmedCaption) {
+      const segments = parseSafeCaption(trimmedCaption);
+      return (
+        <div className="cap">
+          {segments.map((seg, idx) =>
+            seg.highlight ? <span key={idx}>{seg.text}</span> : seg.text
+          )}
+        </div>
+      );
     }
-
-    // On reduced motion or Data Saver, display static poster (or fallback scene)
-    if (reducedMotion || saveData) {
-      if (posterUrl) {
-        return (
-          <div className="scene scene-static">
-            <img
-              src={posterUrl}
-              alt={`${categoryName} banner`}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover block"
-            />
-            <div className="scshade" />
-            {trimmedCaption && <div className="cap">{trimmedCaption}</div>}
-          </div>
-        );
-      }
-      return <CategoryScene categoryName={categoryName} caption={caption} staticMode />;
+    if (effectiveType === 'image') {
+      return null;
     }
-
     return (
-      <div ref={containerRef} className="scene">
+      <div className="cap">
+        {def.before}
+        <span>{def.highlight}</span>
+        {def.after}
+      </div>
+    );
+  };
+
+  if (effectiveType === 'image') {
+    const imgSrc = !imageFailed && imageUrl?.trim() ? imageUrl.trim() : resolvedFallback;
+    return (
+      <div ref={containerRef} className="scene" data-testid="category-banner">
+        <img
+          src={imgSrc}
+          alt={`${categoryName} banner`}
+          referrerPolicy="no-referrer"
+          onError={() => setImageFailed(true)}
+          className="fallback on"
+        />
+        <div className="scshade" />
+        {renderCaptionNode()}
+      </div>
+    );
+  }
+
+  const canPlayVideo = Boolean(activeVideoSrc && !reducedMotion && !saveData && !videoFailed);
+  const showFallback = !canPlayVideo || !videoReady;
+
+  return (
+    <div ref={containerRef} className="scene" data-testid="category-banner">
+      <img
+        src={activePoster}
+        alt={categoryName}
+        referrerPolicy="no-referrer"
+        className={`fallback${showFallback ? ' on' : ''}`}
+      />
+
+      {canPlayVideo && activeVideoSrc && (
         <video
           ref={videoRef}
-          src={videoUrl}
-          poster={posterUrl || undefined}
-          autoPlay
+          src={activeVideoSrc}
+          poster={activePoster}
           muted
           loop
           playsInline
           preload="metadata"
-          onError={() => setVideoFailed(true)}
-          className="w-full h-full object-cover block"
+          aria-label={`${categoryName} real cooking footage`}
+          onCanPlay={() => {
+            setVideoReady(true);
+            if (!reducedMotion && !saveData && inView) {
+              videoRef.current?.play().catch(() => {});
+            }
+          }}
+          onError={() => {
+            setVideoReady(false);
+            setVideoFailed(true);
+          }}
+          className={videoReady ? 'on' : ''}
         />
-        <div className="scshade" />
-        {trimmedCaption && <div className="cap">{trimmedCaption}</div>}
-      </div>
-    );
-  }
+      )}
 
-  if (effectiveType === 'image') {
-    if (!imageUrl || imageFailed) {
-      return <CategoryScene categoryName={categoryName} caption={caption} staticMode={staticMode} />;
-    }
-
-    return (
-      <div className={`scene${staticMode ? ' scene-static' : ''}`}>
-        <img
-          src={imageUrl}
-          alt={`${categoryName} banner`}
-          referrerPolicy="no-referrer"
-          loading="lazy"
-          onError={() => setImageFailed(true)}
-          className="w-full h-full object-cover block"
-        />
-        <div className="scshade" />
-        {trimmedCaption && <div className="cap">{trimmedCaption}</div>}
-      </div>
-    );
-  }
-
-  return <CategoryScene categoryName={categoryName} caption={caption} staticMode={staticMode} />;
+      <div className="scshade" />
+      <div className="live">● REAL FOOTAGE</div>
+      {renderCaptionNode()}
+    </div>
+  );
 }

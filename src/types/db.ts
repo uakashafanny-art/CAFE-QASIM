@@ -25,7 +25,7 @@ export interface Profile {
   created_at: string;
 }
 
-export type BannerType = 'scene' | 'video' | 'image' | 'none';
+export type BannerType = 'default' | 'video' | 'image' | 'none';
 
 export interface Category {
   id: number;

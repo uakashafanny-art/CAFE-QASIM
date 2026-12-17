@@ -8,6 +8,7 @@ import {
   createSeedExpenses,
   createSeedOrders,
 } from '../data/seedData';
+import { normalizeBannerType } from '../lib/bannerConfig';
 import type {
   CashClosing,
   Category,
@@ -49,6 +50,35 @@ function getInitialState(): MockDatabaseState {
   };
 }
 
+const seedItemImageMap = new Map(SEED_MENU_ITEMS.map((i) => [i.id, i.image_url]));
+const seedDealImageMap = new Map(SEED_DEALS.map((d) => [d.id, d.image_url]));
+
+function migrateMockDb(state: MockDatabaseState): MockDatabaseState {
+  return {
+    ...state,
+    settings: {
+      ...state.settings,
+      all_banner_type: normalizeBannerType(state.settings?.all_banner_type),
+    },
+    categories: (state.categories ?? SEED_CATEGORIES).map((c) => ({
+      ...c,
+      banner_type: normalizeBannerType(c.banner_type),
+    })),
+    menu_items: (state.menu_items ?? SEED_MENU_ITEMS).map((item) => {
+      if (item.image_url && item.image_url.startsWith('/src/assets/images/')) {
+        return { ...item, image_url: seedItemImageMap.get(item.id) ?? item.image_url };
+      }
+      return item;
+    }),
+    deals: (state.deals ?? SEED_DEALS).map((deal) => {
+      if (deal.image_url && deal.image_url.startsWith('/src/assets/images/')) {
+        return { ...deal, image_url: seedDealImageMap.get(deal.id) ?? deal.image_url };
+      }
+      return deal;
+    }),
+  };
+}
+
 export function loadMockDb(): MockDatabaseState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -63,7 +93,7 @@ export function loadMockDb(): MockDatabaseState {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
       return initial;
     }
-    return parsed;
+    return migrateMockDb(parsed);
   } catch {
     return getInitialState();
   }

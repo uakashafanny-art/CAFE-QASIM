@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { CATEGORY_IMAGES, HERO_IMAGE } from '../../data/seedData';
 import { formatRs } from '../../lib/format';
 import type { Category, MenuItem, Settings } from '../../types/db';
 import { EmptyState, ErrorState, SkeletonCard } from '../ui/Primitives';
@@ -38,49 +38,21 @@ export function MenuSection({
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (activeCategory !== 'Sab' || q) {
-      return items.filter((item) => {
-        const catMatch = activeCategory === 'Sab' || item.category_name === activeCategory;
-        if (!catMatch) return false;
-        if (!q) return true;
-        return (
-          item.name.toLowerCase().includes(q) ||
-          (item.description ?? '').toLowerCase().includes(q)
-        );
-      });
-    }
+    return items.filter((item) => {
+      const catMatch = activeCategory === 'Sab' || item.category_name === activeCategory;
+      if (!catMatch) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        (item.description ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [items, activeCategory, searchQuery]);
 
-    // In "Sab" browse mode, interleave across categories (featured/badged items first)
-    // so the top rows showcase variety across Nashta, Karahi, BBQ, Salan, Fast Food, and Chai.
-    const orderedCats = categories.map((c) => c.name);
-    const buckets = new Map<string, MenuItem[]>();
-    for (const catName of orderedCats) {
-      buckets.set(catName, []);
-    }
-    for (const item of items) {
-      const key = item.category_name ?? 'Other';
-      const arr = buckets.get(key) ?? [];
-      arr.push(item);
-      buckets.set(key, arr);
-    }
-    for (const [, arr] of buckets) {
-      arr.sort((a, b) => Number(Boolean(b.badge)) - Number(Boolean(a.badge)));
-    }
-
-    const interleaved: MenuItem[] = [];
-    let added = true;
-    while (added) {
-      added = false;
-      for (const [, arr] of buckets) {
-        const next = arr.shift();
-        if (next) {
-          interleaved.push(next);
-          added = true;
-        }
-      }
-    }
-    return interleaved;
-  }, [items, categories, activeCategory, searchQuery]);
+  const fallbackCatImage = useMemo(() => {
+    const match = items.find((i) => activeCategory === 'Sab' || i.category_name === activeCategory);
+    return match?.image_url || CATEGORY_IMAGES[activeCategory] || HERO_IMAGE;
+  }, [items, activeCategory]);
 
   const bannerConfig =
     activeCategory === 'Sab'
@@ -100,25 +72,22 @@ export function MenuSection({
         };
 
   return (
-    <section id="menu" className="pt-6 pb-2 px-3.5 max-w-[980px] mx-auto scroll-mt-28">
-      <h2 className="font-display text-2xl sm:text-[26px] font-black text-white">
+    <section id="menu" className="pt-[22px] pb-[6px] px-[14px] max-w-[980px] mx-auto scroll-mt-[110px]">
+      <h2 className="font-display text-[26px] font-black text-white mb-1">
         Hamara <span className="text-[#fb923c]">Menu</span>
       </h2>
-      <p className="text-[#a7d8cb] text-sm mt-1 mb-3.5">
+      <p className="text-[#a7d8cb] text-[14px] mb-[14px]">
         Har item par tap karein, tasveer aur rate dekhein, cart mein add karein.
       </p>
 
-      <div className="relative mb-3.5">
-        <Search className="w-4 h-4 text-[#a7d8cb] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Item dhoondein… maslan malai boti"
-          aria-label="Search menu items"
-          className="w-full pl-11 pr-4 py-3.5 rounded-[14px] border-2 border-[#0e5a4d] focus:border-[#f97316] bg-[#08302a] text-white placeholder-[#a7d8cb]/70 text-base outline-none transition-colors"
-        />
-      </div>
+      <input
+        type="search"
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        placeholder="🔍 Item dhoondein… maslan malai boti"
+        aria-label="Search menu items"
+        className="w-full px-4 py-[14px] rounded-[14px] border-2 border-[#0e5a4d] focus:border-[#f97316] bg-[#08302a] text-white placeholder-[#a7d8cb]/70 text-base outline-none transition-colors mb-[14px]"
+      />
 
       <div className="flex gap-2 overflow-x-auto pb-3 no-scrollbar" role="tablist" aria-label="Menu categories">
         {tabs.map((cat) => {
@@ -130,7 +99,7 @@ export function MenuSection({
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveCategory(cat)}
-              className={`shrink-0 px-4 py-2.5 rounded-full font-extrabold text-sm transition-colors cursor-pointer whitespace-nowrap min-h-[40px] ${
+              className={`shrink-0 px-[18px] py-[10px] rounded-full font-extrabold text-[14px] transition-colors cursor-pointer whitespace-nowrap ${
                 isSelected
                   ? 'bg-[#f97316] text-white'
                   : 'bg-[#0b453c] text-white hover:bg-[#0e5a4d]'
@@ -150,10 +119,11 @@ export function MenuSection({
         posterUrl={bannerConfig.posterUrl}
         imageUrl={bannerConfig.imageUrl}
         caption={bannerConfig.caption}
+        fallbackImageUrl={fallbackCatImage}
       />
 
       {loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 mt-2">
+        <div className="grid grid-cols-2 min-[700px]:grid-cols-3 gap-[14px]">
           {Array.from({ length: 6 }).map((_, idx) => (
             <SkeletonCard key={idx} />
           ))}
@@ -162,18 +132,18 @@ export function MenuSection({
         <ErrorState message={error} onRetry={onRetry} />
       ) : filteredItems.length === 0 ? (
         <EmptyState
-          title="Is category ya search mein koi item nahi mila"
+          title="Ye item nahi mila"
           description="Doosra naam likh kar dekhein ya Sab category chunein."
         />
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 mt-2">
+        <div className="grid grid-cols-2 min-[700px]:grid-cols-3 gap-[14px]" data-testid="menu-grid">
           {filteredItems.map((item) => {
             const unavailable = !item.is_available;
             return (
               <article
                 key={item.id}
-                className={`bg-[#0a3a32] rounded-[18px] overflow-hidden flex flex-col border border-[#0e5a4d]/50 transition-transform duration-200 ${
-                  unavailable ? 'opacity-80' : 'hover:-translate-y-0.5'
+                className={`bg-[#0a3a32] rounded-[18px] overflow-hidden flex flex-col transition-transform duration-[180ms] animate-card-up ${
+                  unavailable ? 'opacity-80' : 'active:scale-[0.97]'
                 }`}
               >
                 <button
@@ -181,38 +151,38 @@ export function MenuSection({
                   onClick={() => onOpenItem(item)}
                   className="text-left w-full cursor-pointer group focus:outline-none"
                 >
-                  <div className="relative overflow-hidden aspect-[4/3]">
+                  <div className="relative overflow-hidden h-[132px] w-full">
                     <FoodImage
                       src={item.image_url}
                       alt={item.name}
-                      className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                      className={`w-full h-[132px] object-cover block transition-transform duration-[350ms] group-hover:scale-110 ${
                         unavailable ? 'grayscale' : ''
                       }`}
                     />
                     {unavailable ? (
-                      <span className="absolute top-2 left-2 bg-[#ef4444] text-white text-[11px] font-black px-2.5 py-0.5 rounded-full">
+                      <span className="absolute top-2 left-2 bg-[#ef4444] text-white text-[11px] font-black px-[9px] py-[3px] rounded-full">
                         Khatam
                       </span>
                     ) : (
                       item.badge && (
-                        <span className="absolute top-2 left-2 bg-[#f97316] text-white text-[11px] font-black px-2.5 py-0.5 rounded-full">
+                        <span className="absolute top-2 left-2 bg-[#f97316] text-white text-[11px] font-black px-[9px] py-[3px] rounded-full">
                           {item.badge}
                         </span>
                       )
                     )}
                   </div>
-                  <div className="px-3 pt-2.5">
-                    <h3 className="text-[15px] sm:text-base font-extrabold text-white leading-snug line-clamp-2 min-h-[2.4rem]">
+                  <div className="px-3 pt-[11px]">
+                    <h3 className="text-[15.5px] font-bold text-white leading-[1.25] min-h-[38px] line-clamp-2">
                       {item.name}
                     </h3>
-                    <p className="text-[#a7d8cb] text-xs leading-relaxed line-clamp-2 min-h-[2.1rem] mt-1">
+                    <p className="text-[#a7d8cb] text-[12.5px] leading-[1.35] min-h-[34px] mt-[3px] mb-[9px] line-clamp-2">
                       {item.description || 'Cafe Qasim ki taza tayyar dish.'}
                     </p>
                   </div>
                 </button>
 
-                <div className="px-3 pb-3 pt-2 mt-auto flex items-center justify-between gap-2">
-                  <span className="text-[#fb923c] font-black text-base tabular-nums whitespace-nowrap">
+                <div className="px-3 pb-[13px] mt-auto flex items-center justify-between gap-2">
+                  <span className="text-[#fdba74] font-black text-[16px] tabular-nums whitespace-nowrap">
                     {formatRs(item.rate)}
                   </span>
                   <button
@@ -220,7 +190,7 @@ export function MenuSection({
                     disabled={unavailable}
                     onClick={() => onQuickAdd(item)}
                     aria-label={`Add ${item.name} to cart`}
-                    className="bg-[#f97316] hover:bg-[#fb923c] disabled:bg-[#0b453c] disabled:text-[#a7d8cb] disabled:opacity-60 text-white font-black px-3.5 py-2 rounded-[11px] text-xs sm:text-sm transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap min-h-[40px]"
+                    className="bg-[#f97316] hover:bg-[#fb923c] active:scale-[0.93] disabled:bg-[#0b453c] disabled:text-[#a7d8cb] disabled:opacity-60 text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] transition-all cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
                   >
                     {unavailable ? 'Khatam' : '+ Add'}
                   </button>
