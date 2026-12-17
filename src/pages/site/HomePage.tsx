@@ -94,7 +94,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-24 transition-colors">
+    <div className="customer-site min-h-screen bg-[var(--bg)] text-[var(--text)] pb-24 transition-colors">
       <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} />
       <main>
         <Hero settings={settings} />
