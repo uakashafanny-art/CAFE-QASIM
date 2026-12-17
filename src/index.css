@@ -398,3 +398,76 @@ html[data-theme="dark"] {
     box-shadow: none !important;
   }
 }
+
+
+/* Cafe Qasim premium customer-site motion system */
+@keyframes customerPageEnter {
+  0% { opacity: 0; transform: translateY(18px) scale(0.992); filter: blur(3px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes customerSectionEnter {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes orangeGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(249,115,22,0); }
+  50% { box-shadow: 0 0 0 5px rgba(249,115,22,0.12); }
+}
+.customer-site {
+  animation: customerPageEnter 650ms cubic-bezier(.2,.8,.2,1) both;
+}
+.customer-site main > section {
+  animation: customerSectionEnter 650ms cubic-bezier(.2,.8,.2,1) both;
+}
+.customer-site main > section:nth-child(2) { animation-delay: 80ms; }
+.customer-site main > section:nth-child(3) { animation-delay: 140ms; }
+.customer-site main > section:nth-child(4) { animation-delay: 200ms; }
+.customer-site main > section:nth-child(5) { animation-delay: 260ms; }
+.customer-site button,
+.customer-site a {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 220ms cubic-bezier(.2,.8,.2,1),
+    box-shadow 220ms ease,
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    opacity 220ms ease;
+}
+.customer-site button:not(:disabled):active,
+.customer-site a:active {
+  transform: scale(.96);
+}
+.customer-site article {
+  transition: transform 280ms cubic-bezier(.2,.8,.2,1), box-shadow 280ms ease;
+  will-change: transform;
+}
+@media (hover: hover) and (pointer: fine) {
+  .customer-site article:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 30px rgba(28,25,23,.14);
+  }
+  .customer-site button:not(:disabled):hover {
+    box-shadow: 0 7px 18px rgba(234,88,12,.16);
+  }
+}
+.customer-site .scene {
+  animation: customerSectionEnter 500ms cubic-bezier(.2,.8,.2,1) both;
+}
+.customer-site img,
+.customer-site video {
+  transition: filter 350ms ease, transform 500ms cubic-bezier(.2,.8,.2,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-site,
+  .customer-site main > section,
+  .customer-site .scene {
+    animation: none !important;
+  }
+  .customer-site *,
+  .customer-site *::before,
+  .customer-site *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}

@@ -1,5 +1,4 @@
 import { Clock, MapPin, MessageCircle, Phone } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import type { Settings } from '../../types/db';
 
 interface ContactSectionProps {
@@ -79,14 +78,10 @@ export function ContactSection({ settings }: ContactSectionProps) {
         <p className="font-semibold text-[var(--muted)]">
           {settings.cafe_name} — {settings.address}
         </p>
-        <div className="flex items-center justify-center gap-4 mt-1.5">
-          <Link to="/track" className="hover:text-[var(--accent-strong)] underline underline-offset-4">
+        <div className="flex items-center justify-center mt-1.5">
+          <a href="/track" className="hover:text-[var(--accent-strong)] underline underline-offset-4">
             Order Track Karein
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link to="/admin/login" className="hover:text-[var(--accent-strong)] underline underline-offset-4">
-            Admin Login
-          </Link>
+          </a>
         </div>
       </footer>
     </>

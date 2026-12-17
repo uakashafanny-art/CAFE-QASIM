@@ -13,12 +13,11 @@ export function Hero({ settings }: HeroProps) {
   return (
     <section id="home" className="relative overflow-hidden text-center text-white">
       <div className="relative h-[340px] w-full overflow-hidden">
-        <img
-          src={HERO_IMAGE}
-          alt="Garam Chicken Karahi — Cafe Qasim"
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover animate-hero-zoom block"
-        />
+        {settings.hero_video_url ? (
+          <video key={settings.hero_video_url} src={settings.hero_video_url} poster={settings.hero_image_url || HERO_IMAGE} autoPlay muted loop playsInline preload="metadata" className="w-full h-full object-cover block" aria-label="Cafe Qasim homepage video" />
+        ) : (
+          <img src={settings.hero_image_url || HERO_IMAGE} alt="Garam Chicken Karahi — Cafe Qasim" referrerPolicy="no-referrer" className="w-full h-full object-cover animate-hero-zoom block" />
+        )}
 
         {/* Subtle CSS steam wisps over hot karahi */}
         <div
@@ -46,15 +45,9 @@ export function Hero({ settings }: HeroProps) {
             {settings.address} • {settings.timings_text}
           </p>
           <div className="flex flex-wrap gap-2 justify-center mt-3 animate-fade-up-delay text-[13px] font-extrabold text-white">
-            <span className="bg-[var(--accent-strong)]/95 px-[13px] py-[7px] rounded-full shadow-sm">
-              Chicken Karahi Half — Rs 900
-            </span>
-            <span className="bg-[var(--accent-strong)]/95 px-[13px] py-[7px] rounded-full shadow-sm">
-              BBQ Platter — Rs 2,499
-            </span>
-            <span className="bg-[var(--accent-strong)]/95 px-[13px] py-[7px] rounded-full shadow-sm">
-              Kashmiri Chai — Rs 200
-            </span>
+            {[settings.hero_badge_1 || 'Chicken Karahi Half — Rs 900', settings.hero_badge_2 || 'BBQ Platter — Rs 2,499', settings.hero_badge_3 || 'Kashmiri Chai — Rs 200'].filter((badge) => badge.trim()).map((badge, index) => (
+              <span key={index} className="bg-[var(--accent-strong)]/95 px-[13px] py-[7px] rounded-full shadow-sm">{badge}</span>
+            ))}
           </div>
         </div>
       </div>
