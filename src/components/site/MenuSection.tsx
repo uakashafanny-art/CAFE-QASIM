@@ -99,6 +99,8 @@ export function MenuSection({
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveCategory(cat)}
+              onMouseEnter={() => setActiveCategory(cat)}
+              onFocus={() => setActiveCategory(cat)}
               className={`shrink-0 px-[18px] py-[10px] rounded-full font-extrabold text-[14px] transition-colors cursor-pointer whitespace-nowrap border ${
                 isSelected
                   ? 'bg-[var(--accent-strong)] text-white border-[var(--accent-strong)]'
