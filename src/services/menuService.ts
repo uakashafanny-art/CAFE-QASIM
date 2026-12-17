@@ -1,8 +1,4 @@
-import {
-  getReadySupabase,
-  isSupabaseSchemaMissingError,
-  markSupabaseUnavailable,
-} from '../lib/supabaseClient';
+import { supabase, isSupabaseSchemaMissingError, markSupabaseUnavailable } from '../lib/supabaseClient';
 import type { Category, MenuItem } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
 
@@ -25,7 +21,7 @@ export interface MenuData {
 
 export const menuService = {
   async getMenu(includeInactive = false): Promise<MenuData> {
-    const client = await getReadySupabase();
+    const client = supabase;
     if (!client) {
       return getMockMenu(includeInactive);
     }

@@ -1,14 +1,10 @@
-import {
-  getReadySupabase,
-  isSupabaseSchemaMissingError,
-  markSupabaseUnavailable,
-} from '../lib/supabaseClient';
+import { supabase, isSupabaseSchemaMissingError, markSupabaseUnavailable } from '../lib/supabaseClient';
 import type { Settings } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
 
 export const settingsService = {
   async get(): Promise<Settings> {
-    const client = await getReadySupabase();
+    const client = supabase;
     if (!client) {
       return loadMockDb().settings;
     }

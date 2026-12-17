@@ -1,8 +1,4 @@
-import {
-  getReadySupabase,
-  isSupabaseSchemaMissingError,
-  markSupabaseUnavailable,
-} from '../lib/supabaseClient';
+import { supabase, isSupabaseSchemaMissingError, markSupabaseUnavailable } from '../lib/supabaseClient';
 import type { Deal } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
 
@@ -15,7 +11,7 @@ function getMockDeals(includeInactive: boolean): Deal[] {
 
 export const dealsService = {
   async getDeals(includeInactive = false): Promise<Deal[]> {
-    const client = await getReadySupabase();
+    const client = supabase;
     if (!client) {
       return getMockDeals(includeInactive);
     }
