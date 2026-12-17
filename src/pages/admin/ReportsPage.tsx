@@ -143,7 +143,10 @@ export default function ReportsPage() {
         {isLoading ? (
           <div className="h-64 bg-[#08302a] rounded-2xl animate-pulse" />
         ) : error ? (
-          <ErrorState message="Reports load nahi ho sakin" onRetry={() => refetch()} />
+          <ErrorState
+            message={error instanceof Error ? error.message : 'Reports load nahi ho sakin'}
+            onRetry={() => refetch()}
+          />
         ) : data ? (
           <>
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">

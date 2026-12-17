@@ -1,4 +1,4 @@
-export type StaffRole = 'owner' | 'cashier';
+export type AdminRole = 'owner';
 
 export type OrderSource = 'counter' | 'online';
 
@@ -20,7 +20,7 @@ export interface Profile {
   id: string;
   full_name: string;
   email?: string;
-  role: StaffRole;
+  role: AdminRole;
   is_active: boolean;
   created_at: string;
 }
@@ -186,12 +186,12 @@ export interface CreateCounterOrderPayload {
 }
 
 export interface TrackOrderResponse {
-  order_no: number;
+  order_no?: number;
   status: OrderStatus;
   created_at: string;
   total: number;
-  delivery_fee: number;
-  items: Array<{ name: string; qty: number; rate: number; line_total: number }>;
+  delivery_fee?: number;
+  items: Array<{ name: string; qty: number; rate?: number; line_total?: number }>;
 }
 
 export interface ReportSummary {
@@ -228,5 +228,4 @@ export interface DashboardTodayData {
   expenses_total: number;
   net_profit: number;
   top_items: ReportTopItemRow[];
-  is_cashier_scoped?: boolean;
 }

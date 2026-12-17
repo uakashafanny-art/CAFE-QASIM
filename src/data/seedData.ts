@@ -164,24 +164,14 @@ export const SEED_DEALS: Deal[] = [
   },
 ];
 
-export const SEED_STAFF: Profile[] = [
-  {
-    id: 'owner-1',
-    full_name: 'Qasim Malik',
-    email: 'owner@cafeqasim.pk',
-    role: 'owner',
-    is_active: true,
-    created_at: '2026-01-01T00:00:00Z',
-  },
-  {
-    id: 'cashier-1',
-    full_name: 'Bilal Ahmed',
-    email: 'cashier@cafeqasim.pk',
-    role: 'cashier',
-    is_active: true,
-    created_at: '2026-01-15T00:00:00Z',
-  },
-];
+export const SEED_OWNER_PROFILE: Profile = {
+  id: 'owner-1',
+  full_name: 'Qasim Malik',
+  email: 'owner@cafeqasim.pk',
+  role: 'owner',
+  is_active: true,
+  created_at: '2026-01-01T00:00:00Z',
+};
 
 export function createSeedOrders(): Order[] {
   const today = getPktToday();
@@ -210,9 +200,9 @@ export function createSeedOrders(): Order[] {
       cancel_reason: null,
       cancelled_by: null,
       cancelled_at: null,
-      created_by: 'cashier-1',
-      created_by_name: 'Bilal Ahmed',
-      updated_by: 'cashier-1',
+      created_by: 'owner-1',
+      created_by_name: 'Qasim Malik',
+      updated_by: 'owner-1',
       business_date: today,
       created_at: nowIso,
       updated_at: nowIso,
@@ -246,8 +236,8 @@ export function createSeedOrders(): Order[] {
           order_id: 'ord-1001',
           from_status: null,
           to_status: 'completed',
-          changed_by: 'cashier-1',
-          changed_by_name: 'Bilal Ahmed',
+          changed_by: 'owner-1',
+          changed_by_name: 'Qasim Malik',
           note: 'Counter POS bill',
           created_at: nowIso,
         },

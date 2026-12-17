@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
   Calculator,
@@ -12,7 +12,6 @@ import {
   Settings as SettingsIcon,
   ShoppingBag,
   Tag,
-  Users,
   Volume2,
   VolumeX,
   Wallet,
@@ -26,6 +25,7 @@ import { useNewOrderSound } from '../../hooks/useNewOrderSound';
 import { useRealtimeOrders } from '../../hooks/useRealtimeOrders';
 import { ordersService } from '../../services/ordersService';
 import { PrinterStatusButton } from '../pos/PrinterStatusButton';
+import { AdminErrorBoundary } from './AdminErrorBoundary';
 
 interface AdminLayoutProps {
   title: string;
@@ -50,11 +50,13 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
     };
   }, []);
 
+  const handleNewOnlineOrder = useCallback(() => {
+    playChime();
+  }, [playChime]);
+
   useRealtimeOrders({
     enabled: Boolean(user),
-    onNewOnlineOrder: () => {
-      playChime();
-    },
+    onNewOnlineOrder: handleNewOnlineOrder,
   });
 
   const { data: newOrdersData } = useQuery({
@@ -65,25 +67,23 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
   });
 
   const newOrdersCount = newOrdersData?.totalCount ?? 0;
-  const isOwner = user?.role === 'owner';
 
   const navItems = [
-    { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true, ownerOnly: false },
-    { to: '/admin/pos', label: 'Counter POS', icon: Calculator, end: false, ownerOnly: false },
-    { to: '/admin/orders', label: 'Orders', icon: ClipboardList, end: false, ownerOnly: false },
-    { to: '/admin/menu', label: 'Menu', icon: ShoppingBag, end: false, ownerOnly: true },
-    { to: '/admin/banners', label: 'Banners', icon: Film, end: false, ownerOnly: true },
-    { to: '/admin/deals', label: 'Deals', icon: Tag, end: false, ownerOnly: true },
-    { to: '/admin/expenses', label: 'Expenses', icon: Receipt, end: false, ownerOnly: true },
-    { to: '/admin/reports', label: 'Reports', icon: BarChart3, end: false, ownerOnly: true },
-    { to: '/admin/closing', label: 'Cash Closing', icon: Wallet, end: false, ownerOnly: false },
-    { to: '/admin/settings', label: 'Settings', icon: SettingsIcon, end: false, ownerOnly: true },
-    { to: '/admin/staff', label: 'Staff', icon: Users, end: false, ownerOnly: true },
-  ].filter((item) => !item.ownerOnly || isOwner);
+    { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/admin/pos', label: 'Counter POS', icon: Calculator, end: false },
+    { to: '/admin/orders', label: 'Orders', icon: ClipboardList, end: false },
+    { to: '/admin/menu', label: 'Menu', icon: ShoppingBag, end: false },
+    { to: '/admin/banners', label: 'Banners', icon: Film, end: false },
+    { to: '/admin/deals', label: 'Deals', icon: Tag, end: false },
+    { to: '/admin/expenses', label: 'Expenses', icon: Receipt, end: false },
+    { to: '/admin/reports', label: 'Reports', icon: BarChart3, end: false },
+    { to: '/admin/closing', label: 'Cash Closing', icon: Wallet, end: false },
+    { to: '/admin/settings', label: 'Settings', icon: SettingsIcon, end: false },
+  ];
 
   const handleLogout = async () => {
     await signOut();
-    navigate('/admin/login');
+    navigate('/admin/login', { replace: true });
   };
 
   return (
@@ -200,7 +200,9 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 max-w-6xl w-full mx-auto">{children}</main>
+        <main className="flex-1 min-w-0 p-4 sm:p-6 max-w-6xl w-full mx-auto">
+          <AdminErrorBoundary onLogout={handleLogout}>{children}</AdminErrorBoundary>
+        </main>
       </div>
 
       {/* Mobile Bottom Navigation */}
@@ -247,31 +249,17 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
             </span>
           )}
         </NavLink>
-        {isOwner ? (
-          <NavLink
-            to="/admin/menu"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center text-[11px] font-bold ${
-                isActive ? 'text-[#fb923c]' : 'text-[#a7d8cb]'
-              }`
-            }
-          >
-            <ShoppingBag className="w-5 h-5 mb-0.5" />
-            Menu
-          </NavLink>
-        ) : (
-          <NavLink
-            to="/admin/closing"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center text-[11px] font-bold ${
-                isActive ? 'text-[#fb923c]' : 'text-[#a7d8cb]'
-              }`
-            }
-          >
-            <Wallet className="w-5 h-5 mb-0.5" />
-            Closing
-          </NavLink>
-        )}
+        <NavLink
+          to="/admin/menu"
+          className={({ isActive }) =>
+            `flex flex-col items-center justify-center text-[11px] font-bold ${
+              isActive ? 'text-[#fb923c]' : 'text-[#a7d8cb]'
+            }`
+          }
+        >
+          <ShoppingBag className="w-5 h-5 mb-0.5" />
+          Menu
+        </NavLink>
         <button
           type="button"
           onClick={() => setMoreOpen(true)}

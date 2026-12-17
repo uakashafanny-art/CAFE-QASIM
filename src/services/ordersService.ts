@@ -1,6 +1,7 @@
 import { getReadySupabase } from '../lib/supabaseClient';
 import { getPktToday } from '../lib/format';
 import { calculatePosTotals, getNextOnlineStatus } from '../lib/calculations';
+import { unwrapSingleRpc } from '../lib/rpcNormalize';
 import { normalizePkPhone, validateCheckoutInput } from '../lib/validators';
 import type {
   CreateCounterOrderPayload,
@@ -153,7 +154,9 @@ export const ordersService = {
       },
     });
     if (error) throw new Error(error.message);
-    return data as { order_no: number; total: number };
+    const parsed = unwrapSingleRpc<{ order_no: number; total: number }>(data);
+    if (!parsed) throw new Error('Order save nahi ho saka.');
+    return parsed;
   },
 
   async trackOrder(orderNo: number, phone: string): Promise<TrackOrderResponse | null> {
@@ -188,8 +191,7 @@ export const ordersService = {
       p_phone: normalized,
     });
     if (error) throw new Error(error.message);
-    if (!data) return null;
-    return data as TrackOrderResponse;
+    return unwrapSingleRpc<TrackOrderResponse>(data);
   },
 
   async createCounterOrder(
@@ -274,7 +276,7 @@ export const ordersService = {
           cancelled_by: null,
           cancelled_at: null,
           created_by: staffUser?.id ?? 'owner-1',
-          created_by_name: staffUser?.full_name ?? 'Counter Staff',
+          created_by_name: staffUser?.full_name ?? 'Owner',
           updated_by: staffUser?.id ?? 'owner-1',
           business_date: getPktToday(),
           created_at: nowIso,
@@ -287,7 +289,7 @@ export const ordersService = {
               from_status: null,
               to_status: 'completed',
               changed_by: staffUser?.id ?? 'owner-1',
-              changed_by_name: staffUser?.full_name ?? 'Counter Staff',
+              changed_by_name: staffUser?.full_name ?? 'Owner',
               note: 'Counter POS bill',
               created_at: nowIso,
             },
@@ -307,7 +309,8 @@ export const ordersService = {
 
     const { data, error } = await client.rpc('create_counter_order', { payload });
     if (error) throw new Error(error.message);
-    const rpcRes = data as { id: string };
+    const rpcRes = unwrapSingleRpc<{ id: string }>(data);
+    if (!rpcRes?.id) throw new Error('Order saved lekin ID wapas nahi aayi.');
     const full = await this.getById(rpcRes.id);
     if (!full) throw new Error('Order saved but details could not be loaded.');
     return full;
@@ -410,10 +413,15 @@ export const ordersService = {
     }
 
     const row = data as Record<string, unknown>;
+    const rawHistory = Array.isArray(row.order_status_history)
+      ? ([...(row.order_status_history as NonNullable<Order['history']>)]).sort(
+          (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        )
+      : [];
     return {
       ...(row as unknown as Order),
       items: Array.isArray(row.order_items) ? (row.order_items as OrderItem[]) : [],
-      history: Array.isArray(row.order_status_history) ? (row.order_status_history as Order['history']) : [],
+      history: rawHistory,
     };
   },
 
@@ -452,7 +460,7 @@ export const ordersService = {
                 from_status: o.status,
                 to_status: newStatus,
                 changed_by: staffUser?.id ?? 'owner-1',
-                changed_by_name: staffUser?.full_name ?? 'Staff',
+                changed_by_name: staffUser?.full_name ?? 'Owner',
                 note: note ?? null,
                 created_at: nowIso,
               },

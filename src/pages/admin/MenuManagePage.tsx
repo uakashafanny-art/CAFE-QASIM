@@ -118,6 +118,7 @@ export default function MenuManagePage() {
       queryClient.invalidateQueries({ queryKey: ['menu'] });
       showToast('Availability update ho gayi', 'success');
     },
+    onError: (err) => showToast(err instanceof Error ? err.message : 'Update fail ho gaya', 'error'),
   });
 
   const deleteMutation = useMutation({
@@ -203,7 +204,10 @@ export default function MenuManagePage() {
             ))}
           </div>
         ) : error ? (
-          <ErrorState message="Menu load nahi ho saka" onRetry={() => refetch()} />
+          <ErrorState
+            message={error instanceof Error ? error.message : 'Menu load nahi ho saka'}
+            onRetry={() => refetch()}
+          />
         ) : filtered.length === 0 ? (
           <EmptyState title="Koi item nahi mila" />
         ) : (

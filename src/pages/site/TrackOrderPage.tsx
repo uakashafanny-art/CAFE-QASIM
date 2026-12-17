@@ -150,7 +150,7 @@ export default function TrackOrderPage() {
             <div className="flex items-center justify-between gap-3 border-b border-[#0e5a4d] pb-3">
               <div>
                 <div className="text-lg font-black text-white font-mono-num">
-                  Order #{result.order_no}
+                  Order #{result.order_no ?? orderNo.trim()}
                 </div>
                 <div className="text-xs text-[#a7d8cb]">{formatPktDateTime(result.created_at)}</div>
               </div>
@@ -183,15 +183,17 @@ export default function TrackOrderPage() {
             )}
 
             <div className="border-t border-dashed border-[#2b7a68] pt-3 space-y-2 text-sm tabular-nums">
-              {result.items.map((it, idx) => (
+              {(result.items ?? []).map((it, idx) => (
                 <div key={idx} className="flex justify-between text-[#d7f0e8]">
                   <span>
                     {it.name} × {it.qty}
                   </span>
-                  <span className="font-bold text-white">{formatRs(it.line_total)}</span>
+                  {typeof it.line_total === 'number' && (
+                    <span className="font-bold text-white">{formatRs(it.line_total)}</span>
+                  )}
                 </div>
               ))}
-              {result.delivery_fee > 0 && (
+              {(result.delivery_fee ?? 0) > 0 && (
                 <div className="flex justify-between text-[#a7d8cb]">
                   <span>Delivery Fee</span>
                   <span>{formatRs(result.delivery_fee)}</span>

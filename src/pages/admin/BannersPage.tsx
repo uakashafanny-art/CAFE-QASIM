@@ -98,7 +98,10 @@ export default function BannersPage() {
             ))}
           </div>
         ) : menuError ? (
-          <ErrorState message="Categories load nahi huin" onRetry={() => refetchMenu()} />
+          <ErrorState
+            message={menuError instanceof Error ? menuError.message : 'Categories load nahi huin'}
+            onRetry={() => refetchMenu()}
+          />
         ) : (
           <div className="space-y-4">
             {/* "Sab" Row */}

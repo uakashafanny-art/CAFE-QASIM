@@ -72,10 +72,11 @@ export async function getReadySupabase(): Promise<SupabaseClient | null> {
   if (!probePromise) {
     probePromise = (async () => {
       try {
-        const { error, status } = await supabase
-          .from('categories')
-          .select('id')
-          .limit(1);
+        const probeQuery = supabase.from('categories').select('id').limit(1);
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Supabase probe timeout')), 6000)
+        );
+        const { error, status } = await Promise.race([probeQuery, timeoutPromise]);
         if (status === 404 || (error && isSupabaseSchemaMissingError(error))) {
           availabilityState = 'unavailable';
           notifyListeners(false);

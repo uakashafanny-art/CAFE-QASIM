@@ -163,7 +163,7 @@ export default function PosPage() {
     if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
     tapTimerRef.current = window.setTimeout(() => setLastTappedKey(null), 220);
 
-    // If previous bill finished and cashier taps a new item, start fresh bill automatically
+    // If previous bill finished and admin taps a new item, start fresh bill automatically
     if (completedOrder) {
       setCompletedOrder(null);
       setDiscountType('amount');
@@ -660,7 +660,10 @@ export default function PosPage() {
               ))}
             </div>
           ) : menuError ? (
-            <ErrorState message="Menu load nahi hua" onRetry={() => refetchMenu()} />
+            <ErrorState
+              message={menuError instanceof Error ? menuError.message : 'Menu load nahi hua'}
+              onRetry={() => refetchMenu()}
+            />
           ) : displayedProducts.length === 0 ? (
             <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-6 text-center text-sm text-[#a7d8cb]">
               Koi item nahi mila. Search clear karein ya doosri category chunein.

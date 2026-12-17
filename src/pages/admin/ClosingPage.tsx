@@ -20,7 +20,7 @@ export default function ClosingPage() {
 
   const numericOpening = Math.max(0, Math.round(Number(openingCash) || 0));
 
-  const { data: expectedCash, isLoading: expLoading } = useQuery({
+  const { data: expectedCash, isLoading: expLoading, error: expError } = useQuery({
     queryKey: ['closing-expected', closingDate, numericOpening],
     queryFn: () => closingService.expected(closingDate, numericOpening),
   });
@@ -103,6 +103,11 @@ export default function ClosingPage() {
             <div className="text-2xl font-black text-[#fb923c] mt-1">
               {expLoading ? '...' : formatRs(expectedVal)}
             </div>
+            {expError && (
+              <p className="text-xs text-[#fca5a5] mt-1">
+                {expError instanceof Error ? expError.message : 'Expected cash hisaab load nahi hua.'}
+              </p>
+            )}
           </div>
 
           <div>
@@ -162,7 +167,10 @@ export default function ClosingPage() {
           {histLoading ? (
             <div className="h-40 bg-[#08302a] rounded-2xl animate-pulse" />
           ) : histError ? (
-            <ErrorState message="History load nahi hui" onRetry={() => refetch()} />
+            <ErrorState
+              message={histError instanceof Error ? histError.message : 'History load nahi hui'}
+              onRetry={() => refetch()}
+            />
           ) : !history || history.length === 0 ? (
             <EmptyState title="Abhi koi cash closing record nahi hai" />
           ) : (

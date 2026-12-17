@@ -1,6 +1,8 @@
 import { Suspense, lazy } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Loader2 } from 'lucide-react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AdminErrorBoundary } from './components/admin/AdminErrorBoundary';
 import { ProtectedRoute } from './components/admin/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
@@ -24,7 +26,6 @@ const ExpensesPage = lazy(() => import('./pages/admin/ExpensesPage'));
 const ReportsPage = lazy(() => import('./pages/admin/ReportsPage'));
 const ClosingPage = lazy(() => import('./pages/admin/ClosingPage'));
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage'));
-const StaffPage = lazy(() => import('./pages/admin/StaffPage'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,7 +38,8 @@ const queryClient = new QueryClient({
 
 function AdminLoadingFallback() {
   return (
-    <div className="min-h-screen bg-[#06231f] text-white flex items-center justify-center p-6">
+    <div className="min-h-screen bg-[#06231f] text-white flex flex-col items-center justify-center gap-3 p-6">
+      <Loader2 className="w-7 h-7 text-[#fb923c] animate-spin" />
       <div className="text-sm font-bold text-[#a7d8cb]">Admin panel load ho raha hai...</div>
     </div>
   );
@@ -51,8 +53,9 @@ export default function App() {
           <CartProvider>
             <PrinterProvider>
               <BrowserRouter>
-                <Suspense fallback={<AdminLoadingFallback />}>
-                  <Routes>
+                <AdminErrorBoundary>
+                  <Suspense fallback={<AdminLoadingFallback />}>
+                    <Routes>
                     {/* Public Customer Routes */}
                     <Route path="/" element={<HomePage />} />
                     <Route path="/checkout" element={<CheckoutPage />} />
@@ -62,11 +65,11 @@ export default function App() {
                     {/* Admin Auth */}
                     <Route path="/admin/login" element={<LoginPage />} />
 
-                    {/* Staff (Owner + Cashier) Routes */}
+                    {/* Owner Admin & POS Routes */}
                     <Route
                       path="/admin"
                       element={
-                        <ProtectedRoute allowedRoles={['owner', 'cashier']}>
+                        <ProtectedRoute>
                           <DashboardPage />
                         </ProtectedRoute>
                       }
@@ -74,7 +77,7 @@ export default function App() {
                     <Route
                       path="/admin/pos"
                       element={
-                        <ProtectedRoute allowedRoles={['owner', 'cashier']}>
+                        <ProtectedRoute>
                           <PosPage />
                         </ProtectedRoute>
                       }
@@ -82,7 +85,7 @@ export default function App() {
                     <Route
                       path="/admin/orders"
                       element={
-                        <ProtectedRoute allowedRoles={['owner', 'cashier']}>
+                        <ProtectedRoute>
                           <OrdersPage />
                         </ProtectedRoute>
                       }
@@ -90,25 +93,15 @@ export default function App() {
                     <Route
                       path="/admin/orders/:id"
                       element={
-                        <ProtectedRoute allowedRoles={['owner', 'cashier']}>
+                        <ProtectedRoute>
                           <OrderDetailPage />
                         </ProtectedRoute>
                       }
                     />
                     <Route
-                      path="/admin/closing"
-                      element={
-                        <ProtectedRoute allowedRoles={['owner', 'cashier']}>
-                          <ClosingPage />
-                        </ProtectedRoute>
-                      }
-                    />
-
-                    {/* Owner-Only Routes */}
-                    <Route
                       path="/admin/menu"
                       element={
-                        <ProtectedRoute allowedRoles={['owner']}>
+                        <ProtectedRoute>
                           <MenuManagePage />
                         </ProtectedRoute>
                       }
@@ -116,7 +109,7 @@ export default function App() {
                     <Route
                       path="/admin/banners"
                       element={
-                        <ProtectedRoute allowedRoles={['owner']}>
+                        <ProtectedRoute>
                           <BannersPage />
                         </ProtectedRoute>
                       }
@@ -124,7 +117,7 @@ export default function App() {
                     <Route
                       path="/admin/deals"
                       element={
-                        <ProtectedRoute allowedRoles={['owner']}>
+                        <ProtectedRoute>
                           <DealsManagePage />
                         </ProtectedRoute>
                       }
@@ -132,7 +125,7 @@ export default function App() {
                     <Route
                       path="/admin/expenses"
                       element={
-                        <ProtectedRoute allowedRoles={['owner']}>
+                        <ProtectedRoute>
                           <ExpensesPage />
                         </ProtectedRoute>
                       }
@@ -140,32 +133,33 @@ export default function App() {
                     <Route
                       path="/admin/reports"
                       element={
-                        <ProtectedRoute allowedRoles={['owner']}>
+                        <ProtectedRoute>
                           <ReportsPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/admin/closing"
+                      element={
+                        <ProtectedRoute>
+                          <ClosingPage />
                         </ProtectedRoute>
                       }
                     />
                     <Route
                       path="/admin/settings"
                       element={
-                        <ProtectedRoute allowedRoles={['owner']}>
+                        <ProtectedRoute>
                           <SettingsPage />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/admin/staff"
-                      element={
-                        <ProtectedRoute allowedRoles={['owner']}>
-                          <StaffPage />
                         </ProtectedRoute>
                       }
                     />
 
                     {/* Fallback 404 */}
                     <Route path="*" element={<NotFoundPage />} />
-                  </Routes>
-                </Suspense>
+                    </Routes>
+                  </Suspense>
+                </AdminErrorBoundary>
               </BrowserRouter>
             </PrinterProvider>
           </CartProvider>

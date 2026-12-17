@@ -57,6 +57,7 @@ export default function ExpensesPage() {
       queryClient.invalidateQueries({ queryKey: ['dashboard-today'] });
       showToast('Kharcha delete ho gaya', 'info');
     },
+    onError: (err) => showToast(err instanceof Error ? err.message : 'Delete fail ho gaya', 'error'),
   });
 
   const dayTotal = (expenses ?? []).reduce((s, e) => s + e.amount, 0);
@@ -175,7 +176,10 @@ export default function ExpensesPage() {
           {isLoading ? (
             <div className="h-40 bg-[#08302a] rounded-2xl animate-pulse" />
           ) : error ? (
-            <ErrorState message="Expenses load nahi hue" onRetry={() => refetch()} />
+            <ErrorState
+              message={error instanceof Error ? error.message : 'Expenses load nahi hue'}
+              onRetry={() => refetch()}
+            />
           ) : !expenses || expenses.length === 0 ? (
             <EmptyState title="Is din koi kharcha darj nahi hai" />
           ) : (

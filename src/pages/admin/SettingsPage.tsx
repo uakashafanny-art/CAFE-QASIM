@@ -63,7 +63,10 @@ export default function SettingsPage() {
       {isLoading ? (
         <div className="h-64 bg-[#08302a] rounded-2xl animate-pulse" />
       ) : error ? (
-        <ErrorState message="Settings load nahi ho sakin" onRetry={() => refetch()} />
+        <ErrorState
+          message={error instanceof Error ? error.message : 'Settings load nahi ho sakin'}
+          onRetry={() => refetch()}
+        />
       ) : (
         <form
           onSubmit={(e) => {

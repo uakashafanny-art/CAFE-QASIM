@@ -1,5 +1,6 @@
 import { getReadySupabase } from '../lib/supabaseClient';
 import { computeReportSummary } from '../lib/calculations';
+import { normalizeExpectedCash } from '../lib/rpcNormalize';
 import type { CashClosing } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
 
@@ -19,7 +20,7 @@ export const closingService = {
       p_opening_cash: Math.round(openingCash),
     });
     if (error) throw new Error(error.message);
-    return Number(data ?? 0);
+    return normalizeExpectedCash(data);
   },
 
   async list(): Promise<CashClosing[]> {

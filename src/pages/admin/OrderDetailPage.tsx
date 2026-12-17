@@ -82,7 +82,6 @@ export default function OrderDetailPage() {
     }
   };
 
-  const isOwner = user?.role === 'owner';
   const nextStatus = order && order.source === 'online' ? getNextOnlineStatus(order.status) : null;
 
   return (
@@ -145,7 +144,7 @@ export default function OrderDetailPage() {
                       <span>Print Receipt</span>
                     </button>
 
-                    {isOwner && order.status !== 'cancelled' && (
+                    {order.status !== 'cancelled' && (
                       <button
                         type="button"
                         onClick={() => setCancelOpen(true)}

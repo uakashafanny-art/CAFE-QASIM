@@ -3,7 +3,6 @@ import {
   SEED_DEALS,
   SEED_MENU_ITEMS,
   SEED_SETTINGS,
-  SEED_STAFF,
   createSeedClosings,
   createSeedExpenses,
   createSeedOrders,
@@ -16,7 +15,6 @@ import type {
   Expense,
   MenuItem,
   Order,
-  Profile,
   Settings,
 } from '../types/db';
 
@@ -30,7 +28,6 @@ export interface MockDatabaseState {
   orders: Order[];
   expenses: Expense[];
   cash_closings: CashClosing[];
-  staff: Profile[];
   nextOrderNo: number;
   nextId: number;
 }
@@ -44,7 +41,6 @@ function getInitialState(): MockDatabaseState {
     orders: createSeedOrders(),
     expenses: createSeedExpenses(),
     cash_closings: createSeedClosings(),
-    staff: SEED_STAFF,
     nextOrderNo: 1004,
     nextId: 500,
   };

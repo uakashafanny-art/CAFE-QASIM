@@ -16,13 +16,21 @@ import { reportsService } from '../../services/reportsService';
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const isOwner = user?.role === 'owner';
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['dashboard-today', user?.id, user?.role],
-    queryFn: () => reportsService.dashboardToday(user ? { id: user.id, role: user.role } : undefined),
+    queryKey: ['dashboard-today', user?.id],
+    queryFn: () => reportsService.dashboardToday(),
     enabled: Boolean(user),
   });
+
+  const topItems = Array.isArray(data?.top_items) ? data.top_items : [];
+  const totalSales = Number(data?.total_sales ?? 0) || 0;
+  const counterSales = Number(data?.counter_sales ?? 0) || 0;
+  const onlineSales = Number(data?.online_sales ?? 0) || 0;
+  const ordersCount = Number(data?.orders_count ?? 0) || 0;
+  const newOnlineOrders = Number(data?.new_online_orders ?? 0) || 0;
+  const expensesTotal = Number(data?.expenses_total ?? 0) || 0;
+  const netProfit = Number(data?.net_profit ?? 0) || 0;
 
   return (
     <AdminLayout title="Dashboard — Aaj Ka Hisaab">
@@ -30,9 +38,7 @@ export default function DashboardPage() {
         {/* Quick Action Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-[#a7d8cb]">
-            {isOwner
-              ? 'Counter sale, online sale, kharchay aur top items ka mukammal summary.'
-              : 'Aaj ka aap ka counter sale aur naye online orders.'}
+            Counter sale, online sale, kharchay aur top items ka mukammal summary.
           </p>
           <div className="flex gap-2.5">
             <Link
@@ -72,9 +78,9 @@ export default function DashboardPage() {
                   <TrendingUp className="w-4 h-4 text-[#fb923c]" />
                 </div>
                 <div className="text-2xl sm:text-3xl font-black text-[#fb923c] mt-2 tabular-nums">
-                  {formatRs(data.total_sales)}
+                  {formatRs(totalSales)}
                 </div>
-                <div className="text-xs text-[#a7d8cb] mt-1 tabular-nums">{data.orders_count} orders</div>
+                <div className="text-xs text-[#a7d8cb] mt-1 tabular-nums">{ordersCount} orders</div>
               </div>
 
               <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
@@ -83,25 +89,21 @@ export default function DashboardPage() {
                   <Calculator className="w-4 h-4 text-[#22c55e]" />
                 </div>
                 <div className="text-2xl sm:text-3xl font-black text-white mt-2 tabular-nums">
-                  {formatRs(data.counter_sales)}
+                  {formatRs(counterSales)}
                 </div>
-                <div className="text-xs text-[#a7d8cb] mt-1">
-                  {isOwner ? 'Counter POS bills' : 'Aap ke counter bills'}
-                </div>
+                <div className="text-xs text-[#a7d8cb] mt-1">Counter POS bills</div>
               </div>
 
-              {isOwner && (
-                <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
-                  <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
-                    <span>Online Sale (Delivered)</span>
-                    <ShoppingBag className="w-4 h-4 text-[#38bdf8]" />
-                  </div>
-                  <div className="text-2xl sm:text-3xl font-black text-white mt-2 tabular-nums">
-                    {formatRs(data.online_sales)}
-                  </div>
-                  <div className="text-xs text-[#a7d8cb] mt-1">Cash on Delivery</div>
+              <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
+                <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
+                  <span>Online Sale (Delivered)</span>
+                  <ShoppingBag className="w-4 h-4 text-[#38bdf8]" />
                 </div>
-              )}
+                <div className="text-2xl sm:text-3xl font-black text-white mt-2 tabular-nums">
+                  {formatRs(onlineSales)}
+                </div>
+                <div className="text-xs text-[#a7d8cb] mt-1">Cash on Delivery</div>
+              </div>
 
               <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
                 <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
@@ -109,58 +111,54 @@ export default function DashboardPage() {
                   <ClipboardList className="w-4 h-4 text-[#fb923c]" />
                 </div>
                 <div className="text-2xl sm:text-3xl font-black text-white mt-2 tabular-nums">
-                  {data.new_online_orders}
+                  {newOnlineOrders}
                 </div>
                 <Link to="/admin/orders?source=online" className="text-xs font-bold text-[#fb923c] hover:underline mt-1 inline-block">
                   Online Orders Kholen →
                 </Link>
               </div>
 
-              {isOwner && (
-                <>
-                  <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
-                    <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
-                      <span>Aaj Ke Kharchay</span>
-                      <Receipt className="w-4 h-4 text-[#ef4444]" />
-                    </div>
-                    <div className="text-2xl sm:text-3xl font-black text-white mt-2 tabular-nums">
-                      {formatRs(data.expenses_total)}
-                    </div>
-                    <Link to="/admin/expenses" className="text-xs font-bold text-[#a7d8cb] hover:text-white mt-1 inline-block">
-                      Expenses Manage Karein →
-                    </Link>
-                  </div>
+              <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
+                <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
+                  <span>Aaj Ke Kharchay</span>
+                  <Receipt className="w-4 h-4 text-[#ef4444]" />
+                </div>
+                <div className="text-2xl sm:text-3xl font-black text-white mt-2 tabular-nums">
+                  {formatRs(expensesTotal)}
+                </div>
+                <Link to="/admin/expenses" className="text-xs font-bold text-[#a7d8cb] hover:text-white mt-1 inline-block">
+                  Expenses Manage Karein →
+                </Link>
+              </div>
 
-                  <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
-                    <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
-                      <span>Net Profit</span>
-                      <Banknote className="w-4 h-4 text-[#22c55e]" />
-                    </div>
-                    <div
-                      className={`text-2xl sm:text-3xl font-black mt-2 tabular-nums ${
-                        data.net_profit >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'
-                      }`}
-                    >
-                      {formatRs(data.net_profit)}
-                    </div>
-                    <div className="text-xs text-[#a7d8cb] mt-1">Total Sale − Kharchay</div>
-                  </div>
-                </>
-              )}
+              <div className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-4">
+                <div className="flex items-center justify-between text-xs font-bold text-[#a7d8cb]">
+                  <span>Net Profit</span>
+                  <Banknote className="w-4 h-4 text-[#22c55e]" />
+                </div>
+                <div
+                  className={`text-2xl sm:text-3xl font-black mt-2 tabular-nums ${
+                    netProfit >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'
+                  }`}
+                >
+                  {formatRs(netProfit)}
+                </div>
+                <div className="text-xs text-[#a7d8cb] mt-1">Total Sale − Kharchay</div>
+              </div>
             </div>
 
             {/* Top 5 Items */}
             <section className="bg-[#08302a] border border-[#0e5a4d] rounded-2xl p-5">
               <h2 className="text-base font-black text-white mb-3">Aaj Ke Top 5 Items</h2>
-              {data.top_items.length === 0 ? (
+              {topItems.length === 0 ? (
                 <EmptyState
                   title="Aaj abhi tak koi item sale nahi hua"
                   description="POS bill ya online order deliver hone par yahan top items dikhenge."
                 />
               ) : (
                 <div className="divide-y divide-[#0e5a4d]">
-                  {data.top_items.map((item, idx) => (
-                    <div key={item.name} className="py-2.5 flex items-center justify-between gap-3 text-sm tabular-nums">
+                  {topItems.map((item, idx) => (
+                    <div key={`${item.name}-${idx}`} className="py-2.5 flex items-center justify-between gap-3 text-sm tabular-nums">
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="w-6 h-6 rounded-full bg-[#0b453c] text-[#fb923c] text-xs font-black flex items-center justify-center shrink-0">
                           {idx + 1}

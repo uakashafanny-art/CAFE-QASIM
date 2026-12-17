@@ -77,3 +77,7 @@ CREATE POLICY "Owner manage category-media"
       WHERE p.id = auth.uid() AND p.role = 'owner' AND p.is_active = true
     )
   );
+
+-- 4) Reload PostgREST schema cache so new banner columns are immediately visible
+NOTIFY pgrst, 'reload schema';
+

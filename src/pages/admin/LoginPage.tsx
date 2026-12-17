@@ -1,47 +1,39 @@
-import React, { useState } from 'react';
-import { Lock, LogIn } from 'lucide-react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import React, { useRef, useState } from 'react';
+import { AlertCircle, Loader2, Lock, LogIn, LogOut, RotateCcw } from 'lucide-react';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 export default function LoginPage() {
-  const { user, isConfigured, signIn, signInMockRole } = useAuth();
-  const navigate = useNavigate();
+  const { status, user, blockedReason, authError, isConfigured, signIn, signOut, retry } =
+    useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
-  if (user) {
+  if (status === 'signedIn' && user && user.role === 'owner' && user.is_active) {
     return <Navigate to="/admin" replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting || submittingRef.current) return;
+    submittingRef.current = true;
     setError(null);
     setSubmitting(true);
     try {
       await signIn(email, password);
-      navigate('/admin');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login nakam raha.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
-  const handleDemoLogin = async (role: 'owner' | 'cashier') => {
-    setError(null);
-    setSubmitting(true);
-    try {
-      await signInMockRole(role);
-      navigate('/admin');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Demo login fail ho gaya.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const visibleError = error || (status === 'blocked' ? blockedReason : null) || authError;
 
   return (
     <div className="min-h-screen bg-[#06231f] text-white flex items-center justify-center p-4">
@@ -53,15 +45,54 @@ export default function LoginPage() {
           <h1 className="font-display text-2xl font-black text-white">
             CAFE <span className="text-[#fb923c]">QASIM</span> Admin
           </h1>
-          <p className="text-xs text-[#a7d8cb] mt-1">Staff & Counter POS Login</p>
+          <p className="text-xs text-[#a7d8cb] mt-1">Owner Login &amp; Counter POS</p>
         </div>
 
-        {error && (
+        {!isConfigured && (
+          <div
+            role="status"
+            className="mb-4 bg-[#0b453c] border border-[#0e5a4d] text-[#fdba74] text-xs font-bold p-3.5 rounded-xl flex items-start gap-2.5"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#fb923c]" />
+            <span>Supabase connect nahi hai. Admin login ke liye Supabase configuration check karein.</span>
+          </div>
+        )}
+
+        {status === 'loading' && (
+          <div className="mb-4 bg-[#0b453c] border border-[#0e5a4d] text-[#d7f0e8] text-xs font-bold p-3 rounded-xl flex items-center gap-2">
+            <Loader2 className="w-4 h-4 text-[#fb923c] animate-spin shrink-0" />
+            <span>Session check ho rahi hai...</span>
+          </div>
+        )}
+
+        {visibleError && (
           <div
             role="alert"
-            className="mb-4 bg-[#ef4444]/15 border border-[#ef4444]/50 text-[#fecaca] text-xs font-bold p-3 rounded-xl"
+            className="mb-4 bg-[#ef4444]/15 border border-[#ef4444]/50 text-[#fecaca] text-xs font-bold p-3.5 rounded-xl space-y-2.5"
           >
-            {error}
+            <p>{visibleError}</p>
+            <div className="flex flex-wrap gap-2">
+              {status === 'blocked' && (
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="inline-flex items-center gap-1.5 bg-[#ef4444]/25 hover:bg-[#ef4444]/40 text-white px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Logout Karein</span>
+                </button>
+              )}
+              {authError && (
+                <button
+                  type="button"
+                  onClick={retry}
+                  className="inline-flex items-center gap-1.5 bg-[#0b453c] hover:bg-[#0e5a4d] text-white px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Dobara Check Karein</span>
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -73,6 +104,7 @@ export default function LoginPage() {
             <input
               id="login-email"
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="owner@cafeqasim.pk"
@@ -88,6 +120,7 @@ export default function LoginPage() {
             <input
               id="login-password"
               type="password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
@@ -98,44 +131,22 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || status === 'loading' || !isConfigured}
             className="w-full inline-flex items-center justify-center gap-2 bg-[#f97316] hover:bg-[#fb923c] disabled:opacity-50 text-white font-black py-3.5 rounded-full text-sm cursor-pointer"
           >
-            <LogIn className="w-4 h-4" />
+            {submitting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <LogIn className="w-4 h-4" />
+            )}
             <span>{submitting ? 'Login Ho Raha Hai...' : 'Login Karein'}</span>
           </button>
         </form>
 
-        {!isConfigured && (
-          <div className="mt-6 pt-5 border-t border-[#0e5a4d]">
-            <p className="text-xs text-[#a7d8cb] text-center mb-3">
-              Supabase connect nahi hai — Demo Mode quick login:
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('owner')}
-                disabled={submitting}
-                className="bg-[#0b453c] hover:bg-[#0e5a4d] text-white font-bold text-xs py-2.5 px-3 rounded-xl cursor-pointer"
-              >
-                Demo: Owner
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('cashier')}
-                disabled={submitting}
-                className="bg-[#0b453c] hover:bg-[#0e5a4d] text-white font-bold text-xs py-2.5 px-3 rounded-xl cursor-pointer"
-              >
-                Demo: Cashier
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="mt-5 text-center space-y-1">
+        <div className="mt-5 text-center space-y-1.5">
           <p className="text-[11px] text-[#a7d8cb]">Password bhool gaye? Owner se rabta karein.</p>
           <Link to="/" className="inline-block text-xs font-bold text-[#fb923c] hover:underline">
-            Customer Website Par Jayein
+            ← Website par wapas jayein
           </Link>
         </div>
       </div>

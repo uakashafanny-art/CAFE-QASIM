@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { getReadySupabase } from '../lib/supabaseClient';
@@ -13,6 +13,11 @@ export function useRealtimeOrders(options: {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
+  const onNewOrderRef = useRef(options.onNewOnlineOrder);
+  const showToastRef = useRef(showToast);
+  onNewOrderRef.current = options.onNewOnlineOrder;
+  showToastRef.current = showToast;
+
   useEffect(() => {
     if (!options.enabled) return;
 
@@ -21,8 +26,8 @@ export function useRealtimeOrders(options: {
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-today'] });
       if (order?.source === 'online') {
-        showToast(`Naya online order #${order.order_no}`, 'info');
-        options.onNewOnlineOrder?.(order.order_no);
+        showToastRef.current(`Naya online order #${order.order_no}`, 'info');
+        onNewOrderRef.current?.(order.order_no);
       }
     };
 
@@ -32,35 +37,39 @@ export function useRealtimeOrders(options: {
     let activeClient: SupabaseClient | null = null;
     let activeChannel: RealtimeChannel | null = null;
 
-    getReadySupabase().then((client) => {
-      if (cancelled || !client) return;
-      activeClient = client;
-      activeChannel = client
-        .channel('cafe-qasim-orders-realtime')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'orders' },
-          (payload) => {
-            queryClient.invalidateQueries({ queryKey: ['orders'] });
-            queryClient.invalidateQueries({ queryKey: ['dashboard-today'] });
-            if (payload.eventType === 'INSERT') {
-              const row = payload.new as Partial<Order>;
-              if (row.source === 'online' && row.order_no) {
-                showToast(`Naya online order #${row.order_no}`, 'info');
-                options.onNewOnlineOrder?.(row.order_no);
+    getReadySupabase()
+      .then((client) => {
+        if (cancelled || !client) return;
+        activeClient = client;
+        activeChannel = client
+          .channel('cafe-qasim-orders-realtime')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'orders' },
+            (payload) => {
+              queryClient.invalidateQueries({ queryKey: ['orders'] });
+              queryClient.invalidateQueries({ queryKey: ['dashboard-today'] });
+              if (payload.eventType === 'INSERT') {
+                const row = payload.new as Partial<Order>;
+                if (row.source === 'online' && row.order_no) {
+                  showToastRef.current(`Naya online order #${row.order_no}`, 'info');
+                  onNewOrderRef.current?.(row.order_no);
+                }
               }
             }
-          }
-        )
-        .subscribe();
-    });
+          )
+          .subscribe();
+      })
+      .catch(() => {
+        // ignore realtime init failure; 30s query polling still covers updates
+      });
 
     return () => {
       cancelled = true;
       window.removeEventListener(MOCK_ORDER_EVENT, handleMockOrder);
       if (activeClient && activeChannel) {
-        activeClient.removeChannel(activeChannel);
+        void activeClient.removeChannel(activeChannel);
       }
     };
-  }, [options.enabled, options.onNewOnlineOrder, queryClient, showToast]);
+  }, [options.enabled, queryClient]);
 }

@@ -1,12 +1,17 @@
 import { getReadySupabase } from '../lib/supabaseClient';
 import { getPktToday } from '../lib/format';
 import { computeReportDaily, computeReportSummary, computeTopItems } from '../lib/calculations';
+import {
+  normalizeDashboardToday,
+  normalizeReportDaily,
+  normalizeReportSummary,
+  normalizeReportTopItems,
+} from '../lib/rpcNormalize';
 import type {
   DashboardTodayData,
   ReportDailyRow,
   ReportSummary,
   ReportTopItemRow,
-  StaffRole,
 } from '../types/db';
 import { loadMockDb } from './mockStore';
 
@@ -22,7 +27,7 @@ export const reportsService = {
 
     const { data, error } = await client.rpc('report_summary', { p_from: from, p_to: to });
     if (error) throw new Error(error.message);
-    return data as ReportSummary;
+    return normalizeReportSummary(data);
   },
 
   async daily(from: string, to: string): Promise<ReportDailyRow[]> {
@@ -36,7 +41,7 @@ export const reportsService = {
 
     const { data, error } = await client.rpc('report_daily', { p_from: from, p_to: to });
     if (error) throw new Error(error.message);
-    return (data ?? []) as ReportDailyRow[];
+    return normalizeReportDaily(data);
   },
 
   async topItems(from: string, to: string, limit = 10): Promise<ReportTopItemRow[]> {
@@ -53,10 +58,10 @@ export const reportsService = {
       p_limit: limit,
     });
     if (error) throw new Error(error.message);
-    return (data ?? []) as ReportTopItemRow[];
+    return normalizeReportTopItems(data);
   },
 
-  async dashboardToday(user?: { id: string; role: StaffRole }): Promise<DashboardTodayData> {
+  async dashboardToday(): Promise<DashboardTodayData> {
     const client = await getReadySupabase();
     if (!client) {
       const db = loadMockDb();
@@ -64,31 +69,25 @@ export const reportsService = {
       const todaysOrders = db.orders.filter((o) => o.business_date === today);
       const todaysExpenses = db.expenses.filter((e) => e.expense_date === today);
 
-      const isCashier = user?.role === 'cashier';
-      const scopedOrders = isCashier
-        ? todaysOrders.filter((o) => o.source === 'counter' && o.created_by === user.id)
-        : todaysOrders;
-
-      const summary = computeReportSummary(scopedOrders, isCashier ? [] : todaysExpenses);
+      const summary = computeReportSummary(todaysOrders, todaysExpenses);
       const newOnlineCount = todaysOrders.filter(
         (o) => o.source === 'online' && (o.status === 'new' || o.status === 'preparing')
       ).length;
 
       return {
         counter_sales: summary.counter_sales,
-        online_sales: isCashier ? 0 : summary.online_sales,
+        online_sales: summary.online_sales,
         total_sales: summary.total_sales,
-        orders_count: summary.counter_orders + (isCashier ? 0 : summary.online_orders),
+        orders_count: summary.counter_orders + summary.online_orders,
         new_online_orders: newOnlineCount,
-        expenses_total: isCashier ? 0 : summary.expenses_total,
+        expenses_total: summary.expenses_total,
         net_profit: summary.net_profit,
-        top_items: computeTopItems(scopedOrders, 5),
-        is_cashier_scoped: isCashier,
+        top_items: computeTopItems(todaysOrders, 5),
       };
     }
 
     const { data, error } = await client.rpc('dashboard_today');
     if (error) throw new Error(error.message);
-    return data as DashboardTodayData;
+    return normalizeDashboardToday(data);
   },
 };

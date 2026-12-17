@@ -98,6 +98,7 @@ export default function DealsManagePage() {
         'info'
       );
     },
+    onError: (err) => showToast(err instanceof Error ? err.message : 'Delete fail ho gaya', 'error'),
   });
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -133,7 +134,10 @@ export default function DealsManagePage() {
         {isLoading ? (
           <div className="h-40 bg-[#08302a] rounded-2xl animate-pulse" />
         ) : error ? (
-          <ErrorState message="Deals load nahi ho sakin" onRetry={() => refetch()} />
+          <ErrorState
+            message={error instanceof Error ? error.message : 'Deals load nahi ho sakin'}
+            onRetry={() => refetch()}
+          />
         ) : !deals || deals.length === 0 ? (
           <EmptyState title="Abhi koi deal nahi hai" />
         ) : (
