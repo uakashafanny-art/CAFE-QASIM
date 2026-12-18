@@ -214,8 +214,9 @@ export default function PosPage() {
     submittingRef.current = true;
     setSubmitting(true);
     setBillSaveError(null);
+    let order: Order;
     try {
-      const order = await ordersService.createCounterOrder(
+      order = await ordersService.createCounterOrder(
         {
           items: cart.map((c) => ({ type: c.type, id: c.id, qty: c.qty })),
           discount_type: Number(discountInput) > 0 ? discountType : null,
@@ -225,22 +226,29 @@ export default function PosPage() {
         },
         user ? { id: user.id, full_name: user.full_name } : undefined
       );
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Bill save nahi ho saka';
+      setBillSaveError(`Save nahi hua — ${message}`);
+      showToast(`Save nahi hua — ${message}`, 'error');
+      submittingRef.current = false;
+      setSubmitting(false);
+      return;
+    }
 
-      setCompletedOrder(order);
-      setMobileDetailsOpen(false);
-      showToast(`Bill #${order.order_no} save ho gaya`, 'success');
+    setCompletedOrder(order);
+    setMobileDetailsOpen(false);
+    showToast(`Bill #${order.order_no} save ho gaya`, 'success');
+    submittingRef.current = false;
+    setSubmitting(false);
 
+    // Printing is a separate step: a printer error must never imply the DB save failed.
+    try {
       const printResult = await printOrder(order, settings);
       if (printResult.method === 'bluetooth') {
         showToast(`Bill #${order.order_no} Bluetooth par print ho gaya`, 'success');
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Bill save nahi ho saka';
-      setBillSaveError(`Save nahi hua — ${message}`);
-      showToast(`Save nahi hua — ${message}`, 'error');
-    } finally {
-      submittingRef.current = false;
-      setSubmitting(false);
+      showToast(err instanceof Error ? `Bill save ho gaya, lekin print nahi hua: ${err.message}` : 'Bill save ho gaya, lekin print nahi hua', 'error');
     }
   };
 
