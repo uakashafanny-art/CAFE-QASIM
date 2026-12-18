@@ -43,6 +43,7 @@ export default function PosPage() {
 
   const [activeTab, setActiveTab] = useState<string>('Sab');
   const [search, setSearch] = useState('');
+  const [billSaveError, setBillSaveError] = useState<string | null>(null);
   const [cart, setCart] = useState<PosCartLine[]>([]);
   const [discountType, setDiscountType] = useState<'amount' | 'percent'>('amount');
   const [discountInput, setDiscountInput] = useState('');
@@ -212,6 +213,7 @@ export default function PosPage() {
     if (cart.length === 0 || submitting || submittingRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
+    setBillSaveError(null);
     try {
       const order = await ordersService.createCounterOrder(
         {
@@ -233,7 +235,9 @@ export default function PosPage() {
         showToast(`Bill #${order.order_no} Bluetooth par print ho gaya`, 'success');
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Bill save nahi ho saka', 'error');
+      const message = err instanceof Error ? err.message : 'Bill save nahi ho saka';
+      setBillSaveError(`Save nahi hua — ${message}`);
+      showToast(`Save nahi hua — ${message}`, 'error');
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -566,6 +570,7 @@ export default function PosPage() {
                         )}
                       </div>
 
+                      {billSaveError && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{billSaveError}</p>}
                       {renderCartLines()}
                       {renderFieldsGrid('pos-mob')}
                       {renderTotalsSummary()}
@@ -592,6 +597,7 @@ export default function PosPage() {
                       </button>
                     )}
                   </div>
+                  {billSaveError && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{billSaveError}</p>}
                   {renderCartLines()}
                 </div>
 
