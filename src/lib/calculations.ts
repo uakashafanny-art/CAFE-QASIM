@@ -1,3 +1,5 @@
+import { toPktBusinessDate } from './format';
+import { isTestOrder } from './testOrder';
 import type { Order, OrderStatus, ReportDailyRow, ReportSummary, ReportTopItemRow, Expense } from '../types/db';
 
 export interface PosLineInput {
@@ -78,6 +80,7 @@ export function computeReportSummary(orders: Order[], expenses: Expense[]): Repo
   let online_pending_value = 0;
 
   for (const o of orders) {
+    if (isTestOrder(o)) continue;
     if (o.status === 'cancelled') {
       cancelled_orders += 1;
       continue;
@@ -125,8 +128,10 @@ export function computeReportDaily(orders: Order[], expenses: Expense[]): Report
   };
 
   for (const o of orders) {
+    if (isTestOrder(o)) continue;
     if (o.status === 'cancelled') continue;
-    const row = ensureDay(o.business_date);
+    const dayKey = o.created_at ? toPktBusinessDate(o.created_at) : o.business_date;
+    const row = ensureDay(dayKey);
     if (o.source === 'counter' && o.status === 'completed') {
       row.counter_sales += o.total;
     } else if (o.source === 'online' && o.status === 'delivered') {
@@ -146,6 +151,7 @@ export function computeTopItems(orders: Order[], limit = 10): ReportTopItemRow[]
   const map = new Map<string, ReportTopItemRow>();
 
   for (const o of orders) {
+    if (isTestOrder(o)) continue;
     if (o.status === 'cancelled') continue;
     if (o.source === 'online' && o.status !== 'delivered') continue;
     for (const item of o.items ?? []) {
@@ -259,6 +265,7 @@ export function normalizeOrderMoney<T extends Partial<Order>>(row: T): T & {
 export function computePaymentBreakdown(orders: Order[]): Array<{ method: string; count: number; total: number }> {
   const map = new Map<string, { method: string; count: number; total: number }>();
   for (const o of orders) {
+    if (isTestOrder(o)) continue;
     if (o.status === 'cancelled') continue;
     if (o.source === 'online' && o.status !== 'delivered') continue;
     const method = (o.payment_method || 'cash').toLowerCase();
@@ -273,6 +280,7 @@ export function computePaymentBreakdown(orders: Order[]): Array<{ method: string
 export function computeHourlyBreakdown(orders: Order[]): Array<{ hour: string; sales: number; orders: number }> {
   const map = new Map<number, { hour: string; sales: number; orders: number }>();
   for (const o of orders) {
+    if (isTestOrder(o)) continue;
     if (o.status === 'cancelled') continue;
     if (o.source === 'online' && o.status !== 'delivered') continue;
     const d = new Date(o.created_at);

@@ -10,11 +10,12 @@ import { PrinterProvider } from './context/PrinterContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import HomePage from './pages/site/HomePage';
-import CheckoutPage from './pages/site/CheckoutPage';
-import OrderSuccessPage from './pages/site/OrderSuccessPage';
-import TrackOrderPage from './pages/site/TrackOrderPage';
-import RewardsPage from './pages/site/RewardsPage';
-import NotFoundPage from './pages/site/NotFoundPage';
+
+const CheckoutPage = lazy(() => import('./pages/site/CheckoutPage'));
+const OrderSuccessPage = lazy(() => import('./pages/site/OrderSuccessPage'));
+const TrackOrderPage = lazy(() => import('./pages/site/TrackOrderPage'));
+const RewardsPage = lazy(() => import('./pages/site/RewardsPage'));
+const NotFoundPage = lazy(() => import('./pages/site/NotFoundPage'));
 
 const LoginPage = lazy(() => import('./pages/admin/LoginPage'));
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'));

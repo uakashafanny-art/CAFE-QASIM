@@ -24,9 +24,14 @@ export function ReceiptModal({ order, settings, title, onClose, onNewBill }: Rec
   const handleBluetoothPrint = async () => {
     setPrinting(true);
     try {
-      const res = await printOrder(order, settings);
+      const res = await printOrder(order, settings, copyType);
       if (res.method === 'bluetooth') {
-        showToast(`Bill #${order.order_no} printer par bhej diya gaya`, 'success');
+        showToast(
+          copyType === 'kitchen'
+            ? `Order #${order.order_no} Kitchen Copy (KOT) print ho gayi`
+            : `Bill #${order.order_no} printer par bhej diya gaya`,
+          'success'
+        );
       } else {
         window.print();
       }
@@ -71,7 +76,7 @@ export function ReceiptModal({ order, settings, title, onClose, onNewBill }: Rec
           <button
             type="button"
             onClick={() => setCopyType('customer')}
-            className={`py-2 rounded-lg text-xs font-black cursor-pointer transition-colors ${
+            className={`min-h-[44px] py-2 rounded-lg text-xs font-black cursor-pointer transition-colors ${
               copyType === 'customer'
                 ? 'bg-[var(--accent-strong)] text-white'
                 : 'text-[var(--soft)] hover:text-[var(--text)]'
@@ -82,7 +87,7 @@ export function ReceiptModal({ order, settings, title, onClose, onNewBill }: Rec
           <button
             type="button"
             onClick={() => setCopyType('kitchen')}
-            className={`py-2 rounded-lg text-xs font-black cursor-pointer transition-colors ${
+            className={`min-h-[44px] py-2 rounded-lg text-xs font-black cursor-pointer transition-colors ${
               copyType === 'kitchen'
                 ? 'bg-[var(--accent-strong)] text-white'
                 : 'text-[var(--soft)] hover:text-[var(--text)]'

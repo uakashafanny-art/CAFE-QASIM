@@ -12,6 +12,7 @@ import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
 import { getNextOnlineStatus } from '../../lib/calculations';
 import { formatPktDateTime, formatRs, getPktToday } from '../../lib/format';
+import { isTestOrder } from '../../lib/testOrder';
 import { ordersService } from '../../services/ordersService';
 import type { Order, OrderSource, OrderStatus } from '../../types/db';
 
@@ -39,6 +40,7 @@ export default function OrdersPage() {
   );
   const [dateFilter, setDateFilter] = useState<string>(getPktToday());
   const [allDates, setAllDates] = useState(true);
+  const [testFilter, setTestFilter] = useState<'real' | 'test' | 'all'>('real');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
@@ -52,11 +54,12 @@ export default function OrdersPage() {
 
   const pageSize = 25;
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['orders', source, status, allDates ? 'all' : dateFilter, search, page],
+    queryKey: ['orders', source, status, testFilter, allDates ? 'all' : dateFilter, search, page],
     queryFn: () =>
       ordersService.list({
         source,
         status,
+        testFilter,
         dateFrom: allDates ? undefined : dateFilter,
         dateTo: allDates ? undefined : dateFilter,
         search,
@@ -196,6 +199,37 @@ export default function OrdersPage() {
               )}
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter real vs test orders">
+              {(
+                [
+                  ['real', 'Asal Orders'],
+                  ['test', 'Sirf Test Orders'],
+                  ['all', 'Sab (Real + Test)'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    setTestFilter(key);
+                    setPage(1);
+                  }}
+                  className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-extrabold border cursor-pointer transition-colors ${
+                    testFilter === key
+                      ? 'bg-[var(--accent-strong)] text-white border-[var(--accent-strong)]'
+                      : 'bg-[var(--surface-2)] text-[var(--soft)] border-[var(--border)] hover:opacity-90'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span className="text-[11px] font-bold text-[var(--muted)]">
+              Test orders dashboard aur sales reports se alag rehte hain.
+            </span>
+          </div>
         </div>
 
         {isLoading ? (
@@ -238,6 +272,11 @@ export default function OrdersPage() {
                             {ord.source === 'counter' ? 'Counter POS' : 'Online COD'}
                           </span>
                           <StatusBadge status={ord.status} />
+                          {isTestOrder(ord) && (
+                            <span className="text-[10.5px] font-black uppercase tracking-wide bg-[var(--warning-soft)] text-[var(--warning-text)] border border-[var(--warning-border)] px-2.5 py-0.5 rounded-full">
+                              TEST
+                            </span>
+                          )}
                         </div>
                         <div className="text-xs text-[var(--muted)] mt-1">
                           {formatPktDateTime(ord.created_at)}

@@ -13,6 +13,7 @@ import {
   type SavedOrderEntry,
 } from '../../lib/customerHelpers';
 import { formatRs } from '../../lib/format';
+import { evaluateOrderCart } from '../../lib/orderRules';
 import type { Settings } from '../../types/db';
 import { FoodImage } from './FoodImage';
 
@@ -52,12 +53,20 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
 
   if (!open) return null;
 
-  const deliveryFee = items.length > 0 ? settings.delivery_fee : 0;
-  const minOrder = settings.min_order > 0 ? settings.min_order : 200;
-  const remaining = Math.max(0, minOrder - subtotal);
-  const progressPct = Math.min(100, Math.round((subtotal / minOrder) * 100));
-  const belowMinOrder = items.length > 0 && remaining > 0;
-  const total = subtotal + deliveryFee;
+  const orderEval = evaluateOrderCart({
+    subtotal,
+    hasItems: items.length > 0,
+    settings,
+    orderType: 'delivery',
+  });
+  const {
+    appliedDeliveryFee: deliveryFee,
+    minOrder,
+    remainingForMin: remaining,
+    progressPct,
+    belowMinOrder,
+    total,
+  } = orderEval;
 
   const waOrderUrl = buildWhatsAppOrderUrl({
     phone: settings.phone_1,
@@ -137,12 +146,12 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
         {/* Delivery info visible upfront before checkout */}
         <div className="bg-[var(--surface-2)] border border-[var(--border)] rounded-[14px] px-3 py-2.5 mt-2.5 mb-2.5 text-xs text-[var(--soft)] space-y-0.5">
           <div className="flex items-center justify-between gap-2 font-bold text-[var(--text)]">
-            <span>Delivery: Mazhar Farid Colony &amp; Sadiqabad</span>
-            <span className="text-[var(--price)] whitespace-nowrap">30–45 min</span>
+            <span>Delivery: {orderEval.deliveryAreaLabel}</span>
+            <span className="text-[var(--price)] whitespace-nowrap">{orderEval.deliveryTimeLabel}</span>
           </div>
           <div className="flex items-center justify-between text-[var(--muted)]">
             <span>Minimum Order: {formatRs(minOrder)}</span>
-            <span>Delivery Fee: {settings.delivery_fee > 0 ? formatRs(settings.delivery_fee) : 'Free / Call Confirm'}</span>
+            <span>Delivery Fee: {orderEval.deliveryFeeLabel}</span>
           </div>
         </div>
 
@@ -312,7 +321,7 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
               </div>
               <div className="flex justify-between text-[var(--soft)]">
                 <span>Delivery Fee</span>
-                <span>{deliveryFee === 0 ? 'Free / Confirm on Call' : formatRs(deliveryFee)}</span>
+                <span>{orderEval.appliedDeliveryFeeLabel}</span>
               </div>
               <div className="flex justify-between text-[19px] font-black text-[var(--text)] py-2">
                 <span>Total (COD)</span>

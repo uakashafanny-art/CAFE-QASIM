@@ -417,6 +417,129 @@ html[data-theme="dark"] {
   .scene .fallback {
     transition: none;
   }
+  .pos-card-pop,
+  .pos-badge-bounce,
+  .pos-line-in,
+  .pos-line-out,
+  .pos-amount-tick,
+  .pos-bill-ready,
+  .pos-success-in,
+  .pos-check-draw,
+  .pos-shimmer {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .pos-tab-pill,
+  .pos-bill-btn {
+    transition: none !important;
+  }
+}
+
+/* POS-only subtle interaction & feedback animations (120–300ms; no theme variable changes) */
+@keyframes posCardPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+@keyframes posBadgeBounce {
+  0% { transform: scale(0.72); }
+  55% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+@keyframes posLineIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes posLineOut {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to { opacity: 0; transform: translateX(18px) scale(0.96); }
+}
+
+@keyframes posAmountTick {
+  0% { opacity: 0.45; transform: translateY(5px); }
+  65% { opacity: 1; transform: translateY(-1px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes posBillPulse {
+  0%, 100% { box-shadow: 0 6px 18px rgba(234, 88, 12, 0.24); }
+  50% { box-shadow: 0 8px 26px rgba(234, 88, 12, 0.46); }
+}
+
+@keyframes posSuccessIn {
+  from { opacity: 0; transform: scale(0.96) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes posCheckDraw {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes posShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.pos-card-pop {
+  animation: posCardPop 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pos-badge-bounce {
+  animation: posBadgeBounce 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pos-line-in {
+  animation: posLineIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pos-line-out {
+  animation: posLineOut 170ms ease-in forwards;
+  pointer-events: none;
+}
+
+.pos-amount-tick {
+  display: inline-block;
+  animation: posAmountTick 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pos-bill-btn {
+  transition: transform 140ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 220ms ease;
+}
+
+.pos-bill-btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.pos-bill-ready:not(:disabled) {
+  animation: posBillPulse 2.4s ease-in-out infinite;
+}
+
+.pos-tab-pill {
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, transform 140ms ease, box-shadow 200ms ease;
+}
+
+.pos-tab-pill:active {
+  transform: scale(0.96);
+}
+
+.pos-success-in {
+  animation: posSuccessIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pos-check-draw {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  animation: posCheckDraw 280ms 60ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pos-shimmer {
+  background: linear-gradient(90deg, var(--skeleton-bg) 25%, var(--surface-2) 50%, var(--skeleton-bg) 75%);
+  background-size: 200% 100%;
+  animation: posShimmer 1.35s ease-in-out infinite;
 }
 
 /* Thermal Receipt Browser-Print Fallback */

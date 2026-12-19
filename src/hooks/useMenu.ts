@@ -7,7 +7,8 @@ export function useMenu(includeInactive = false) {
   return useQuery({
     queryKey: ['menu', includeInactive],
     queryFn: () => menuService.getMenu(includeInactive),
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
   });
 }
 
@@ -15,7 +16,8 @@ export function useDeals(includeInactive = false) {
   return useQuery({
     queryKey: ['deals', includeInactive],
     queryFn: () => dealsService.getDeals(includeInactive),
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
   });
 }
 
@@ -23,6 +25,7 @@ export function useSettings() {
   return useQuery({
     queryKey: ['settings'],
     queryFn: () => settingsService.get(),
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
   });
 }

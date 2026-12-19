@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Eye, EyeOff, Film, Lock, Save } from 'lucide-react';
+import { ArrowRight, Bluetooth, BluetoothConnected, Eye, EyeOff, Film, Lock, Printer, Save } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { HeroBannerCard } from '../../components/admin/HeroBannerCard';
 import { ErrorState } from '../../components/ui/Primitives';
+import { usePrinter } from '../../context/PrinterContext';
 import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
@@ -14,7 +15,18 @@ import { settingsService } from '../../services/settingsService';
 export default function SettingsPage() {
   const { data: settings, isLoading, error, refetch } = useSettings();
   const { showToast } = useToast();
+  const {
+    connected: printerConnected,
+    connecting: printerConnecting,
+    deviceName: printerName,
+    bleSupported,
+    isIos,
+    connect: connectPrinter,
+    disconnect: disconnectPrinter,
+    printTestReceipt,
+  } = usePrinter();
   const queryClient = useQueryClient();
+  const [testingPrint, setTestingPrint] = useState(false);
 
   const [cafeName, setCafeName] = useState('');
   const [phone1, setPhone1] = useState('');
@@ -249,6 +261,97 @@ export default function SettingsPage() {
               <span>{saveMutation.isPending ? 'Saving...' : 'Settings Save Karein'}</span>
             </button>
           </form>
+
+          {/* Thermal Printer Setup Card */}
+          <div className="max-w-2xl bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[var(--surface-2)] text-[var(--accent-strong)] flex items-center justify-center shrink-0">
+                  <Printer className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-sm sm:text-base font-black text-[var(--text)]">
+                    Thermal Printer Setup ({paperWidth}mm)
+                  </h2>
+                  <p className="text-xs text-[var(--muted)] mt-0.5">
+                    Bluetooth ESC/POS printer connect karein ya USB / Wi-Fi / System Print se bill print karein.
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`text-xs font-black px-3 py-1 rounded-full border whitespace-nowrap ${
+                  printerConnected
+                    ? 'bg-[var(--success-soft)] text-[var(--success-text)] border-[var(--success-border)]'
+                    : 'bg-[var(--warning-soft)] text-[var(--warning-text)] border-[var(--warning-border)]'
+                }`}
+              >
+                {printerConnected ? `Connected: ${printerName || 'BLE'}` : 'System Print Mode'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5">
+              {bleSupported ? (
+                printerConnected ? (
+                  <button
+                    type="button"
+                    onClick={disconnectPrinter}
+                    className="min-h-[44px] inline-flex items-center gap-2 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-xs sm:text-sm px-4 py-2.5 rounded-full cursor-pointer hover:opacity-90"
+                  >
+                    <BluetoothConnected className="w-4 h-4 text-[var(--success)]" />
+                    <span>Disconnect Printer</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={printerConnecting}
+                    onClick={() => void connectPrinter()}
+                    className="min-h-[44px] inline-flex items-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-xs sm:text-sm px-5 py-2.5 rounded-full cursor-pointer"
+                  >
+                    <Bluetooth className="w-4 h-4" />
+                    <span>{printerConnecting ? 'Connecting...' : 'Bluetooth Printer Connect Karein'}</span>
+                  </button>
+                )
+              ) : (
+                <span className="min-h-[44px] inline-flex items-center gap-2 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--muted)] font-bold text-xs px-4 py-2.5 rounded-full">
+                  {isIos ? 'iOS Safari: System Print use karein' : 'Chrome Desktop/Android par BLE available hai'}
+                </span>
+              )}
+
+              <button
+                type="button"
+                disabled={testingPrint}
+                onClick={async () => {
+                  setTestingPrint(true);
+                  try {
+                    const effectiveSettings = {
+                      ...(settings ?? SEED_SETTINGS),
+                      paper_width_mm: paperWidth,
+                      cafe_name: cafeName.trim() || settings?.cafe_name || 'Cafe Qasim',
+                      address: address.trim() || settings?.address || '',
+                      phone_1: phone1.trim() || settings?.phone_1 || '',
+                    };
+                    const res = await printTestReceipt(effectiveSettings);
+                    if (res.method === 'fallback') {
+                      showToast('Bluetooth printer connect nahi hai — System Print se test page khol rahe hain.', 'info');
+                      window.print();
+                    }
+                  } finally {
+                    setTestingPrint(false);
+                  }
+                }}
+                className="min-h-[44px] inline-flex items-center gap-2 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-xs sm:text-sm px-4 py-2.5 rounded-full cursor-pointer hover:opacity-90 disabled:opacity-50"
+              >
+                <Printer className="w-4 h-4 text-[var(--accent-strong)]" />
+                <span>{testingPrint ? 'Printing...' : 'Test Print (Sample Bill)'}</span>
+              </button>
+            </div>
+
+            <div className="bg-[var(--citem-bg)] border border-[var(--border)] rounded-xl p-3.5 text-xs text-[var(--soft)] space-y-1">
+              <div className="font-bold text-[var(--text)]">Setup Guide:</div>
+              <div>1. Bluetooth printer on karein aur phone/PC ke Chrome browser se connect karein (58mm ya 80mm upar select karein).</div>
+              <div>2. USB/LAN thermal printer ya iPhone/iPad ke liye direct Browser / System Print (AirPrint / RawBT) kaam karega.</div>
+            </div>
+          </div>
 
           {/* Hero Banner Image, Message & Marquee Editor */}
           <HeroBannerCard settings={settings ?? SEED_SETTINGS} />

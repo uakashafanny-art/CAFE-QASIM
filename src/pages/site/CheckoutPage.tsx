@@ -16,6 +16,7 @@ import {
   clampRedeemPoints,
   type LoyaltyLookupResult,
 } from '../../lib/loyalty';
+import { evaluateOrderCart } from '../../lib/orderRules';
 import { isValidPkMobile, validateCheckoutInput } from '../../lib/validators';
 import { loyaltyService } from '../../services/loyaltyService';
 import { ordersService } from '../../services/ordersService';
@@ -88,13 +89,26 @@ export default function CheckoutPage() {
     : 0;
   const loyaltyDiscount = calculateRedemptionDiscountRs(activeRedeemPoints, loyaltyConfig);
 
-  const minOrder = settings.min_order > 0 ? settings.min_order : 200;
-  const deliveryFee = items.length > 0 && orderType === 'delivery' ? settings.delivery_fee : 0;
-  const total = Math.max(0, subtotal - loyaltyDiscount + deliveryFee);
+  const orderEval = evaluateOrderCart({
+    subtotal,
+    hasItems: items.length > 0,
+    settings,
+    orderType,
+    discount: loyaltyDiscount,
+  });
+  const {
+    minOrder,
+    appliedDeliveryFee: deliveryFee,
+    total,
+    belowMinOrder,
+    remainingForMin: remaining,
+  } = orderEval;
   const estimatedPointsEarned = calculatePointsEarned(Math.max(0, subtotal - loyaltyDiscount), loyaltyConfig);
-  const belowMinOrder = subtotal < minOrder;
-  const remaining = Math.max(0, minOrder - subtotal);
   const ordersClosed = !settings.online_orders_enabled;
+
+  useEffect(() => {
+    document.title = 'Checkout — Cafe Qasim';
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -185,10 +199,26 @@ export default function CheckoutPage() {
         </Link>
 
         <h1 className="font-display text-2xl sm:text-3xl font-black text-[var(--text)]">
-          Order <span className="text-[var(--accent-light)]">Checkout</span>
+          {orderType === 'takeaway' ? (
+            <>
+              Takeaway <span className="text-[var(--accent-light)]">Checkout</span>
+            </>
+          ) : orderType === 'table' ? (
+            <>
+              Table Order <span className="text-[var(--accent-light)]">Checkout</span>
+            </>
+          ) : (
+            <>
+              Delivery <span className="text-[var(--accent-light)]">Checkout</span>
+            </>
+          )}
         </h1>
         <p className="text-[var(--muted)] text-sm mt-1">
-          Min Order {formatRs(minOrder)} • Delivery 30–45 min (Sadiqabad) • Sirf Cash on Delivery.
+          {orderType === 'takeaway'
+            ? `Min Order ${formatRs(minOrder)} • Cafe Counter Pickup (${orderEval.deliveryAreaLabel}) • Cash on Pickup.`
+            : orderType === 'table'
+              ? `Min Order ${formatRs(minOrder)} • Table par fresh serve • Cash Payment.`
+              : `Min Order ${formatRs(minOrder)} • Fee: ${orderEval.deliveryFeeLabel} • ${orderEval.deliveryTimeLabel} (${orderEval.deliveryAreaLabel}) • Cash on Delivery.`}
         </p>
 
         {items.length === 0 ? (
@@ -499,7 +529,7 @@ export default function CheckoutPage() {
                   )}
                   <div className="flex justify-between text-[var(--muted)]">
                     <span>Delivery Fee</span>
-                    <span>{deliveryFee === 0 ? 'Free' : formatRs(deliveryFee)}</span>
+                    <span>{orderEval.appliedDeliveryFeeLabel}</span>
                   </div>
                   <div className="flex justify-between text-lg font-black text-[var(--text)] pt-1.5">
                     <span>Total</span>

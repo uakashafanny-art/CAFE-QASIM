@@ -126,37 +126,83 @@ function toDbUuid(id?: string | null): string | null {
 }
 
 let cachedRemoteStorage: 'supabase' | 'local' | null = null;
+let cachedRemoteStorageAt = 0;
+let cachedConfig: { config: LoyaltyConfig; hasColumns: boolean; at: number } | null = null;
+const NEGATIVE_CACHE_TTL_MS = 30_000;
+const CONFIG_CACHE_TTL_MS = 60_000;
+
+export function resetLoyaltyCache(): void {
+  cachedRemoteStorage = null;
+  cachedRemoteStorageAt = 0;
+  cachedConfig = null;
+}
+
+async function fetchSettingsLoyaltyState(): Promise<{ config: LoyaltyConfig; hasColumns: boolean }> {
+  const now = Date.now();
+  if (cachedConfig && now - cachedConfig.at < CONFIG_CACHE_TTL_MS) {
+    return { config: cachedConfig.config, hasColumns: cachedConfig.hasColumns };
+  }
+  const client = await getReadySupabase();
+  if (client) {
+    const { data, error } = await client.from('settings').select('*').eq('id', 1).maybeSingle();
+    if (!error && data && typeof data === 'object') {
+      const hasColumns = 'loyalty_enabled' in (data as Record<string, unknown>);
+      const config = hasColumns
+        ? normalizeLoyaltyConfig(data as Partial<LoyaltyConfig>)
+        : readLocalState().config;
+      cachedConfig = { config, hasColumns, at: now };
+      return { config, hasColumns };
+    }
+  }
+  const config = readLocalState().config;
+  cachedConfig = { config, hasColumns: false, at: now };
+  return { config, hasColumns: false };
+}
 
 async function detectRemoteStorage(): Promise<'supabase' | 'local'> {
-  if (cachedRemoteStorage) return cachedRemoteStorage;
+  const now = Date.now();
+  if (cachedRemoteStorage === 'supabase') return 'supabase';
+  if (cachedRemoteStorage === 'local' && now - cachedRemoteStorageAt < NEGATIVE_CACHE_TTL_MS) {
+    return 'local';
+  }
   const client = await getReadySupabase();
   if (!client) {
     cachedRemoteStorage = 'local';
+    cachedRemoteStorageAt = now;
     return 'local';
   }
+
+  // Probe the existing settings row (200 OK) first so missing migration 005 never emits 404 console errors
+  const settingsState = await fetchSettingsLoyaltyState();
+  if (!settingsState.hasColumns) {
+    cachedRemoteStorage = 'local';
+    cachedRemoteStorageAt = now;
+    return 'local';
+  }
+
   const { error } = await client.from('loyalty_accounts').select('phone').limit(1);
   if (error) {
     cachedRemoteStorage = 'local';
+    cachedRemoteStorageAt = now;
     return 'local';
   }
   cachedRemoteStorage = 'supabase';
+  cachedRemoteStorageAt = now;
   return 'supabase';
 }
 
 export const loyaltyService = {
+  resetCache(): void {
+    resetLoyaltyCache();
+  },
+
   async getStorageMode(): Promise<'supabase' | 'local'> {
     return detectRemoteStorage();
   },
 
   async getConfig(): Promise<LoyaltyConfig> {
-    const client = await getReadySupabase();
-    if (client) {
-      const { data, error } = await client.from('settings').select('*').eq('id', 1).single();
-      if (!error && data && 'loyalty_enabled' in (data as Record<string, unknown>)) {
-        return normalizeLoyaltyConfig(data as Partial<LoyaltyConfig>);
-      }
-    }
-    return readLocalState().config;
+    const state = await fetchSettingsLoyaltyState();
+    return state.config;
   },
 
   async updateConfig(patch: Partial<LoyaltyConfig>): Promise<{ config: LoyaltyConfig; storage: 'supabase' | 'local' }> {
@@ -181,12 +227,16 @@ export const loyaltyService = {
         .eq('id', 1);
 
       if (!error) {
+        cachedConfig = { config: nextConfig, hasColumns: true, at: Date.now() };
+        cachedRemoteStorage = null;
+        cachedRemoteStorageAt = 0;
         return { config: nextConfig, storage: 'supabase' };
       }
       if (!isMissingLoyaltyBackendError(error) && !/column .*loyalty_/i.test(error.message || '')) {
         throw new Error(error.message);
       }
     }
+    cachedConfig = { config: nextConfig, hasColumns: false, at: Date.now() };
 
     return { config: nextConfig, storage: 'local' };
   },
@@ -435,6 +485,20 @@ export const loyaltyService = {
     const nowIso = new Date().toISOString();
     const client = await getReadySupabase();
     if (client && (await detectRemoteStorage()) === 'supabase') {
+      // Preferred path: narrow SECURITY DEFINER RPC so anonymous online checkout works safely under RLS
+      const { error: rpcErr } = await client.rpc('redeem_loyalty_for_order', {
+        p_phone: phone,
+        p_order_no: params.orderNo,
+        p_points: pts,
+        p_discount_rs: Math.max(0, Math.round(params.discountRs)),
+        p_customer_name: params.customerName?.trim() || null,
+      });
+      if (!rpcErr) return;
+      if (!isMissingLoyaltyBackendError(rpcErr)) {
+        return;
+      }
+
+      // Fallback only if migration 005 RPC is absent (e.g., authenticated admin counter call)
       const dbOrderId = toDbUuid(params.orderId);
       let dupFound = false;
       if (dbOrderId) {

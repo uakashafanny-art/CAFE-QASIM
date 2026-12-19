@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { CATEGORY_IMAGES, HERO_IMAGE, resolveMenuItemImage } from '../../data/seedData';
+import { CATEGORY_IMAGES, HERO_IMAGE, resolveDealImage, resolveMenuItemImage } from '../../data/seedData';
 import { groupMenuItemsByVariant, type MenuCardGroup } from '../../lib/customerHelpers';
 import { formatRs } from '../../lib/format';
-import type { Category, MenuItem, Settings } from '../../types/db';
+import type { Category, Deal, MenuItem, Settings } from '../../types/db';
 import { EmptyState, ErrorState, SkeletonCard } from '../ui/Primitives';
 import { CategoryBanner } from './CategoryBanner';
 import { FoodImage } from './FoodImage';
@@ -10,12 +10,15 @@ import { FoodImage } from './FoodImage';
 interface MenuSectionProps {
   categories: Category[];
   items: MenuItem[];
+  deals?: Deal[];
   settings?: Settings;
   loading: boolean;
   error: string | null;
   onRetry: () => void;
   onOpenItem: (item: MenuItem) => void;
   onQuickAdd: (item: MenuItem) => void;
+  onOpenDeal?: (deal: Deal) => void;
+  onQuickAddDeal?: (deal: Deal) => void;
 }
 
 function MenuCard({
@@ -135,15 +138,20 @@ function MenuCard({
 export function MenuSection({
   categories,
   items,
+  deals = [],
   settings,
   loading,
   error,
   onRetry,
   onOpenItem,
   onQuickAdd,
+  onOpenDeal,
+  onQuickAddDeal,
 }: MenuSectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>('Sab');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const isSearching = normalizedQuery.length > 0;
 
   const tabs = useMemo(
     () => Array.from(new Set(['Sab', ...categories.map((c) => c.name.trim()).filter(Boolean)])),
@@ -155,17 +163,27 @@ export function MenuSection({
   );
 
   const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return items.filter((item) => {
-      const catMatch = activeCategory === 'Sab' || item.category_name === activeCategory;
-      if (!catMatch) return false;
-      if (!q) return true;
-      return (
-        item.name.toLowerCase().includes(q) ||
-        (item.category_name ?? '').toLowerCase().includes(q)
+    if (isSearching) {
+      return items.filter(
+        (item) =>
+          item.name.toLowerCase().includes(normalizedQuery) ||
+          (item.category_name ?? '').toLowerCase().includes(normalizedQuery) ||
+          (item.description ?? '').toLowerCase().includes(normalizedQuery) ||
+          (item.badge ?? '').toLowerCase().includes(normalizedQuery)
       );
-    });
-  }, [items, activeCategory, searchQuery]);
+    }
+    return items.filter((item) => activeCategory === 'Sab' || item.category_name === activeCategory);
+  }, [items, activeCategory, isSearching, normalizedQuery]);
+
+  const matchingDeals = useMemo(() => {
+    if (!isSearching) return [];
+    return deals.filter(
+      (deal) =>
+        deal.name.toLowerCase().includes(normalizedQuery) ||
+        (deal.description ?? '').toLowerCase().includes(normalizedQuery) ||
+        (deal.badge ?? '').toLowerCase().includes(normalizedQuery)
+    );
+  }, [deals, isSearching, normalizedQuery]);
 
   const groupedCards = useMemo(
     () => groupMenuItemsByVariant(filteredItems),
@@ -234,16 +252,37 @@ export function MenuSection({
         })}
       </div>
 
-      <CategoryBanner
-        key={`banner-${activeCategory}`}
-        categoryName={activeCategory}
-        bannerType={bannerConfig.bannerType}
-        videoUrl={bannerConfig.videoUrl}
-        posterUrl={bannerConfig.posterUrl}
-        imageUrl={bannerConfig.imageUrl}
-        caption={bannerConfig.caption}
-        fallbackImageUrl={fallbackCatImage}
-      />
+      {!isSearching && (
+        <CategoryBanner
+          key={`banner-${activeCategory}`}
+          categoryName={activeCategory}
+          bannerType={bannerConfig.bannerType}
+          videoUrl={bannerConfig.videoUrl}
+          posterUrl={bannerConfig.posterUrl}
+          imageUrl={bannerConfig.imageUrl}
+          caption={bannerConfig.caption}
+          fallbackImageUrl={fallbackCatImage}
+        />
+      )}
+
+      {isSearching && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 bg-[var(--surface-2)] border border-[var(--border)] rounded-2xl px-4 py-2 mb-4 text-sm"
+          data-testid="search-results-banner"
+        >
+          <span className="font-bold text-[var(--text)] tabular-nums">
+            {groupedCards.length + matchingDeals.length} results poore menu mein se
+            {activeCategory !== 'Sab' ? ' (saari categories)' : ''}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="min-h-[44px] px-4 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--accent-strong)] font-extrabold text-xs hover:opacity-85 cursor-pointer"
+          >
+            Clear
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -253,14 +292,14 @@ export function MenuSection({
         </div>
       ) : error ? (
         <ErrorState message={error} onRetry={onRetry} />
-      ) : groupedCards.length === 0 ? (
+      ) : groupedCards.length === 0 && matchingDeals.length === 0 ? (
         <EmptyState
           title="Ye item nahi mila"
-          description="Doosra naam likh kar dekhein ya Sab category chunein."
+          description="Doosra naam likh kar dekhein ya Clear par tap karke poora menu dekhein."
         />
       ) : (
         <div
-          key={`grid-${activeCategory}`}
+          key={`grid-${isSearching ? 'search' : activeCategory}`}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
           data-testid="menu-grid"
         >
@@ -272,6 +311,57 @@ export function MenuSection({
               onOpenItem={onOpenItem}
               onQuickAdd={onQuickAdd}
             />
+          ))}
+          {matchingDeals.map((deal) => (
+            <article
+              key={`search-deal-${deal.id}`}
+              className={`bg-[var(--card)] text-[var(--text)] shadow-[var(--card-shadow)] rounded-[18px] overflow-hidden flex flex-col border border-[var(--accent)]/35 ${
+                deal.is_available ? 'active:scale-[0.99]' : 'opacity-80'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => onOpenDeal?.(deal)}
+                className="text-left w-full cursor-pointer group"
+              >
+                <div className="relative overflow-hidden h-[176px] sm:h-[154px] w-full">
+                  <FoodImage
+                    src={resolveDealImage(deal)}
+                    alt={deal.name}
+                    width={400}
+                    height={308}
+                    className={`w-full h-full object-cover block transition-transform duration-[350ms] group-hover:scale-105 ${
+                      deal.is_available ? '' : 'grayscale'
+                    }`}
+                  />
+                  <span className="absolute top-2 left-2 bg-[var(--accent-strong)] text-white text-[11px] font-black px-[9px] py-[3px] rounded-full">
+                    {deal.badge || 'Deal'}
+                  </span>
+                </div>
+                <div className="px-3 pt-[11px]">
+                  <h3 className="text-[15.5px] font-bold text-[var(--text)] leading-[1.25] min-h-[38px] line-clamp-2">
+                    {deal.name}
+                  </h3>
+                  <p className="text-[var(--muted)] text-[12.5px] leading-[1.35] min-h-[34px] mt-[3px] mb-[9px] line-clamp-2">
+                    {deal.description || 'Cafe Qasim khaas combo deal.'}
+                  </p>
+                </div>
+              </button>
+              <div className="px-3 pb-[13px] mt-auto flex items-center justify-between gap-2">
+                <span className="text-[var(--price)] font-black text-[16px] tabular-nums whitespace-nowrap">
+                  {formatRs(deal.price)}
+                </span>
+                <button
+                  type="button"
+                  disabled={!deal.is_available}
+                  onClick={() => onQuickAddDeal?.(deal)}
+                  aria-label={`Add ${deal.name} to cart`}
+                  className="min-h-[44px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                >
+                  {deal.is_available ? '+ Add' : 'Khatam'}
+                </button>
+              </div>
+            </article>
           ))}
         </div>
       )}

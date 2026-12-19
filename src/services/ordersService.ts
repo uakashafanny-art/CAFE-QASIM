@@ -1,6 +1,8 @@
 import { getReadySupabase } from '../lib/supabaseClient';
-import { getPktToday } from '../lib/format';
+import { getPktDayRangeIso, getPktToday, toPktBusinessDate } from '../lib/format';
 import { calculatePosTotals, getNextOnlineStatus, normalizeOrderMoney } from '../lib/calculations';
+import { getOrderRules } from '../lib/orderRules';
+import { applyTestTagToNote, isTestOrder } from '../lib/testOrder';
 import {
   calculateMaxRedeemablePoints,
   calculateRedemptionDiscountRs,
@@ -26,6 +28,7 @@ export interface ListOrdersFilter {
   dateFrom?: string;
   dateTo?: string;
   search?: string;
+  testFilter?: 'real' | 'test' | 'all';
   page?: number;
   pageSize?: number;
 }
@@ -126,7 +129,7 @@ export const ordersService = {
         });
 
         const subtotal = orderItems.reduce((s, it) => s + it.line_total, 0);
-        const minOrder = db.settings.min_order > 0 ? db.settings.min_order : 200;
+        const { minOrder } = getOrderRules(db.settings);
         if (subtotal < minOrder) {
           throw new Error(`Minimum order Rs ${minOrder} hona zaroori hai.`);
         }
@@ -455,6 +458,7 @@ export const ordersService = {
   async list(filter: ListOrdersFilter = {}): Promise<{ orders: Order[]; totalCount: number }> {
     const page = filter.page ?? 1;
     const pageSize = filter.pageSize ?? 25;
+    const testFilter = filter.testFilter ?? 'all';
 
     const client = await getReadySupabase();
     if (!client) {
@@ -467,11 +471,22 @@ export const ordersService = {
       if (filter.status && filter.status !== 'all') {
         list = list.filter((o) => o.status === filter.status);
       }
+      if (testFilter === 'real') {
+        list = list.filter((o) => !isTestOrder(o));
+      } else if (testFilter === 'test') {
+        list = list.filter((o) => isTestOrder(o));
+      }
       if (filter.dateFrom) {
-        list = list.filter((o) => o.business_date >= filter.dateFrom!);
+        list = list.filter((o) => {
+          const d = o.created_at ? toPktBusinessDate(o.created_at) : o.business_date;
+          return d >= filter.dateFrom!;
+        });
       }
       if (filter.dateTo) {
-        list = list.filter((o) => o.business_date <= filter.dateTo!);
+        list = list.filter((o) => {
+          const d = o.created_at ? toPktBusinessDate(o.created_at) : o.business_date;
+          return d <= filter.dateTo!;
+        });
       }
       if (filter.search?.trim()) {
         const q = filter.search.trim().toLowerCase();
@@ -502,11 +517,17 @@ export const ordersService = {
     if (filter.status && filter.status !== 'all') {
       query = query.eq('status', filter.status);
     }
-    if (filter.dateFrom) {
-      query = query.gte('business_date', filter.dateFrom);
-    }
-    if (filter.dateTo) {
-      query = query.lte('business_date', filter.dateTo);
+    const fromRange = filter.dateFrom ? getPktDayRangeIso(filter.dateFrom) : null;
+    const toRange = filter.dateTo ? getPktDayRangeIso(filter.dateTo) : null;
+    if (fromRange && toRange) {
+      query = query.gte('created_at', fromRange.startIso).lte('created_at', toRange.endIso);
+    } else if (fromRange) {
+      query = query.gte('created_at', fromRange.startIso);
+    } else if (toRange) {
+      query = query.lte('created_at', toRange.endIso);
+    } else {
+      if (filter.dateFrom) query = query.gte('business_date', filter.dateFrom);
+      if (filter.dateTo) query = query.lte('business_date', filter.dateTo);
     }
     if (filter.search?.trim()) {
       const q = filter.search.trim();
@@ -515,6 +536,25 @@ export const ordersService = {
       } else {
         query = query.or(`customer_phone.ilike.%${q}%,customer_name.ilike.%${q}%`);
       }
+    }
+
+    if (testFilter !== 'all') {
+      // Fetch matching window and filter client-side with isTestOrder() so [TEST] tag works even before migration 006
+      const { data, error } = await query.limit(500);
+      if (error) throw new Error(error.message);
+
+      const allOrders: Order[] = (data ?? []).map((row: Record<string, unknown>) =>
+        normalizeOrderMoney({
+          ...(row as unknown as Order),
+          items: Array.isArray(row.order_items) ? (row.order_items as OrderItem[]) : [],
+        }) as Order
+      );
+      const filtered = allOrders.filter((o) => (testFilter === 'test' ? isTestOrder(o) : !isTestOrder(o)));
+      const from = (page - 1) * pageSize;
+      return {
+        orders: filtered.slice(from, from + pageSize),
+        totalCount: filtered.length,
+      };
     }
 
     const from = (page - 1) * pageSize;
@@ -849,5 +889,54 @@ export const ordersService = {
         staffUser,
       });
     }
+  },
+
+  async setTestFlag(orderId: string, markAsTest: boolean): Promise<Order> {
+    const client = await getReadySupabase();
+    if (!client) {
+      let updated!: Order;
+      updateMockDb((db) => {
+        const orders = db.orders.map((o) => {
+          if (o.id !== orderId) return o;
+          updated = {
+            ...o,
+            is_test: markAsTest,
+            note: applyTestTagToNote(o.note, markAsTest),
+            updated_at: new Date().toISOString(),
+          };
+          return updated;
+        });
+        return { ...db, orders };
+      });
+      if (!updated) throw new Error('Order nahi mila.');
+      return updated;
+    }
+
+    const existing = await this.getById(orderId);
+    if (!existing) throw new Error('Order nahi mila.');
+    const nextNote = applyTestTagToNote(existing.note, markAsTest);
+    const nowIso = new Date().toISOString();
+
+    // Update note + is_test if column exists (migration 006); fall back cleanly to note tag only
+    const { error: colErr } = await client
+      .from('orders')
+      .update({ note: nextNote, is_test: markAsTest, updated_at: nowIso })
+      .eq('id', orderId);
+
+    if (colErr) {
+      const msg = (colErr.message || '').toLowerCase();
+      if (colErr.code === '42703' || msg.includes('is_test') || msg.includes('column')) {
+        const { error: noteErr } = await client
+          .from('orders')
+          .update({ note: nextNote, updated_at: nowIso })
+          .eq('id', orderId);
+        if (noteErr) throw new Error(noteErr.message);
+      } else {
+        throw new Error(colErr.message);
+      }
+    }
+
+    const reloaded = await this.getById(orderId);
+    return reloaded ?? { ...existing, note: nextNote, is_test: markAsTest, updated_at: nowIso };
   },
 };

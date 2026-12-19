@@ -1,5 +1,5 @@
 import { getReadySupabase } from '../lib/supabaseClient';
-import { getPktToday } from '../lib/format';
+import { getPktDayRangeIso, getPktToday, toPktBusinessDate } from '../lib/format';
 import {
   computeHourlyBreakdown,
   computePaymentBreakdown,
@@ -42,33 +42,37 @@ async function fetchOrdersAndExpensesForRange(
     const db = loadMockDb();
     return {
       orders: db.orders
-        .filter((o) => o.business_date >= from && o.business_date <= to)
+        .filter((o) => {
+          const d = o.created_at ? toPktBusinessDate(o.created_at) : o.business_date;
+          return d >= from && d <= to;
+        })
         .map((o) => normalizeOrderMoney(o) as Order),
       expenses: db.expenses.filter((e) => e.expense_date >= from && e.expense_date <= to),
     };
   }
 
   // Fetch directly from orders/expenses so dashboard & reports always agree 100% with the orders list.
-  // Expand UTC created_at window slightly to cover PKT (+05:00) timezone mismatches on business_date.
-  const startDate = new Date(`${from}T00:00:00+05:00`);
-  const endDate = new Date(`${to}T23:59:59+05:00`);
-  const startIso = Number.isNaN(startDate.getTime()) ? undefined : startDate.toISOString();
-  const endIso = Number.isNaN(endDate.getTime()) ? undefined : endDate.toISOString();
+  // Use explicit PKT (+05:00) day boundaries so orders placed between 00:00 and 05:00 PKT are bucketed accurately.
+  const startRange = getPktDayRangeIso(from);
+  const endRange = getPktDayRangeIso(to);
 
-  const ordersQuery = startIso && endIso
-    ? client
-        .from('orders')
-        .select('*, order_items(*)')
-        .or(`and(business_date.gte.${from},business_date.lte.${to}),and(created_at.gte.${startIso},created_at.lte.${endIso})`)
-        .order('created_at', { ascending: false })
-        .limit(1000)
-    : client
-        .from('orders')
-        .select('*, order_items(*)')
-        .gte('business_date', from)
-        .lte('business_date', to)
-        .order('created_at', { ascending: false })
-        .limit(1000);
+  const ordersQuery =
+    startRange && endRange
+      ? client
+          .from('orders')
+          .select('*, order_items(*)')
+          .or(
+            `and(business_date.gte.${from},business_date.lte.${to}),and(created_at.gte.${startRange.startIso},created_at.lte.${endRange.endIso})`
+          )
+          .order('created_at', { ascending: false })
+          .limit(1000)
+      : client
+          .from('orders')
+          .select('*, order_items(*)')
+          .gte('business_date', from)
+          .lte('business_date', to)
+          .order('created_at', { ascending: false })
+          .limit(1000);
 
   const expensesQuery = client
     .from('expenses')
@@ -80,7 +84,12 @@ async function fetchOrdersAndExpensesForRange(
   const [ordersRes, expensesRes] = await Promise.all([ordersQuery, expensesQuery]);
   if (ordersRes.error) return null;
 
-  const orders = (ordersRes.data ?? []).map((r) => mapDbOrder(r as Record<string, unknown>));
+  const orders = (ordersRes.data ?? [])
+    .map((r) => mapDbOrder(r as Record<string, unknown>))
+    .filter((o) => {
+      const d = o.created_at ? toPktBusinessDate(o.created_at) : o.business_date;
+      return d >= from && d <= to;
+    });
   const expenses = expensesRes.error ? [] : ((expensesRes.data ?? []) as Expense[]);
   return { orders, expenses };
 }

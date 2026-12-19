@@ -2,6 +2,7 @@ import { Clock, ExternalLink, MapPin, MessageCircle, Phone, Truck } from 'lucide
 import { Link } from 'react-router-dom';
 import { CATEGORY_IMAGES, HERO_IMAGE } from '../../data/seedData';
 import { formatRs } from '../../lib/format';
+import { getOrderRules } from '../../lib/orderRules';
 import type { Settings } from '../../types/db';
 import { FoodImage } from './FoodImage';
 
@@ -17,7 +18,7 @@ export function ContactSection({ settings }: ContactSectionProps) {
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${settings.cafe_name}, ${settings.address}`
   )}`;
-  const minOrder = settings.min_order > 0 ? settings.min_order : 200;
+  const rules = getOrderRules(settings);
 
   const gallery = [
     { src: HERO_IMAGE, label: 'Taaza Chicken Karahi' },
@@ -75,8 +76,7 @@ export function ContactSection({ settings }: ContactSectionProps) {
                 <div>
                   <b className="text-[var(--text)]">Delivery: </b>
                   <span className="text-[var(--soft)]">
-                    Sadiqabad (30–45 min) • Min Order {formatRs(minOrder)} • Fee{' '}
-                    {settings.delivery_fee > 0 ? formatRs(settings.delivery_fee) : 'Call par confirm'}
+                    {rules.deliveryAreaLabel} ({rules.deliveryTimeLabel}) • Min Order {formatRs(rules.minOrder)} • Fee: {rules.deliveryFeeLabel}
                   </span>
                 </div>
               </div>

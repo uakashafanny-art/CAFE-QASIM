@@ -1,5 +1,5 @@
 -- Cafe Qasim — Customer Loyalty Points Reward Program (Additive, Non-Destructive)
--- Safe to run multiple times (IF NOT EXISTS guards everywhere).
+-- Safe to run multiple times (IF NOT EXISTS / CREATE OR REPLACE guards everywhere).
 
 -- 1. Optional loyalty configuration columns on settings (id = 1)
 ALTER TABLE public.settings
@@ -42,6 +42,9 @@ CREATE INDEX IF NOT EXISTS idx_loyalty_tx_phone_created
 CREATE INDEX IF NOT EXISTS idx_loyalty_tx_order_type
   ON public.loyalty_transactions (order_id, tx_type);
 
+CREATE INDEX IF NOT EXISTS idx_loyalty_tx_order_no_type
+  ON public.loyalty_transactions (order_no, tx_type);
+
 -- 4. Enable Row Level Security (no public table dump allowed!)
 ALTER TABLE public.loyalty_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.loyalty_transactions ENABLE ROW LEVEL SECURITY;
@@ -76,6 +79,8 @@ DECLARE
 BEGIN
   IF v_phone LIKE '923%' AND length(v_phone) = 12 THEN
     v_phone := '0' || substring(v_phone from 3);
+  ELSIF v_phone LIKE '00923%' AND length(v_phone) = 14 THEN
+    v_phone := '0' || substring(v_phone from 5);
   END IF;
 
   IF v_phone !~ '^03[0-9]{9}$' THEN
@@ -102,7 +107,97 @@ BEGIN
 END;
 $$;
 
+-- 6. Safe single-order loyalty redemption RPC (idempotent on order_no; validates balance & caps server-side)
+CREATE OR REPLACE FUNCTION public.redeem_loyalty_for_order(
+  p_phone text,
+  p_order_no integer,
+  p_points integer,
+  p_discount_rs integer,
+  p_customer_name text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_phone text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
+  v_acc public.loyalty_accounts%ROWTYPE;
+  v_enabled boolean := true;
+  v_point_val integer := 5;
+  v_min_redeem integer := 20;
+  v_deduct integer := 0;
+  v_safe_discount integer := 0;
+BEGIN
+  IF v_phone LIKE '923%' AND length(v_phone) = 12 THEN
+    v_phone := '0' || substring(v_phone from 3);
+  ELSIF v_phone LIKE '00923%' AND length(v_phone) = 14 THEN
+    v_phone := '0' || substring(v_phone from 5);
+  END IF;
+
+  IF v_phone !~ '^03[0-9]{9}$' OR coalesce(p_order_no, 0) <= 0 OR coalesce(p_points, 0) <= 0 THEN
+    RETURN jsonb_build_object('applied', false, 'points_deducted', 0);
+  END IF;
+
+  SELECT
+    coalesce(loyalty_enabled, true),
+    coalesce(loyalty_point_value_rs, 5),
+    coalesce(loyalty_min_redeem_points, 20)
+  INTO v_enabled, v_point_val, v_min_redeem
+  FROM public.settings
+  WHERE id = 1;
+
+  IF NOT v_enabled THEN
+    RETURN jsonb_build_object('applied', false, 'points_deducted', 0);
+  END IF;
+
+  -- Verify order exists for this phone number so anon cannot deduct someone else's points arbitrarily
+  IF NOT EXISTS (
+    SELECT 1 FROM public.orders o
+    WHERE o.order_no = p_order_no
+      AND regexp_replace(coalesce(o.customer_phone, ''), '[^0-9]', '', 'g') IN (v_phone, '92' || substring(v_phone from 2))
+  ) THEN
+    RETURN jsonb_build_object('applied', false, 'points_deducted', 0);
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.loyalty_transactions t
+    WHERE t.order_no = p_order_no AND t.tx_type = 'redeem'
+  ) THEN
+    RETURN jsonb_build_object('applied', false, 'points_deducted', 0, 'duplicate', true);
+  END IF;
+
+  SELECT * INTO v_acc
+  FROM public.loyalty_accounts
+  WHERE phone = v_phone
+  FOR UPDATE;
+
+  IF NOT FOUND OR v_acc.points_balance < v_min_redeem THEN
+    RETURN jsonb_build_object('applied', false, 'points_deducted', 0);
+  END IF;
+
+  v_deduct := least(v_acc.points_balance, p_points);
+  v_safe_discount := least(v_deduct * v_point_val, greatest(0, coalesce(p_discount_rs, v_deduct * v_point_val)));
+
+  UPDATE public.loyalty_accounts
+  SET
+    customer_name = coalesce(nullif(trim(p_customer_name), ''), customer_name),
+    points_balance = points_balance - v_deduct,
+    lifetime_redeemed = lifetime_redeemed + v_deduct,
+    updated_at = now()
+  WHERE phone = v_phone;
+
+  INSERT INTO public.loyalty_transactions (phone, order_no, tx_type, points, amount_rs, note)
+  VALUES (v_phone, p_order_no, 'redeem', -v_deduct, v_safe_discount, 'Order #' || p_order_no || ' par discount redeem hua');
+
+  RETURN jsonb_build_object('applied', true, 'points_deducted', v_deduct, 'discount_rs', v_safe_discount);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.lookup_loyalty_by_phone(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.redeem_loyalty_for_order(text, integer, integer, integer, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.lookup_loyalty_by_phone(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.redeem_loyalty_for_order(text, integer, integer, integer, text) TO anon, authenticated;
 
 -- Notify PostgREST to reload schema cache
 NOTIFY pgrst, 'reload schema';

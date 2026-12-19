@@ -146,6 +146,7 @@ export interface Order {
   created_by_name?: string | null;
   updated_by: string | null;
   business_date: string;
+  is_test?: boolean;
   created_at: string;
   updated_at: string;
   items?: OrderItem[];

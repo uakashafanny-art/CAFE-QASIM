@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HERO_IMAGE } from '../../data/seedData';
 import { formatRs } from '../../lib/format';
+import { getOrderRules } from '../../lib/orderRules';
 import {
   resolveHeroChips,
   resolveHeroImage,
@@ -44,7 +45,7 @@ export function Hero({ settings }: HeroProps) {
   const heroSrc = imgFailed ? HERO_IMAGE : resolvedSrc;
   const subtitle = resolveHeroSubtitle(settings);
   const chips = resolveHeroChips(settings);
-  const minOrder = settings.min_order > 0 ? settings.min_order : 200;
+  const rules = getOrderRules(settings);
   const isOpen = settings.online_orders_enabled;
 
   return (
@@ -116,13 +117,11 @@ export function Hero({ settings }: HeroProps) {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mt-3 text-[11.5px] sm:text-[12.5px] font-bold text-white/95 [text-shadow:0_1px_6px_rgba(0,0,0,0.9)]">
-            <span>Min Order: {formatRs(minOrder)}</span>
+            <span>Min Order: {formatRs(rules.minOrder)}</span>
             <span>•</span>
-            <span>
-              Delivery: {settings.delivery_fee > 0 ? formatRs(settings.delivery_fee) : 'Rs 0 / Confirm on Call'}
-            </span>
+            <span>Delivery: {rules.deliveryFeeLabel}</span>
             <span>•</span>
-            <span>Est. Time: 30–45 min (Sadiqabad)</span>
+            <span>Est. Time: {rules.deliveryTimeLabel} (Sadiqabad)</span>
           </div>
         </div>
       </div>

@@ -37,7 +37,8 @@ export function CategoryBanner({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [inView, setInView] = useState(true);
+  const [inView, setInView] = useState(false);
+  const [hasEnteredView, setHasEnteredView] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
@@ -87,9 +88,12 @@ export function CategoryBanner({
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry) setInView(entry.isIntersecting);
+        if (entry) {
+          setInView(entry.isIntersecting);
+          if (entry.isIntersecting) setHasEnteredView(true);
+        }
       },
-      { threshold: 0.2 }
+      { threshold: 0.15, rootMargin: '120px 0px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -173,7 +177,7 @@ export function CategoryBanner({
         className={`fallback${showFallback ? ' on' : ''}`}
       />
 
-      {canPlayVideo && activeVideoSrc && (
+      {canPlayVideo && hasEnteredView && activeVideoSrc && (
         <video
           ref={videoRef}
           src={activeVideoSrc}
@@ -181,7 +185,7 @@ export function CategoryBanner({
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="none"
           aria-label={`${categoryName} real cooking footage`}
           onCanPlay={() => {
             setVideoReady(true);

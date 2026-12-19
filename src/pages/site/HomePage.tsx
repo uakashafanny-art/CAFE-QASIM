@@ -185,12 +185,15 @@ export default function HomePage() {
         <MenuSection
           categories={menuData?.categories ?? []}
           items={menuData?.items ?? []}
+          deals={dealsData ?? []}
           settings={settings}
           loading={menuLoading}
           error={menuError instanceof Error ? menuError.message : null}
           onRetry={() => refetchMenu()}
           onOpenItem={handleOpenMenuItem}
           onQuickAdd={handleQuickAddItem}
+          onOpenDeal={handleOpenDeal}
+          onQuickAddDeal={handleQuickAddDeal}
         />
         <DealsSection
           deals={dealsData ?? []}

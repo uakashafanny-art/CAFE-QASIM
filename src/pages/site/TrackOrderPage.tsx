@@ -6,7 +6,7 @@ import { CartDrawer } from '../../components/site/CartDrawer';
 import { StatusBadge } from '../../components/ui/Primitives';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
-import { formatPktDateTime, formatRs } from '../../lib/format';
+import { formatPktDateTime, formatPktTimeWithSeconds, formatRs } from '../../lib/format';
 import { ordersService } from '../../services/ordersService';
 import type { OrderStatus, TrackOrderResponse } from '../../types/db';
 
@@ -36,10 +36,15 @@ export default function TrackOrderPage() {
   const [statusChangedFlash, setStatusChangedFlash] = useState(false);
   const lastTrackedRef = useRef<{ ord: string; ph: string } | null>(null);
 
+  useEffect(() => {
+    document.title = 'Track Order — Cafe Qasim';
+  }, []);
+
   const runLookup = useCallback(async (ord: string, ph: string, silent = false) => {
-    const num = Number(ord.trim());
-    if (!num || !ph.trim()) {
-      if (!silent) setError('Order number aur phone number dono likhein.');
+    const cleanedOrd = ord.replace(/[^0-9]/g, '');
+    const num = Number(cleanedOrd);
+    if (!cleanedOrd || !num || !ph.trim()) {
+      if (!silent) setError('Sahi order number aur mobile number dono likhein (maslan 1003).');
       return;
     }
     if (!silent) {
@@ -63,16 +68,8 @@ export default function TrackOrderPage() {
           }
           return data;
         });
-        lastTrackedRef.current = { ord: ord.trim(), ph: ph.trim() };
-        setLastUpdated(
-          new Intl.DateTimeFormat('en-PK', {
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: true,
-            timeZone: 'Asia/Karachi',
-          }).format(new Date())
-        );
+        lastTrackedRef.current = { ord: cleanedOrd, ph: ph.trim() };
+        setLastUpdated(formatPktTimeWithSeconds(new Date()));
       }
     } catch (err) {
       if (!silent) {
@@ -87,7 +84,8 @@ export default function TrackOrderPage() {
     const qOrd = searchParams.get('orderNo');
     const qPh = searchParams.get('phone');
     if (qOrd && qPh) {
-      setOrderNo(qOrd);
+      const cleaned = qOrd.replace(/[^0-9]/g, '');
+      setOrderNo(cleaned || qOrd);
       setPhone(qPh);
       void runLookup(qOrd, qPh);
     }
@@ -146,10 +144,11 @@ export default function TrackOrderPage() {
               </label>
               <input
                 id="track-order-no"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 value={orderNo}
                 onChange={(e) => setOrderNo(e.target.value)}
-                placeholder="Maslan: 1003"
+                placeholder="Maslan: 1003 ya #1003"
                 className="w-full px-4 py-3 rounded-[14px] bg-[var(--input-bg)] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-base outline-none tabular-nums"
               />
             </div>

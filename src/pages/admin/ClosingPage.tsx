@@ -73,7 +73,7 @@ export default function ClosingPage() {
 
           <div>
             <label htmlFor="close-date" className="block text-xs font-bold text-[var(--soft)] mb-1">
-              Date
+              Date (Pakistan Time — PKT)
             </label>
             <input
               id="close-date"

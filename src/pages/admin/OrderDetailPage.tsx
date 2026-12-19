@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, MessageCircle, Phone, Printer, RotateCcw, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FlaskConical, MessageCircle, Phone, Printer, RotateCcw, XCircle } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
@@ -12,6 +12,7 @@ import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
 import { getNextOnlineStatus } from '../../lib/calculations';
 import { formatPktDateTime, formatRs } from '../../lib/format';
+import { isTestOrder } from '../../lib/testOrder';
 import { ordersService } from '../../services/ordersService';
 import type { OrderStatus } from '../../types/db';
 
@@ -95,6 +96,22 @@ export default function OrderDetailPage() {
     },
   });
 
+  const testToggleMutation = useMutation({
+    mutationFn: (markAsTest: boolean) => ordersService.setTestFlag(order!.id, markAsTest),
+    onSuccess: async (_updated, markAsTest) => {
+      await refreshAll();
+      showToast(
+        markAsTest
+          ? 'Order TEST mark ho gaya — sales reports se nikal diya gaya.'
+          : 'Order wapas ASAL order mark ho gaya.',
+        'success'
+      );
+    },
+    onError: (err) => {
+      showToast(err instanceof Error ? err.message : 'Test status update fail ho gaya', 'error');
+    },
+  });
+
   const handlePrint = async () => {
     if (!order) return;
     const res = await printOrder(order, settings);
@@ -154,11 +171,16 @@ export default function OrderDetailPage() {
               <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
                   <div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 flex-wrap">
                       <h2 className="text-2xl font-black text-[var(--text)] font-mono-num">
                         #{order.order_no}
                       </h2>
                       <StatusBadge status={order.status} />
+                      {isTestOrder(order) && (
+                        <span className="text-[11px] font-black uppercase bg-[var(--warning-soft)] text-[var(--warning-text)] border border-[var(--warning-border)] px-2.5 py-0.5 rounded-full">
+                          TEST ORDER
+                        </span>
+                      )}
                       {isVoided && (
                         <span className="text-[11px] font-black uppercase bg-[var(--danger-soft)] text-[var(--danger-text)] border border-[var(--danger-border)] px-2.5 py-0.5 rounded-full">
                           Void / Refund
@@ -187,10 +209,24 @@ export default function OrderDetailPage() {
                     <button
                       type="button"
                       onClick={handlePrint}
-                      className="inline-flex items-center gap-1.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-xs px-4 py-2.5 rounded-full cursor-pointer hover:opacity-90"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-xs px-4 py-2.5 rounded-full cursor-pointer hover:opacity-90"
                     >
                       <Printer className="w-4 h-4" />
                       <span>Print Receipt</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={testToggleMutation.isPending}
+                      onClick={() => testToggleMutation.mutate(!isTestOrder(order))}
+                      className={`min-h-[44px] inline-flex items-center gap-1.5 border font-bold text-xs px-4 py-2.5 rounded-full cursor-pointer hover:opacity-90 disabled:opacity-50 ${
+                        isTestOrder(order)
+                          ? 'bg-[var(--success-soft)] border-[var(--success-border)] text-[var(--success-text)]'
+                          : 'bg-[var(--warning-soft)] border-[var(--warning-border)] text-[var(--warning-text)]'
+                      }`}
+                    >
+                      <FlaskConical className="w-4 h-4" />
+                      <span>{isTestOrder(order) ? 'Asal Mark Karein' : 'Test Mark Karein'}</span>
                     </button>
 
                     {order.status !== 'cancelled' && (
