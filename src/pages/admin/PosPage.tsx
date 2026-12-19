@@ -579,8 +579,7 @@ export default function PosPage() {
                       </div>
 
                       {billSaveError && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{billSaveError}</p>}
-                      {billSaveError && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{billSaveError}</p>}
-                  {renderCartLines()}
+                      {renderCartLines()}
                       {renderFieldsGrid('pos-mob')}
                       {renderTotalsSummary()}
                     </div>
