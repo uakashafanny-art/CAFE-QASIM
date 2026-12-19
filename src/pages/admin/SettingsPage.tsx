@@ -4,13 +4,16 @@ import { ArrowRight, Bluetooth, BluetoothConnected, Eye, EyeOff, Film, Lock, Pri
 import { Link } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { HeroBannerCard } from '../../components/admin/HeroBannerCard';
+import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { ErrorState } from '../../components/ui/Primitives';
 import { usePrinter } from '../../context/PrinterContext';
 import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
+import { getPktToday } from '../../lib/format';
 import { getReadySupabase } from '../../lib/supabaseClient';
 import { settingsService } from '../../services/settingsService';
+import type { Order } from '../../types/db';
 
 export default function SettingsPage() {
   const { data: settings, isLoading, error, refetch } = useSettings();
@@ -27,6 +30,7 @@ export default function SettingsPage() {
   } = usePrinter();
   const queryClient = useQueryClient();
   const [testingPrint, setTestingPrint] = useState(false);
+  const [testReceiptOrder, setTestReceiptOrder] = useState<Order | null>(null);
 
   const [cafeName, setCafeName] = useState('');
   const [phone1, setPhone1] = useState('');
@@ -332,8 +336,59 @@ export default function SettingsPage() {
                     };
                     const res = await printTestReceipt(effectiveSettings);
                     if (res.method === 'fallback') {
-                      showToast('Bluetooth printer connect nahi hai — System Print se test page khol rahe hain.', 'info');
-                      window.print();
+                      const nowIso = new Date().toISOString();
+                      setTestReceiptOrder({
+                        id: 'test-print-sample',
+                        order_no: 9999,
+                        source: 'counter',
+                        status: 'completed',
+                        payment_method: 'cash',
+                        payment_status: 'paid',
+                        customer_name: null,
+                        customer_phone: null,
+                        customer_address: null,
+                        note: '[TEST] Printer Sample Receipt',
+                        subtotal: 910,
+                        discount: 0,
+                        delivery_fee: 0,
+                        total: 910,
+                        amount_received: null,
+                        change_given: null,
+                        cancel_reason: null,
+                        cancelled_by: null,
+                        cancelled_at: null,
+                        created_by: null,
+                        updated_by: null,
+                        business_date: getPktToday(),
+                        created_at: nowIso,
+                        updated_at: nowIso,
+                        is_test: true,
+                        items: [
+                          {
+                            id: 1,
+                            order_id: 'test-print-sample',
+                            item_type: 'item',
+                            menu_item_id: null,
+                            deal_id: null,
+                            name_snapshot: 'Chicken Karahi Half',
+                            rate_snapshot: 750,
+                            quantity: 1,
+                            line_total: 750,
+                          },
+                          {
+                            id: 2,
+                            order_id: 'test-print-sample',
+                            item_type: 'item',
+                            menu_item_id: null,
+                            deal_id: null,
+                            name_snapshot: 'Special Chai',
+                            rate_snapshot: 80,
+                            quantity: 2,
+                            line_total: 160,
+                          },
+                        ],
+                      });
+                      showToast('Bluetooth connect nahi — sample receipt preview khol di gayi hai.', 'info');
                     }
                   } finally {
                     setTestingPrint(false);
@@ -464,6 +519,19 @@ export default function SettingsPage() {
           </form>
         </div>
       )}
+
+      <ReceiptModal
+        order={testReceiptOrder}
+        settings={{
+          ...(settings ?? SEED_SETTINGS),
+          paper_width_mm: paperWidth,
+          cafe_name: cafeName.trim() || settings?.cafe_name || 'Cafe Qasim',
+          address: address.trim() || settings?.address || '',
+          phone_1: phone1.trim() || settings?.phone_1 || '',
+        }}
+        title="Printer Test Receipt"
+        onClose={() => setTestReceiptOrder(null)}
+      />
     </AdminLayout>
   );
 }

@@ -155,7 +155,11 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.orders o
     WHERE o.order_no = p_order_no
-      AND regexp_replace(coalesce(o.customer_phone, ''), '[^0-9]', '', 'g') IN (v_phone, '92' || substring(v_phone from 2))
+      AND regexp_replace(coalesce(o.customer_phone, ''), '[^0-9]', '', 'g') IN (
+        v_phone,
+        '92' || substring(v_phone from 2),
+        '0092' || substring(v_phone from 2)
+      )
   ) THEN
     RETURN jsonb_build_object('applied', false, 'points_deducted', 0);
   END IF;
