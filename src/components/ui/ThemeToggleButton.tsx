@@ -16,7 +16,7 @@ export function ThemeToggleButton({ className = '' }: ThemeToggleButtonProps) {
       aria-pressed={isDark}
       title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
       data-testid="theme-toggle"
-      className={`group inline-flex items-center p-0.5 sm:p-1 rounded-full bg-[var(--surface-2)] border-2 border-[var(--accent)]/45 hover:border-[var(--accent-strong)] shadow-sm transition-all duration-300 cursor-pointer shrink-0 select-none ${className}`}
+      className={`group min-h-[44px] inline-flex items-center p-0.5 sm:p-1 rounded-full bg-[var(--surface-2)] border-2 border-[var(--accent)]/45 hover:border-[var(--accent-strong)] shadow-sm transition-all duration-300 cursor-pointer shrink-0 select-none ${className}`}
     >
       <span className="relative grid grid-cols-2 items-center">
         <span

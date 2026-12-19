@@ -42,9 +42,9 @@ export function TopBar({ cafeName, onOpenCart, showSectionNav = true }: TopBarPr
               type="button"
               onClick={onOpenCart}
               aria-label={`Open cart with ${totalCount} items`}
-              className="inline-flex items-center gap-1 min-[400px]:gap-1.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-extrabold text-[13px] min-[400px]:text-[13.5px] sm:text-[15px] px-2.5 min-[400px]:px-3 sm:px-[14px] py-[7px] min-[400px]:py-[8px] sm:py-[9px] rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[44px] inline-flex items-center gap-1 min-[400px]:gap-1.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-extrabold text-[13px] min-[400px]:text-[13.5px] sm:text-[15px] px-2.5 min-[400px]:px-3 sm:px-[14px] py-[7px] min-[400px]:py-[8px] sm:py-[9px] rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
               <span>Cart</span>
               <b
                 className={`bg-white text-[var(--accent-dark)] rounded-full px-[6px] sm:px-[7px] py-[1px] ml-0.5 text-xs font-black tabular-nums ${
@@ -65,31 +65,37 @@ export function TopBar({ cafeName, onOpenCart, showSectionNav = true }: TopBarPr
         >
           <a
             href="#home"
-            className="bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[44px] inline-flex items-center bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3.5 sm:px-4 py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Home
           </a>
           <a
             href="#menu"
-            className="bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[44px] inline-flex items-center bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3.5 sm:px-4 py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Menu
           </a>
           <a
             href="#deals"
-            className="bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[44px] inline-flex items-center bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3.5 sm:px-4 py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Deals
           </a>
           <a
             href="#contact"
-            className="bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[44px] inline-flex items-center bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3.5 sm:px-4 py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Contact
           </a>
           <Link
+            to="/rewards"
+            className="min-h-[44px] inline-flex items-center bg-[var(--surface-2)] text-[var(--nav-text)] border border-[var(--accent)]/25 hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3.5 sm:px-4 py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
+          >
+            Rewards
+          </Link>
+          <Link
             to="/track"
-            className="bg-[var(--surface-2)] text-[var(--price)] border border-[var(--accent)]/35 hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[44px] inline-flex items-center bg-[var(--surface-2)] text-[var(--price)] border border-[var(--accent)]/35 hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3.5 sm:px-4 py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Track Order
           </Link>

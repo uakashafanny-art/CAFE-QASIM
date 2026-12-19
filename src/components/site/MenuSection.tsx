@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CATEGORY_IMAGES, HERO_IMAGE, resolveMenuItemImage } from '../../data/seedData';
+import { groupMenuItemsByVariant, type MenuCardGroup } from '../../lib/customerHelpers';
 import { formatRs } from '../../lib/format';
 import type { Category, MenuItem, Settings } from '../../types/db';
 import { EmptyState, ErrorState, SkeletonCard } from '../ui/Primitives';
@@ -15,6 +16,120 @@ interface MenuSectionProps {
   onRetry: () => void;
   onOpenItem: (item: MenuItem) => void;
   onQuickAdd: (item: MenuItem) => void;
+}
+
+function MenuCard({
+  group,
+  idx,
+  onOpenItem,
+  onQuickAdd,
+}: {
+  group: MenuCardGroup;
+  idx: number;
+  onOpenItem: (item: MenuItem) => void;
+  onQuickAdd: (item: MenuItem) => void;
+}) {
+  const isVariantCard = group.variants.length > 1;
+  const defaultIdx = Math.max(
+    0,
+    group.variants.findIndex((v) => v.item.is_available)
+  );
+  const [selectedIdx, setSelectedIdx] = useState(defaultIdx);
+
+  const activeVariant = group.variants[selectedIdx] ?? group.variants[0];
+  const item = activeVariant.item;
+  const unavailable = !item.is_available;
+
+  return (
+    <article
+      style={{ animationDelay: `${Math.min(idx, 7) * 35}ms` }}
+      className={`bg-[var(--card)] text-[var(--text)] shadow-[var(--card-shadow)] rounded-[18px] overflow-hidden flex flex-col transition-transform duration-[180ms] animate-card-up ${
+        unavailable ? 'opacity-80' : 'active:scale-[0.99]'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={() => onOpenItem(item)}
+        className="text-left w-full cursor-pointer group"
+      >
+        <div className="relative overflow-hidden h-[176px] sm:h-[154px] w-full">
+          <FoodImage
+            src={resolveMenuItemImage(item)}
+            alt={isVariantCard ? group.baseName : item.name}
+            width={400}
+            height={308}
+            className={`w-full h-full object-cover block transition-transform duration-[350ms] group-hover:scale-105 ${
+              unavailable ? 'grayscale' : ''
+            }`}
+          />
+          {unavailable ? (
+            <span className="absolute top-2 left-2 bg-[var(--danger)] text-white text-[11px] font-black px-[9px] py-[3px] rounded-full">
+              Khatam
+            </span>
+          ) : (
+            item.badge && (
+              <span className="absolute top-2 left-2 bg-[var(--accent-strong)] text-white text-[11px] font-black px-[9px] py-[3px] rounded-full">
+                {item.badge}
+              </span>
+            )
+          )}
+        </div>
+        <div className="px-3 pt-[11px]">
+          <h3 className="text-[15.5px] font-bold text-[var(--text)] leading-[1.25] min-h-[38px] line-clamp-2">
+            {isVariantCard ? group.baseName : item.name}
+          </h3>
+          <p className="text-[var(--muted)] text-[12.5px] leading-[1.35] min-h-[34px] mt-[3px] mb-[9px] line-clamp-2">
+            {item.description || 'Cafe Qasim ki taza tayyar dish.'}
+          </p>
+        </div>
+      </button>
+
+      {isVariantCard && (
+        <div
+          className="px-3 pb-2.5 flex items-center gap-1.5"
+          role="group"
+          aria-label={`Select size for ${group.baseName}`}
+        >
+          {group.variants.map((v, vIdx) => {
+            const active = vIdx === selectedIdx;
+            return (
+              <button
+                key={v.item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedIdx(vIdx)}
+                className={`flex-1 min-h-[44px] px-2 py-1.5 rounded-[11px] text-[12px] font-extrabold border transition-colors cursor-pointer tabular-nums ${
+                  active
+                    ? 'bg-[var(--surface-2)] text-[var(--nav-text)] border-[var(--accent-strong)]'
+                    : 'bg-[var(--input-bg)] text-[var(--muted)] border-[var(--border)] hover:border-[var(--accent-strong)]/50'
+                }`}
+              >
+                <span className="block leading-tight">{v.label}</span>
+                <span className="block text-[11px] font-black leading-tight mt-0.5 text-[var(--price)]">
+                  {formatRs(v.item.rate)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="px-3 pb-[13px] mt-auto flex items-center justify-between gap-2">
+        <span className="text-[var(--price)] font-black text-[16px] tabular-nums whitespace-nowrap">
+          {formatRs(item.rate)}
+        </span>
+        <button
+          type="button"
+          disabled={unavailable}
+          onClick={() => onQuickAdd(item)}
+          aria-label={`Add ${item.name} to cart`}
+          className="min-h-[44px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] active:scale-[0.93] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] transition-all cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+        >
+          {unavailable ? 'Khatam' : '+ Add'}
+        </button>
+      </div>
+    </article>
+  );
 }
 
 export function MenuSection({
@@ -51,6 +166,11 @@ export function MenuSection({
       );
     });
   }, [items, activeCategory, searchQuery]);
+
+  const groupedCards = useMemo(
+    () => groupMenuItemsByVariant(filteredItems),
+    [filteredItems]
+  );
 
   const fallbackCatImage = useMemo(() => {
     const match = items.find((i) => activeCategory === 'Sab' || i.category_name === activeCategory);
@@ -89,7 +209,7 @@ export function MenuSection({
         onChange={(e) => setSearchQuery(e.target.value)}
         placeholder="Item naam ya category dhoondein… maslan malai boti"
         aria-label="Search menu items"
-        className="w-full px-4 py-[14px] rounded-[14px] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] bg-[var(--input-bg)] text-[var(--text)] placeholder-[var(--placeholder)] shadow-[0_2px_8px_rgba(28,25,23,0.05)] text-base outline-none transition-colors mb-[14px]"
+        className="w-full min-h-[48px] px-4 py-[12px] rounded-[14px] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] bg-[var(--input-bg)] text-[var(--text)] placeholder-[var(--placeholder)] shadow-[0_2px_8px_rgba(28,25,23,0.05)] text-base outline-none transition-colors mb-[14px]"
       />
 
       <div className="flex gap-2 overflow-x-auto pb-3 no-scrollbar" role="tablist" aria-label="Menu categories">
@@ -102,7 +222,7 @@ export function MenuSection({
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveCategory(cat)}
-              className={`shrink-0 px-[18px] py-[10px] rounded-full font-extrabold text-[14px] transition-colors cursor-pointer whitespace-nowrap border ${
+              className={`shrink-0 min-h-[44px] px-[18px] py-[10px] rounded-full font-extrabold text-[14px] transition-colors cursor-pointer whitespace-nowrap border ${
                 isSelected
                   ? 'bg-[var(--accent-strong)] text-white border-[var(--accent-strong)]'
                   : 'bg-[var(--tab-bg)] text-[var(--tab-text)] border-[var(--border)] hover:border-[var(--accent-strong)]/50'
@@ -133,7 +253,7 @@ export function MenuSection({
         </div>
       ) : error ? (
         <ErrorState message={error} onRetry={onRetry} />
-      ) : filteredItems.length === 0 ? (
+      ) : groupedCards.length === 0 ? (
         <EmptyState
           title="Ye item nahi mila"
           description="Doosra naam likh kar dekhein ya Sab category chunein."
@@ -144,68 +264,15 @@ export function MenuSection({
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
           data-testid="menu-grid"
         >
-          {filteredItems.map((item, idx) => {
-            const unavailable = !item.is_available;
-            return (
-              <article
-                key={item.id}
-                style={{ animationDelay: `${Math.min(idx, 7) * 35}ms` }}
-                className={`bg-[var(--card)] text-[var(--text)] shadow-[var(--card-shadow)] rounded-[18px] overflow-hidden flex flex-col transition-transform duration-[180ms] animate-card-up ${
-                  unavailable ? 'opacity-80' : 'active:scale-[0.98]'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => onOpenItem(item)}
-                  className="text-left w-full cursor-pointer group focus:outline-none"
-                >
-                  <div className="relative overflow-hidden h-[176px] sm:h-[154px] w-full">
-                    <FoodImage
-                      src={resolveMenuItemImage(item)}
-                      alt={item.name}
-                      className={`w-full h-full object-cover block transition-transform duration-[350ms] group-hover:scale-105 ${
-                        unavailable ? 'grayscale' : ''
-                      }`}
-                    />
-                    {unavailable ? (
-                      <span className="absolute top-2 left-2 bg-[var(--danger)] text-white text-[11px] font-black px-[9px] py-[3px] rounded-full">
-                        Khatam
-                      </span>
-                    ) : (
-                      item.badge && (
-                        <span className="absolute top-2 left-2 bg-[var(--accent-strong)] text-white text-[11px] font-black px-[9px] py-[3px] rounded-full">
-                          {item.badge}
-                        </span>
-                      )
-                    )}
-                  </div>
-                  <div className="px-3 pt-[11px]">
-                    <h3 className="text-[15.5px] font-bold text-[var(--text)] leading-[1.25] min-h-[38px] line-clamp-2">
-                      {item.name}
-                    </h3>
-                    <p className="text-[var(--muted)] text-[12.5px] leading-[1.35] min-h-[34px] mt-[3px] mb-[9px] line-clamp-2">
-                      {item.description || 'Cafe Qasim ki taza tayyar dish.'}
-                    </p>
-                  </div>
-                </button>
-
-                <div className="px-3 pb-[13px] mt-auto flex items-center justify-between gap-2">
-                  <span className="text-[var(--price)] font-black text-[16px] tabular-nums whitespace-nowrap">
-                    {formatRs(item.rate)}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={unavailable}
-                    onClick={() => onQuickAdd(item)}
-                    aria-label={`Add ${item.name} to cart`}
-                    className="bg-[var(--accent-strong)] hover:bg-[var(--accent)] active:scale-[0.93] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] transition-all cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-                  >
-                    {unavailable ? 'Khatam' : '+ Add'}
-                  </button>
-                </div>
-              </article>
-            );
-          })}
+          {groupedCards.map((group, idx) => (
+            <MenuCard
+              key={group.key}
+              group={group}
+              idx={idx}
+              onOpenItem={onOpenItem}
+              onQuickAdd={onQuickAdd}
+            />
+          ))}
         </div>
       )}
     </section>

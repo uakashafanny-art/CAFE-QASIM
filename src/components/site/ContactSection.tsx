@@ -102,25 +102,25 @@ export function ContactSection({ settings }: ContactSectionProps) {
                 href={waLink}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 bg-[var(--success)] hover:bg-[var(--success-hover)] text-[var(--success-fg)] font-black py-3.5 px-4 rounded-[14px] text-sm transition-colors"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--success)] hover:bg-[var(--success-hover)] text-[var(--success-fg)] font-black py-3.5 px-4 rounded-[14px] text-sm transition-colors"
               >
-                <MessageCircle className="w-4 h-4" />
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
                 WhatsApp
               </a>
               <a
                 href={`tel:${settings.phone_1.replace(/\s+/g, '')}`}
-                className="inline-flex items-center justify-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black py-3.5 px-4 rounded-[14px] text-sm transition-colors"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black py-3.5 px-4 rounded-[14px] text-sm transition-colors"
               >
-                <Phone className="w-4 h-4" />
+                <Phone className="w-4 h-4" aria-hidden="true" />
                 Call Karein
               </a>
               <a
                 href={mapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] hover:opacity-90 font-extrabold py-3.5 px-4 rounded-[14px] text-sm transition-colors"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] hover:opacity-90 font-extrabold py-3.5 px-4 rounded-[14px] text-sm transition-colors"
               >
-                <ExternalLink className="w-4 h-4 text-[var(--accent-strong)]" />
+                <ExternalLink className="w-4 h-4 text-[var(--accent-strong)]" aria-hidden="true" />
                 Google Maps
               </a>
             </div>
@@ -132,7 +132,13 @@ export function ContactSection({ settings }: ContactSectionProps) {
                 key={g.label}
                 className="relative rounded-[18px] overflow-hidden h-[136px] sm:h-[154px] bg-[var(--surface-2)] shadow-[var(--card-shadow)]"
               >
-                <FoodImage src={g.src} alt={g.label} className="w-full h-full object-cover block" />
+                <FoodImage
+                  src={g.src}
+                  alt={g.label}
+                  width={360}
+                  height={200}
+                  className="w-full h-full object-cover block"
+                />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3 py-2 text-xs font-extrabold text-white">
                   {g.label}
                 </div>
@@ -146,8 +152,17 @@ export function ContactSection({ settings }: ContactSectionProps) {
         <p className="font-semibold text-[var(--muted)]">
           {settings.cafe_name} — {settings.address}
         </p>
-        <div className="flex items-center justify-center gap-4 mt-1.5">
-          <Link to="/track" className="hover:text-[var(--accent-strong)] underline underline-offset-4">
+        <div className="flex items-center justify-center gap-2 mt-1.5">
+          <Link
+            to="/rewards"
+            className="min-h-[44px] inline-flex items-center px-3 hover:text-[var(--accent-strong)] underline underline-offset-4"
+          >
+            Loyalty Rewards
+          </Link>
+          <Link
+            to="/track"
+            className="min-h-[44px] inline-flex items-center px-3 hover:text-[var(--accent-strong)] underline underline-offset-4"
+          >
             Order Track Karein
           </Link>
         </div>

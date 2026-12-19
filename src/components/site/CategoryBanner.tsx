@@ -143,6 +143,10 @@ export function CategoryBanner({
         <img
           src={imgSrc}
           alt={`${categoryName} banner`}
+          width={1200}
+          height={230}
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImageFailed(true)}
           className="fallback on"
@@ -161,6 +165,10 @@ export function CategoryBanner({
       <img
         src={activePoster}
         alt={categoryName}
+        width={1200}
+        height={230}
+        loading="lazy"
+        decoding="async"
         referrerPolicy="no-referrer"
         className={`fallback${showFallback ? ' on' : ''}`}
       />

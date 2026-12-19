@@ -63,6 +63,8 @@ export function DealsSection({
                   <FoodImage
                     src={resolveDealImage(deal)}
                     alt={deal.name}
+                    width={96}
+                    height={96}
                     className={`w-24 h-24 object-cover block ${unavailable ? 'grayscale' : ''}`}
                   />
                 </button>
@@ -88,7 +90,7 @@ export function DealsSection({
                       disabled={unavailable}
                       onClick={() => onQuickAdd(deal)}
                       aria-label={`Add ${deal.name} to cart`}
-                      className="bg-[var(--accent-strong)] hover:bg-[var(--accent)] active:scale-[0.93] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                      className="min-h-[44px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] active:scale-[0.93] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
                     >
                       {unavailable ? 'Khatam' : '+ Add'}
                     </button>

@@ -131,8 +131,13 @@ export function ReceiptPrintView({ order, settings, copyType = 'customer' }: Rec
         </div>
       )}
 
-      <div className="text-center text-[11px] pt-1">
-        {isKitchen ? 'Kitchen Copy — Order Tayyar Karein' : settings.receipt_footer || 'Shukriya! Phir tashreef layein'}
+      <div className="text-center text-[11px] pt-1 space-y-0.5">
+        <div>
+          {isKitchen ? 'Kitchen Copy — Order Tayyar Karein' : settings.receipt_footer || 'Shukriya! Phir tashreef layein'}
+        </div>
+        {!isKitchen && order.customer_phone && (
+          <div className="text-[10px]">Apne mobile number se Loyalty Points jama &amp; redeem karein!</div>
+        )}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Clock, Radio, Search, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, Phone, Radio, Search, XCircle } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { TopBar } from '../../components/site/TopBar';
 import { CartDrawer } from '../../components/site/CartDrawer';
@@ -174,9 +174,9 @@ export default function TrackOrderPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black py-3.5 rounded-[14px] text-sm cursor-pointer"
+            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black py-3.5 rounded-[14px] text-sm cursor-pointer"
           >
-            <Search className="w-4 h-4" />
+            <Search className="w-4 h-4" aria-hidden="true" />
             {loading ? 'Check Ho Raha Hai...' : 'Status Check Karein'}
           </button>
         </form>
@@ -272,6 +272,12 @@ export default function TrackOrderPage() {
                   )}
                 </div>
               ))}
+              {(result.discount ?? 0) > 0 && (
+                <div className="flex justify-between font-bold text-[var(--success-text)]">
+                  <span>Discount / Loyalty</span>
+                  <span>-{formatRs(result.discount)}</span>
+                </div>
+              )}
               {(result.delivery_fee ?? 0) > 0 && (
                 <div className="flex justify-between text-[var(--muted)]">
                   <span>Delivery Fee</span>
@@ -282,9 +288,29 @@ export default function TrackOrderPage() {
                 <span>Total (COD)</span>
                 <span className="text-[var(--price)]">{formatRs(result.total)}</span>
               </div>
+              {phone.trim() && (
+                <div className="pt-2 text-right">
+                  <Link
+                    to={`/rewards?phone=${encodeURIComponent(phone.trim())}`}
+                    className="text-xs font-extrabold text-[var(--price)] hover:underline"
+                  >
+                    Loyalty Points Balance Dekhein →
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         )}
+
+        <div className="mt-5">
+          <a
+            href={`tel:${settings.phone_1.replace(/\s+/g, '')}`}
+            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] hover:opacity-90 border border-[var(--border)] text-[var(--text)] font-black py-3.5 px-5 rounded-[14px] text-sm transition-colors"
+          >
+            <Phone className="w-4 h-4 text-[var(--accent-strong)]" aria-hidden="true" />
+            <span>Call karein: {settings.phone_1}</span>
+          </a>
+        </div>
       </main>
 
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} settings={settings} />

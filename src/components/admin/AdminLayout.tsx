@@ -5,6 +5,7 @@ import {
   ClipboardList,
   ExternalLink,
   Film,
+  Gift,
   LayoutDashboard,
   LogOut,
   Menu as MenuIcon,
@@ -79,6 +80,7 @@ export function AdminLayout({ title, children }: AdminLayoutProps) {
     { to: '/admin/expenses', label: 'Expenses', icon: Receipt, end: false },
     { to: '/admin/reports', label: 'Reports', icon: BarChart3, end: false },
     { to: '/admin/closing', label: 'Cash Closing', icon: Wallet, end: false },
+    { to: '/admin/loyalty', label: 'Loyalty', icon: Gift, end: false },
     { to: '/admin/settings', label: 'Settings', icon: SettingsIcon, end: false },
   ];
 

@@ -7,7 +7,13 @@ import { formatRs } from '../../lib/format';
 export default function OrderSuccessPage() {
   const { orderNo } = useParams<{ orderNo: string }>();
   const location = useLocation();
-  const state = (location.state as { total?: number; phone?: string } | null) ?? null;
+  const state = (location.state as {
+    total?: number;
+    phone?: string;
+    loyaltyDiscount?: number;
+    pointsRedeemed?: number;
+    estimatedPointsEarned?: number;
+  } | null) ?? null;
   const { data: settingsData } = useSettings();
   const settings = settingsData ?? SEED_SETTINGS;
 
@@ -33,23 +39,47 @@ export default function OrderSuccessPage() {
           </div>
         )}
 
+        {((state?.loyaltyDiscount ?? 0) > 0 || (state?.estimatedPointsEarned ?? 0) > 0) && (
+          <div className="mt-3 rounded-2xl bg-[var(--success-soft)] border border-[var(--success-border)] px-4 py-2.5 text-xs font-bold text-[var(--success-text)] space-y-0.5 tabular-nums">
+            {(state?.loyaltyDiscount ?? 0) > 0 && (
+              <div>
+                Loyalty Discount applied: -{formatRs(state?.loyaltyDiscount ?? 0)} ({state?.pointsRedeemed} pts used)
+              </div>
+            )}
+            {(state?.estimatedPointsEarned ?? 0) > 0 && (
+              <div>
+                Delivery ke baad +{state?.estimatedPointsEarned} loyalty points aap ke number par jama honge!
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="mt-6 space-y-3">
           <Link
             to={`/track?orderNo=${encodeURIComponent(orderNo ?? '')}${
               state?.phone ? `&phone=${encodeURIComponent(state.phone)}` : ''
             }`}
-            className="w-full inline-flex items-center justify-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black py-3.5 px-5 rounded-full text-sm transition-colors"
+            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black py-3.5 px-5 rounded-full text-sm transition-colors"
           >
-            <Search className="w-4 h-4" />
+            <Search className="w-4 h-4" aria-hidden="true" />
             Order Track Karein
           </Link>
 
+          {state?.phone && (
+            <Link
+              to={`/rewards?phone=${encodeURIComponent(state.phone)}`}
+              className="block text-xs font-extrabold text-[var(--price)] hover:underline"
+            >
+              Apne Loyalty Points Dekhein →
+            </Link>
+          )}
+
           <a
             href={`tel:${settings.phone_1.replace(/\s+/g, '')}`}
-            className="w-full inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] hover:opacity-90 border border-[var(--border)] text-[var(--text)] font-bold py-3.5 px-5 rounded-full text-sm transition-colors"
+            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] hover:opacity-90 border border-[var(--border)] text-[var(--text)] font-bold py-3.5 px-5 rounded-full text-sm transition-colors"
           >
-            <Phone className="w-4 h-4 text-[var(--accent-strong)]" />
-            Cafe Phone: {settings.phone_1}
+            <Phone className="w-4 h-4 text-[var(--accent-strong)]" aria-hidden="true" />
+            Call karein: {settings.phone_1}
           </a>
 
           <Link

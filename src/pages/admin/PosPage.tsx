@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Gift,
   Minus,
   Plus,
   Printer,
@@ -19,7 +20,15 @@ import { SEED_SETTINGS } from '../../data/seedData';
 import { useDeals, useMenu, useSettings } from '../../hooks/useMenu';
 import { calculatePosTotals } from '../../lib/calculations';
 import { formatRs } from '../../lib/format';
+import {
+  DEFAULT_LOYALTY_CONFIG,
+  calculatePointsEarned,
+  calculateRedemptionDiscountRs,
+  type LoyaltyLookupResult,
+} from '../../lib/loyalty';
+import { isValidPkMobile } from '../../lib/validators';
 import { ReceiptPrintView } from '../../printing/ReceiptPrintView';
+import { loyaltyService } from '../../services/loyaltyService';
 import { ordersService } from '../../services/ordersService';
 import type { Order } from '../../types/db';
 
@@ -48,6 +57,9 @@ export default function PosPage() {
   const [discountInput, setDiscountInput] = useState('');
   const [deliveryInput, setDeliveryInput] = useState('');
   const [receivedInput, setReceivedInput] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [loyaltyLookup, setLoyaltyLookup] = useState<LoyaltyLookupResult | null>(null);
+  const [redeemLoyalty, setRedeemLoyalty] = useState(false);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
@@ -131,15 +143,52 @@ export default function PosPage() {
     return list;
   }, [menuData?.items, dealsData, activeTab, search]);
 
+  const rawSubtotal = useMemo(() => cart.reduce((s, c) => s + c.rate * c.qty, 0), [cart]);
+
+  useEffect(() => {
+    const clean = customerPhone.trim();
+    if (!isValidPkMobile(clean)) {
+      setLoyaltyLookup(null);
+      setRedeemLoyalty(false);
+      return;
+    }
+    let cancelled = false;
+    const t = window.setTimeout(async () => {
+      try {
+        const res = await loyaltyService.lookupByPhone(clean, rawSubtotal);
+        if (!cancelled) {
+          setLoyaltyLookup(res);
+          if (res.redeemable_points === 0) setRedeemLoyalty(false);
+        }
+      } catch {
+        if (!cancelled) setLoyaltyLookup(null);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [customerPhone, rawSubtotal]);
+
+  const loyaltyConfig = loyaltyLookup?.config ?? DEFAULT_LOYALTY_CONFIG;
+  const activeLoyaltyPts = redeemLoyalty ? loyaltyLookup?.redeemable_points ?? 0 : 0;
+  const activeLoyaltyDiscount = calculateRedemptionDiscountRs(activeLoyaltyPts, loyaltyConfig);
+
   const totals = useMemo(() => {
-    return calculatePosTotals({
+    const base = calculatePosTotals({
       items: cart.map((c) => ({ rate: c.rate, qty: c.qty })),
       discountType,
       discountValue: Number(discountInput) || 0,
       deliveryFee: Number(deliveryInput) || 0,
       amountReceived: receivedInput.trim() === '' ? null : Number(receivedInput),
     });
-  }, [cart, discountType, discountInput, deliveryInput, receivedInput]);
+    if (activeLoyaltyDiscount <= 0) return base;
+    const combinedDiscount = Math.min(base.subtotal, base.discount + activeLoyaltyDiscount);
+    const total = Math.max(0, base.subtotal - combinedDiscount + base.deliveryFee);
+    const received = receivedInput.trim() === '' ? null : Number(receivedInput);
+    const changeGiven = received !== null && Number.isFinite(received) ? Math.round(received) - total : null;
+    return { ...base, discount: combinedDiscount, total, changeGiven };
+  }, [cart, discountType, discountInput, deliveryInput, receivedInput, activeLoyaltyDiscount]);
 
   const clearPosCart = () => {
     setCart([]);
@@ -147,6 +196,9 @@ export default function PosPage() {
     setDiscountInput('');
     setDeliveryInput('');
     setReceivedInput('');
+    setCustomerPhone('');
+    setLoyaltyLookup(null);
+    setRedeemLoyalty(false);
   };
 
   const resetForNewBill = () => {
@@ -213,20 +265,41 @@ export default function PosPage() {
     submittingRef.current = true;
     setSubmitting(true);
     try {
+      const validPhone = isValidPkMobile(customerPhone.trim()) ? customerPhone.trim() : null;
+      const effectiveDiscountValue =
+        activeLoyaltyDiscount > 0
+          ? totals.discount
+          : Number(discountInput) || 0;
+      const effectiveDiscountType: 'amount' | 'percent' | null =
+        activeLoyaltyDiscount > 0
+          ? 'amount'
+          : Number(discountInput) > 0
+            ? discountType
+            : null;
       const order = await ordersService.createCounterOrder(
         {
           items: cart.map((c) => ({ type: c.type, id: c.id, qty: c.qty })),
-          discount_type: Number(discountInput) > 0 ? discountType : null,
-          discount_value: Number(discountInput) || 0,
+          discount_type: effectiveDiscountType,
+          discount_value: effectiveDiscountValue,
           delivery_fee: Number(deliveryInput) || 0,
           amount_received: receivedInput.trim() === '' ? null : Number(receivedInput),
+          customer_phone: validPhone,
+          loyalty_points_redeemed: activeLoyaltyPts > 0 ? activeLoyaltyPts : undefined,
+          loyalty_discount: activeLoyaltyDiscount > 0 ? activeLoyaltyDiscount : undefined,
+          note:
+            activeLoyaltyPts > 0
+              ? `[LOYALTY: -${activeLoyaltyPts} pts = -Rs ${activeLoyaltyDiscount}]`
+              : null,
         },
         user ? { id: user.id, full_name: user.full_name } : undefined
       );
 
       setCompletedOrder(order);
       setMobileDetailsOpen(false);
-      showToast(`Bill #${order.order_no} save ho gaya`, 'success');
+      const ptsNote = validPhone
+        ? ` · +${calculatePointsEarned(Math.max(0, order.subtotal - order.discount), loyaltyConfig)} pts`
+        : '';
+      showToast(`Bill #${order.order_no} save ho gaya${ptsNote}`, 'success');
 
       const printResult = await printOrder(order, settings);
       if (printResult.method === 'bluetooth') {
@@ -420,6 +493,47 @@ export default function PosPage() {
           >
             {totals.changeGiven !== null ? formatRs(totals.changeGiven) : '—'}
           </span>
+        </div>
+      </div>
+
+      {/* 5. Optional Loyalty Customer Phone */}
+      <div className="col-span-2 min-w-0">
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <label
+            htmlFor={`${idPrefix}-loyalty-phone`}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--muted)] leading-tight"
+          >
+            <Gift className="w-3 h-3 text-[var(--accent-strong)]" />
+            <span>Loyalty Phone (Optional)</span>
+          </label>
+          {loyaltyLookup?.account && (
+            <span className="text-[11px] font-black text-[var(--price)] tabular-nums">
+              {loyaltyLookup.account.points_balance} pts ({formatRs(loyaltyLookup.balance_value_rs)})
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          <input
+            id={`${idPrefix}-loyalty-phone`}
+            type="tel"
+            value={customerPhone}
+            onChange={(e) => setCustomerPhone(e.target.value)}
+            placeholder="03xx xxxxxxx"
+            className="flex-1 min-w-0 h-[40px] px-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-xs font-bold outline-none tabular-nums"
+          />
+          {loyaltyLookup && loyaltyLookup.redeemable_points > 0 && (
+            <button
+              type="button"
+              onClick={() => setRedeemLoyalty((v) => !v)}
+              className={`shrink-0 h-[40px] px-3 rounded-xl text-[11px] font-black cursor-pointer transition-colors ${
+                redeemLoyalty
+                  ? 'bg-[var(--success)] text-[var(--success-fg)]'
+                  : 'bg-[var(--accent-strong)] text-white'
+              }`}
+            >
+              {redeemLoyalty ? `−${formatRs(activeLoyaltyDiscount)} ✓` : `Redeem ${loyaltyLookup.redeemable_points}p`}
+            </button>
+          )}
         </div>
       </div>
     </div>

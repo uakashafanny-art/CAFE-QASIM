@@ -13,6 +13,7 @@ import HomePage from './pages/site/HomePage';
 import CheckoutPage from './pages/site/CheckoutPage';
 import OrderSuccessPage from './pages/site/OrderSuccessPage';
 import TrackOrderPage from './pages/site/TrackOrderPage';
+import RewardsPage from './pages/site/RewardsPage';
 import NotFoundPage from './pages/site/NotFoundPage';
 
 const LoginPage = lazy(() => import('./pages/admin/LoginPage'));
@@ -26,6 +27,7 @@ const DealsManagePage = lazy(() => import('./pages/admin/DealsManagePage'));
 const ExpensesPage = lazy(() => import('./pages/admin/ExpensesPage'));
 const ReportsPage = lazy(() => import('./pages/admin/ReportsPage'));
 const ClosingPage = lazy(() => import('./pages/admin/ClosingPage'));
+const LoyaltyPage = lazy(() => import('./pages/admin/LoyaltyPage'));
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage'));
 
 const queryClient = new QueryClient({
@@ -63,6 +65,7 @@ export default function App() {
                     <Route path="/checkout" element={<CheckoutPage />} />
                     <Route path="/order-success/:orderNo" element={<OrderSuccessPage />} />
                     <Route path="/track" element={<TrackOrderPage />} />
+                    <Route path="/rewards" element={<RewardsPage />} />
 
                     {/* Admin Auth */}
                     <Route path="/admin/login" element={<LoginPage />} />
@@ -145,6 +148,14 @@ export default function App() {
                       element={
                         <ProtectedRoute>
                           <ClosingPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/admin/loyalty"
+                      element={
+                        <ProtectedRoute>
+                          <LoyaltyPage />
                         </ProtectedRoute>
                       }
                     />

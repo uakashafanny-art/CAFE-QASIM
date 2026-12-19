@@ -54,6 +54,8 @@ export function ItemModal({ product, onClose, onAdd }: ItemModalProps) {
           <FoodImage
             src={product.image_url}
             alt={product.name}
+            width={560}
+            height={270}
             eager
             className={`w-full h-[270px] object-cover block ${!product.is_available ? 'grayscale' : ''}`}
           />
@@ -116,7 +118,7 @@ export function ItemModal({ product, onClose, onAdd }: ItemModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="w-full text-[var(--muted)] hover:text-[var(--text)] p-[13px] text-[15px] font-bold cursor-pointer"
+            className="w-full min-h-[44px] text-[var(--muted)] hover:text-[var(--text)] p-[13px] text-[15px] font-bold cursor-pointer"
           >
             Band karein ✕
           </button>

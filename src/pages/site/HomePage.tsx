@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
+import { BestsellersStrip } from '../../components/site/BestsellersStrip';
 import { CartDrawer } from '../../components/site/CartDrawer';
 import { ContactSection } from '../../components/site/ContactSection';
 import { DealsSection } from '../../components/site/DealsSection';
@@ -12,6 +14,12 @@ import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS, resolveDealImage, resolveMenuItemImage } from '../../data/seedData';
 import { useDeals, useMenu, useSettings } from '../../hooks/useMenu';
+import {
+  getBestsellerItems,
+  loadLastOrder,
+  resolveReorderItems,
+  type SavedOrderEntry,
+} from '../../lib/customerHelpers';
 import type { Deal, MenuItem } from '../../types/db';
 
 export default function HomePage() {
@@ -25,6 +33,16 @@ export default function HomePage() {
 
   const [cartOpen, setCartOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ModalProduct | null>(null);
+  const [lastOrder, setLastOrder] = useState<SavedOrderEntry[]>([]);
+
+  useEffect(() => {
+    setLastOrder(loadLastOrder());
+  }, []);
+
+  const bestsellerItems = useMemo(
+    () => getBestsellerItems(menuData?.items ?? []),
+    [menuData?.items]
+  );
 
   const handleOpenMenuItem = (item: MenuItem) => {
     setSelectedProduct({
@@ -94,12 +112,76 @@ export default function HomePage() {
     setCartOpen(true);
   };
 
+  const handleReorderLast = () => {
+    const liveItems = menuData?.items ?? [];
+    const liveDeals = dealsData ?? [];
+    const { toAdd, skippedCount } = resolveReorderItems(
+      lastOrder,
+      liveItems,
+      liveDeals,
+      resolveMenuItemImage,
+      resolveDealImage
+    );
+    if (toAdd.length === 0) {
+      showToast('Pichle order ke items abhi khatam ya unavailable hain.', 'error');
+      return;
+    }
+    for (const p of toAdd) {
+      addItem(
+        {
+          type: p.type,
+          id: p.id,
+          name: p.name,
+          rate: p.rate,
+          image_url: p.image_url,
+        },
+        p.qty
+      );
+    }
+    if (skippedCount > 0) {
+      showToast(
+        `${toAdd.length} item(s) cart mein add hue (${skippedCount} khatam hone par skip).`,
+        'info'
+      );
+    } else {
+      showToast('Pichla order cart mein dobara add ho gaya!', 'success');
+    }
+    setCartOpen(true);
+  };
+
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-24 transition-colors">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-28 sm:pb-24 transition-colors">
       <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} />
       <main>
         <Hero settings={settings} />
         <Marquee settings={settings} />
+
+        {lastOrder.length > 0 && !menuLoading && (
+          <div className="px-4 sm:px-5 max-w-[1280px] mx-auto pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--surface-2)] border border-[var(--accent)]/35 rounded-2xl px-4 py-3">
+              <div className="text-sm font-bold text-[var(--text)]">
+                Wohi pasandida order phir se mangwana hai?
+              </div>
+              <button
+                type="button"
+                onClick={handleReorderLast}
+                className="min-h-[44px] inline-flex items-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm px-4 py-2 rounded-full transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Pichla order dobara</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!menuLoading && !menuError && bestsellerItems.length > 0 && (
+          <BestsellersStrip
+            items={bestsellerItems}
+            onOpenItem={handleOpenMenuItem}
+            onQuickAdd={handleQuickAddItem}
+          />
+        )}
+
         <MenuSection
           categories={menuData?.categories ?? []}
           items={menuData?.items ?? []}

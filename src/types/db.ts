@@ -91,6 +91,11 @@ export interface Settings {
   hero_subtitle?: string | null;
   hero_chips?: string[] | null;
   marquee_text?: string | null;
+  loyalty_enabled?: boolean;
+  loyalty_earn_per_rs?: number;
+  loyalty_point_value_rs?: number;
+  loyalty_min_redeem_points?: number;
+  loyalty_max_discount_pct?: number;
   updated_at?: string;
 }
 
@@ -175,6 +180,8 @@ export interface PlaceOnlineOrderPayload {
   customer_phone: string;
   customer_address: string;
   note?: string;
+  loyalty_points_redeemed?: number;
+  loyalty_discount?: number;
   items: Array<{ type: 'item' | 'deal'; id: number; qty: number }>;
 }
 
@@ -186,6 +193,8 @@ export interface CreateCounterOrderPayload {
   amount_received: number | null;
   customer_name?: string | null;
   customer_phone?: string | null;
+  loyalty_points_redeemed?: number;
+  loyalty_discount?: number;
   note?: string | null;
 }
 
@@ -194,6 +203,7 @@ export interface TrackOrderResponse {
   status: OrderStatus;
   created_at: string;
   total: number;
+  discount?: number;
   delivery_fee?: number;
   items: Array<{ name: string; qty: number; rate?: number; line_total?: number }>;
 }

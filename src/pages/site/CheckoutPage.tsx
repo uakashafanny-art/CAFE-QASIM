@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Banknote, Phone, ShoppingBag } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, Banknote, Gift, MessageCircle, Phone, ShoppingBag } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { TopBar } from '../../components/site/TopBar';
 import { CartDrawer } from '../../components/site/CartDrawer';
@@ -7,8 +7,17 @@ import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
+import { buildWhatsAppOrderUrl, saveLastOrder } from '../../lib/customerHelpers';
 import { formatRs } from '../../lib/format';
-import { validateCheckoutInput } from '../../lib/validators';
+import {
+  DEFAULT_LOYALTY_CONFIG,
+  calculatePointsEarned,
+  calculateRedemptionDiscountRs,
+  clampRedeemPoints,
+  type LoyaltyLookupResult,
+} from '../../lib/loyalty';
+import { isValidPkMobile, validateCheckoutInput } from '../../lib/validators';
+import { loyaltyService } from '../../services/loyaltyService';
 import { ordersService } from '../../services/ordersService';
 
 export default function CheckoutPage() {
@@ -32,9 +41,57 @@ export default function CheckoutPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const [loyaltyLookup, setLoyaltyLookup] = useState<LoyaltyLookupResult | null>(null);
+  const [loyaltyChecking, setLoyaltyChecking] = useState(false);
+  const [redeemEnabled, setRedeemEnabled] = useState(false);
+  const [redeemPointsInput, setRedeemPointsInput] = useState(0);
+
+  const loyaltyConfig = loyaltyLookup?.config ?? DEFAULT_LOYALTY_CONFIG;
+
+  useEffect(() => {
+    const cleanPhone = phone.trim();
+    if (!isValidPkMobile(cleanPhone)) {
+      setLoyaltyLookup(null);
+      setRedeemEnabled(false);
+      setRedeemPointsInput(0);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setLoyaltyChecking(true);
+      try {
+        const res = await loyaltyService.lookupByPhone(cleanPhone, subtotal);
+        if (!cancelled) {
+          setLoyaltyLookup(res);
+          setRedeemPointsInput((prev) =>
+            prev > 0 ? Math.min(prev, res.redeemable_points) : res.redeemable_points
+          );
+          if (res.redeemable_points === 0) setRedeemEnabled(false);
+        }
+      } catch {
+        if (!cancelled) setLoyaltyLookup(null);
+      } finally {
+        if (!cancelled) setLoyaltyChecking(false);
+      }
+    }, 320);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [phone, subtotal]);
+
+  const maxRedeemable = loyaltyLookup?.redeemable_points ?? 0;
+  const activeRedeemPoints = redeemEnabled
+    ? clampRedeemPoints(redeemPointsInput, maxRedeemable, loyaltyConfig)
+    : 0;
+  const loyaltyDiscount = calculateRedemptionDiscountRs(activeRedeemPoints, loyaltyConfig);
+
   const minOrder = settings.min_order > 0 ? settings.min_order : 200;
   const deliveryFee = items.length > 0 && orderType === 'delivery' ? settings.delivery_fee : 0;
-  const total = subtotal + deliveryFee;
+  const total = Math.max(0, subtotal - loyaltyDiscount + deliveryFee);
+  const estimatedPointsEarned = calculatePointsEarned(Math.max(0, subtotal - loyaltyDiscount), loyaltyConfig);
   const belowMinOrder = subtotal < minOrder;
   const remaining = Math.max(0, minOrder - subtotal);
   const ordersClosed = !settings.online_orders_enabled;
@@ -80,16 +137,31 @@ export default function CheckoutPage() {
         customer_address:
           orderType === 'table' ? `Table: ${address.trim()}` : effectiveAddress,
         note: mergedNote,
+        loyalty_points_redeemed: activeRedeemPoints > 0 ? activeRedeemPoints : undefined,
+        loyalty_discount: loyaltyDiscount > 0 ? loyaltyDiscount : undefined,
         items: items.map((it) => ({
           type: it.type,
           id: it.id,
           qty: it.qty,
         })),
       });
+      saveLastOrder(
+        items.map((it) => ({
+          type: it.type,
+          id: it.id,
+          qty: it.qty,
+        }))
+      );
       clearCart();
       showToast(`Order #${res.order_no} cafe ko bhej diya gaya!`, 'success');
       navigate(`/order-success/${res.order_no}`, {
-        state: { total: res.total, phone: phone.trim() },
+        state: {
+          total: res.total,
+          phone: phone.trim(),
+          loyaltyDiscount,
+          pointsRedeemed: activeRedeemPoints,
+          estimatedPointsEarned,
+        },
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Order submit nahi ho saka.';
@@ -176,7 +248,7 @@ export default function CheckoutPage() {
                         key={typeKey}
                         type="button"
                         onClick={() => setOrderType(typeKey)}
-                        className={`py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border cursor-pointer transition-colors ${
+                        className={`min-h-[44px] py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border cursor-pointer transition-colors ${
                           orderType === typeKey
                             ? 'bg-[var(--accent-strong)] text-white border-[var(--accent-strong)]'
                             : 'bg-[var(--input-bg)] text-[var(--soft)] border-[var(--border)]'
@@ -219,6 +291,90 @@ export default function CheckoutPage() {
                   />
                   {fieldErrors.customer_phone && (
                     <p className="text-xs font-bold text-[var(--danger-text)] mt-1">{fieldErrors.customer_phone}</p>
+                  )}
+
+                  {/* Loyalty Points Inline Card */}
+                  {loyaltyConfig.loyalty_enabled && (
+                    <div className="mt-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] p-3 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 font-extrabold text-[var(--text)]">
+                          <Gift className="w-4 h-4 text-[var(--accent-strong)] shrink-0" />
+                          <span>Loyalty Rewards</span>
+                        </div>
+                        {loyaltyChecking ? (
+                          <span className="text-[var(--muted)] font-bold">Checking...</span>
+                        ) : loyaltyLookup?.account ? (
+                          <span className="font-black text-[var(--price)] tabular-nums">
+                            {loyaltyLookup.account.points_balance} pts ({formatRs(loyaltyLookup.balance_value_rs)})
+                          </span>
+                        ) : isValidPkMobile(phone.trim()) ? (
+                          <span className="text-[var(--muted)] font-bold tabular-nums">
+                            0 pts — +{estimatedPointsEarned} pts milenge!
+                          </span>
+                        ) : (
+                          <span className="text-[var(--muted)] font-bold">
+                            Number likhein — points dekhein
+                          </span>
+                        )}
+                      </div>
+
+                      {loyaltyLookup && maxRedeemable > 0 && (
+                        <div className="mt-2.5 pt-2.5 border-t border-[var(--border)] space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[var(--soft)] font-bold tabular-nums">
+                              Max redeem: <b className="text-[var(--text)]">{maxRedeemable} pts</b> ={' '}
+                              <b className="text-[var(--success-text)]">{formatRs(loyaltyLookup.max_discount_rs)} off</b>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!redeemEnabled) {
+                                  setRedeemPointsInput(maxRedeemable);
+                                  setRedeemEnabled(true);
+                                } else {
+                                  setRedeemEnabled(false);
+                                }
+                              }}
+                              className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-black cursor-pointer transition-colors ${
+                                redeemEnabled
+                                  ? 'bg-[var(--success)] text-[var(--success-fg)]'
+                                  : 'bg-[var(--accent-strong)] text-white'
+                              }`}
+                            >
+                              {redeemEnabled ? 'Applied ✓' : 'Redeem Points'}
+                            </button>
+                          </div>
+
+                          {redeemEnabled && maxRedeemable > loyaltyConfig.loyalty_min_redeem_points && (
+                            <div className="space-y-1">
+                              <input
+                                type="range"
+                                aria-label="Loyalty points to redeem"
+                                min={loyaltyConfig.loyalty_min_redeem_points}
+                                max={maxRedeemable}
+                                step={1}
+                                value={activeRedeemPoints || maxRedeemable}
+                                onChange={(e) => setRedeemPointsInput(Number(e.target.value))}
+                                className="w-full accent-[var(--accent-strong)]"
+                              />
+                              <div className="flex justify-between text-[11px] font-bold text-[var(--muted)] tabular-nums">
+                                <span>{loyaltyConfig.loyalty_min_redeem_points} pts</span>
+                                <span className="text-[var(--success-text)]">
+                                  Using {activeRedeemPoints} pts (−{formatRs(loyaltyDiscount)})
+                                </span>
+                                <span>{maxRedeemable} pts</span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {loyaltyLookup && maxRedeemable === 0 && (
+                        <p className="text-[11px] text-[var(--muted)] mt-1.5 tabular-nums">
+                          Is order ke delivery hone par <b className="text-[var(--price)]">+{estimatedPointsEarned} pts</b> jama honge (min {loyaltyConfig.loyalty_min_redeem_points} pts se discount redeem hota hai).
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -277,7 +433,7 @@ export default function CheckoutPage() {
                 <button
                   type="submit"
                   disabled={submitting || ordersClosed || belowMinOrder}
-                  className="w-full bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-base py-4 rounded-[15px] transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  className="w-full min-h-[52px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-base py-4 rounded-[15px] transition-colors cursor-pointer disabled:cursor-not-allowed"
                 >
                   {submitting
                     ? 'Order Bheja Ja Raha Hai...'
@@ -285,6 +441,35 @@ export default function CheckoutPage() {
                       ? `Min Order ${formatRs(minOrder)} Zaroori Hai`
                       : `Order Place Karein — ${formatRs(total)}`}
                 </button>
+
+                <a
+                  href={buildWhatsAppOrderUrl({
+                    phone: settings.phone_1,
+                    cafeName: settings.cafe_name,
+                    items: items.map((i) => ({ name: i.name, qty: i.qty, rate: i.rate })),
+                    subtotal,
+                    deliveryFee,
+                    discount: loyaltyDiscount,
+                    total,
+                    orderType:
+                      orderType === 'takeaway'
+                        ? 'Takeaway'
+                        : orderType === 'table'
+                          ? 'Dine-in Table'
+                          : 'Delivery',
+                    customerName: name,
+                    customerPhone: phone,
+                    customerAddress:
+                      orderType === 'takeaway' ? 'Takeaway — Cafe Pickup' : address,
+                    note,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] hover:opacity-90 border-2 border-[var(--success-border)] text-[var(--success-text)] font-black text-[15px] py-3.5 px-4 rounded-[15px] transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>WhatsApp par Order Karein</span>
+                </a>
               </div>
             </form>
 
@@ -306,6 +491,12 @@ export default function CheckoutPage() {
                     <span>Subtotal</span>
                     <span>{formatRs(subtotal)}</span>
                   </div>
+                  {loyaltyDiscount > 0 && (
+                    <div className="flex justify-between font-bold text-[var(--success-text)]">
+                      <span>Loyalty Discount ({activeRedeemPoints} pts)</span>
+                      <span>-{formatRs(loyaltyDiscount)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-[var(--muted)]">
                     <span>Delivery Fee</span>
                     <span>{deliveryFee === 0 ? 'Free' : formatRs(deliveryFee)}</span>
@@ -314,6 +505,15 @@ export default function CheckoutPage() {
                     <span>Total</span>
                     <span className="text-[var(--price)]">{formatRs(total)}</span>
                   </div>
+                  {loyaltyConfig.loyalty_enabled && estimatedPointsEarned > 0 && (
+                    <div className="mt-2 pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs font-bold text-[var(--accent-strong)]">
+                      <span className="inline-flex items-center gap-1">
+                        <Gift className="w-3.5 h-3.5" />
+                        <span>Points milenge</span>
+                      </span>
+                      <span>+{estimatedPointsEarned} pts</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </aside>

@@ -28,6 +28,13 @@ export function Hero({ settings }: HeroProps) {
   }, [resolvedSrc]);
 
   useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
     const t = window.setInterval(() => {
       setWordIdx((i) => (i + 1) % ROTATING_WORDS.length);
     }, 2800);
@@ -46,6 +53,10 @@ export function Hero({ settings }: HeroProps) {
         <img
           src={heroSrc}
           alt={`Garam Chicken Karahi — ${settings.cafe_name}`}
+          width={1440}
+          height={810}
+          fetchPriority="high"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
           className="w-full h-full object-cover animate-hero-zoom block"
