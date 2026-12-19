@@ -46,9 +46,26 @@ export function detectOrderTypeLabel(order: Pick<Order, 'source' | 'note' | 'cus
   return 'Delivery';
 }
 
+const DEFAULT_PUBLIC_ORIGIN = 'https://cafe-qasim.uakashahassan.workers.dev';
+
+export function resolveOrderReceiptLink(
+  order: Pick<Order, 'id' | 'order_no'>,
+  baseOrigin?: string
+): string | null {
+  const orderId = typeof order.id === 'string' ? order.id.trim() : '';
+  if (!orderId || orderId.startsWith('local-')) return null;
+  const origin =
+    baseOrigin?.trim() ||
+    (typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : DEFAULT_PUBLIC_ORIGIN);
+  return `${origin.replace(/\/+$/, '')}/admin/orders/${encodeURIComponent(orderId)}`;
+}
+
 export function buildWaiterReceiptText(
   order: Order,
-  settings: Pick<Settings, 'cafe_name'>
+  settings: Pick<Settings, 'cafe_name'>,
+  baseOrigin?: string
 ): string {
   const orderType = detectOrderTypeLabel(order);
   const lines: string[] = [
@@ -86,15 +103,21 @@ export function buildWaiterReceiptText(
     lines.push(`Note: ${order.note.trim()}`);
   }
 
+  const receiptLink = resolveOrderReceiptLink(order, baseOrigin);
+  if (receiptLink) {
+    lines.push(`Receipt Link: ${receiptLink}`);
+  }
+
   return lines.join('\n');
 }
 
 export function buildWaiterWhatsAppUrl(
   order: Order,
-  settings: Pick<Settings, 'cafe_name' | 'waiter_whatsapp_phone' | 'phone_1'>
+  settings: Pick<Settings, 'cafe_name' | 'waiter_whatsapp_phone' | 'phone_1'>,
+  baseOrigin?: string
 ): string {
   const phone = resolveWaiterWhatsAppPhone(settings);
-  const text = buildWaiterReceiptText(order, settings);
+  const text = buildWaiterReceiptText(order, settings, baseOrigin);
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
@@ -360,55 +383,18 @@ export async function renderReceiptPngBlob(order: Order, settings: Settings): Pr
   });
 }
 
-export interface ShareWaiterReceiptResult {
-  method: 'share' | 'download_wa' | 'cancelled';
+export interface DirectWaiterWhatsAppResult {
+  method: 'wa_me';
   phone: string;
-  filename: string;
   whatsappUrl: string;
 }
 
-export async function shareReceiptWithWaiter(
+export function openWaiterWhatsAppDirect(
   order: Order,
-  settings: Settings
-): Promise<ShareWaiterReceiptResult> {
-  const filename = `cafe-qasim-receipt-${order.order_no}.png`;
+  settings: Pick<Settings, 'cafe_name' | 'waiter_whatsapp_phone' | 'phone_1'>
+): DirectWaiterWhatsAppResult {
   const phone = resolveWaiterWhatsAppPhone(settings);
-  const text = buildWaiterReceiptText(order, settings);
-  const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
-
-  const blob = await renderReceiptPngBlob(order, settings);
-  const file = new File([blob], filename, { type: 'image/png' });
-
-  // Try Web Share API with PNG file first (best on mobile WhatsApp)
-  const nav = navigator as Navigator & {
-    canShare?: (data?: ShareData) => boolean;
-  };
-  if (typeof nav.share === 'function' && (!nav.canShare || nav.canShare({ files: [file] }))) {
-    try {
-      await nav.share({
-        title: `Cafe Qasim Receipt #${order.order_no}`,
-        text,
-        files: [file],
-      });
-      return { method: 'share', phone, filename, whatsappUrl };
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        return { method: 'cancelled', phone, filename, whatsappUrl };
-      }
-      // Fall through to download + wa.me fallback
-    }
-  }
-
-  // Fallback: trigger PNG download and open WhatsApp chat via anchor link (avoids window.open blockers)
-  const objectUrl = URL.createObjectURL(blob);
-  const dlLink = document.createElement('a');
-  dlLink.href = objectUrl;
-  dlLink.download = filename;
-  dlLink.style.display = 'none';
-  document.body.appendChild(dlLink);
-  dlLink.click();
-  document.body.removeChild(dlLink);
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
+  const whatsappUrl = buildWaiterWhatsAppUrl(order, settings);
 
   const waLink = document.createElement('a');
   waLink.href = whatsappUrl;
@@ -419,5 +405,21 @@ export async function shareReceiptWithWaiter(
   waLink.click();
   document.body.removeChild(waLink);
 
-  return { method: 'download_wa', phone, filename, whatsappUrl };
+  return { method: 'wa_me', phone, whatsappUrl };
 }
+
+export async function downloadReceiptPng(order: Order, settings: Settings): Promise<string> {
+  const filename = `cafe-qasim-receipt-${order.order_no}.png`;
+  const blob = await renderReceiptPngBlob(order, settings);
+  const objectUrl = URL.createObjectURL(blob);
+  const dlLink = document.createElement('a');
+  dlLink.href = objectUrl;
+  dlLink.download = filename;
+  dlLink.style.display = 'none';
+  document.body.appendChild(dlLink);
+  dlLink.click();
+  document.body.removeChild(dlLink);
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
+  return filename;
+}
+

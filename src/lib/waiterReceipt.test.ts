@@ -123,21 +123,35 @@ describe('waiterReceipt', () => {
     );
   });
 
-  it('builds waiter WhatsApp text and wa.me URL cleanly', () => {
-    const text = buildWaiterReceiptText(sampleOrder, baseSettings);
+  it('builds waiter WhatsApp text and wa.me URL cleanly with PKT time and receipt link', () => {
+    const text = buildWaiterReceiptText(
+      sampleOrder,
+      baseSettings,
+      'https://cafe-qasim.uakashahassan.workers.dev'
+    );
     assert.match(text, /Cafe Qasim — Order #1042/);
     assert.match(text, /Type: Table 4/);
     assert.match(text, /Chicken Karahi Half × 1/);
     assert.match(text, /Special Chai × 1/);
     assert.match(text, /Discount: -Rs 50/);
     assert.match(text, /Total: Rs 900/);
+    assert.match(
+      text,
+      /Receipt Link: https:\/\/cafe-qasim\.uakashahassan\.workers\.dev\/admin\/orders\/ord-test-1/
+    );
 
-    const url = buildWaiterWhatsAppUrl(sampleOrder, {
-      ...baseSettings,
-      waiter_whatsapp_phone: '0302 1112233',
-    });
+    const url = buildWaiterWhatsAppUrl(
+      sampleOrder,
+      {
+        ...baseSettings,
+        waiter_whatsapp_phone: '0302 1112233',
+      },
+      'https://cafe-qasim.uakashahassan.workers.dev'
+    );
     assert.ok(url.startsWith('https://wa.me/923021112233?text='));
-    assert.ok(decodeURIComponent(url).includes('Order #1042'));
+    const decoded = decodeURIComponent(url.split('?text=')[1]);
+    assert.ok(decoded.includes('Order #1042'));
+    assert.ok(decoded.includes('Receipt Link:'));
   });
 
   it('builds canvas receipt model with formatted PKT time and totals', () => {

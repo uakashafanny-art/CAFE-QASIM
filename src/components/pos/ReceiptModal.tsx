@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Bluetooth, CheckCircle2, MessageCircle, Printer, X } from 'lucide-react';
+import { Bluetooth, CheckCircle2, Download, MessageCircle, Phone, Printer, X } from 'lucide-react';
 import { usePrinter } from '../../context/PrinterContext';
 import { useToast } from '../../context/ToastContext';
-import { shareReceiptWithWaiter } from '../../lib/waiterReceipt';
+import { buildCustomerOrderWhatsAppUrl } from '../../lib/customerPhoneWa';
+import { buildWaiterWhatsAppUrl, downloadReceiptPng } from '../../lib/waiterReceipt';
 import { ReceiptPrintView } from '../../printing/ReceiptPrintView';
 import type { Order, Settings } from '../../types/db';
 
@@ -26,7 +27,7 @@ export function ReceiptModal({
   const { connected, printOrder } = usePrinter();
   const { showToast } = useToast();
   const [printing, setPrinting] = useState(false);
-  const [sharingWaiter, setSharingWaiter] = useState(false);
+  const [downloadingPng, setDownloadingPng] = useState(false);
   const [copyType, setCopyType] = useState<'customer' | 'kitchen'>('customer');
   const [paperWidth, setPaperWidth] = useState<58 | 80>(settings.paper_width_mm === 58 ? 58 : 80);
 
@@ -38,6 +39,15 @@ export function ReceiptModal({
 
   const isCustomer = mode === 'customer';
   const effectiveSettings: Settings = { ...settings, paper_width_mm: paperWidth };
+  const waiterWaUrl = buildWaiterWhatsAppUrl(order, effectiveSettings);
+  const customerWaUrl = buildCustomerOrderWhatsAppUrl({
+    phone: order.customer_phone,
+    customerName: order.customer_name,
+    orderNo: order.order_no,
+    total: order.total,
+    status: order.status,
+    cafeName: effectiveSettings.cafe_name,
+  });
 
   const handleBluetoothPrint = async () => {
     setPrinting(true);
@@ -60,19 +70,16 @@ export function ReceiptModal({
     }
   };
 
-  const handleWaiterShare = async () => {
-    setSharingWaiter(true);
+  const handleDownloadPng = async () => {
+    if (downloadingPng) return;
+    setDownloadingPng(true);
     try {
-      const res = await shareReceiptWithWaiter(order, effectiveSettings);
-      if (res.method === 'share') {
-        showToast('Receipt image WhatsApp/Share par bhej di gayi!', 'success');
-      } else if (res.method === 'download_wa') {
-        showToast('Receipt PNG download ho gayi aur WhatsApp chat khul rahi hai.', 'success');
-      }
+      await downloadReceiptPng(order, effectiveSettings);
+      showToast('Receipt PNG download ho gayi.', 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Receipt share fail ho gaya', 'error');
+      showToast(err instanceof Error ? err.message : 'Receipt PNG banana fail ho gaya', 'error');
     } finally {
-      setSharingWaiter(false);
+      setDownloadingPng(false);
     }
   };
 
@@ -154,13 +161,36 @@ export function ReceiptModal({
           </div>
         )}
 
-        <div className="max-h-[50vh] overflow-y-auto rounded-xl bg-[var(--bg)] p-3 border border-[var(--border)]">
+        <div className="max-h-[45vh] overflow-y-auto rounded-xl bg-[var(--bg)] p-3 border border-[var(--border)]">
           <ReceiptPrintView
             order={order}
             settings={effectiveSettings}
             copyType={isCustomer ? 'customer' : copyType}
           />
         </div>
+
+        {!isCustomer && order.customer_phone && (
+          <div className="mt-2.5 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-xs">
+            <span className="font-bold text-[var(--muted)]">Customer:</span>
+            {customerWaUrl ? (
+              <a
+                href={customerWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="admin-customer-wa-link"
+                className="inline-flex items-center gap-1.5 text-[var(--success-text)] font-black hover:underline"
+              >
+                <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{order.customer_phone}</span>
+              </a>
+            ) : (
+              <span className="inline-flex items-center gap-1 font-bold text-[var(--soft)]">
+                <Phone className="w-3.5 h-3.5 shrink-0" />
+                <span>{order.customer_phone}</span>
+              </span>
+            )}
+          </div>
+        )}
 
         {!isCustomer && (
           <div className="mt-2.5 text-[11px] font-bold text-center text-[var(--muted)]">
@@ -213,16 +243,30 @@ export function ReceiptModal({
               </button>
             </div>
 
-            <button
-              type="button"
-              disabled={sharingWaiter}
-              onClick={() => void handleWaiterShare()}
-              data-testid="receipt-modal-waiter-wa-btn"
-              className="w-full min-h-[46px] mt-2.5 inline-flex items-center justify-center gap-2 bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] hover:opacity-90 disabled:opacity-50 font-black text-xs sm:text-sm py-2.5 px-4 rounded-xl cursor-pointer"
-            >
-              <MessageCircle className="w-4 h-4 shrink-0" />
-              <span>{sharingWaiter ? 'Receipt image ban rahi hai...' : 'Waiter ko WhatsApp par Receipt Bhejein'}</span>
-            </button>
+            <div className="flex items-stretch gap-2 mt-2.5">
+              <a
+                href={waiterWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => showToast('Waiter WhatsApp chat direct khul rahi hai.', 'success')}
+                data-testid="receipt-modal-waiter-wa-btn"
+                className="flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] hover:opacity-90 font-black text-xs sm:text-sm py-2.5 px-4 rounded-xl cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span>Waiter ko WhatsApp par Receipt Bhejein</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => void handleDownloadPng()}
+                disabled={downloadingPng}
+                title="Receipt PNG Download Karein"
+                aria-label="Receipt PNG Download Karein"
+                className="min-h-[46px] px-3.5 inline-flex items-center justify-center gap-1.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-xs rounded-xl cursor-pointer hover:opacity-90 disabled:opacity-50 shrink-0"
+              >
+                <Download className="w-4 h-4" />
+                <span>{downloadingPng ? '...' : 'PNG'}</span>
+              </button>
+            </div>
 
             {onNewBill ? (
               <button

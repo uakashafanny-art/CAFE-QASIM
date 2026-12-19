@@ -18,8 +18,9 @@ import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useDeals, useMenu, useSettings } from '../../hooks/useMenu';
 import { calculatePosTotals } from '../../lib/calculations';
+import { buildCustomerOrderWhatsAppUrl } from '../../lib/customerPhoneWa';
 import { formatRs } from '../../lib/format';
-import { shareReceiptWithWaiter } from '../../lib/waiterReceipt';
+import { buildWaiterWhatsAppUrl } from '../../lib/waiterReceipt';
 import { ReceiptPrintView } from '../../printing/ReceiptPrintView';
 import { ordersService } from '../../services/ordersService';
 import type { Order } from '../../types/db';
@@ -56,7 +57,6 @@ export default function PosPage() {
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [reprinting, setReprinting] = useState(false);
-  const [sharingWaiter, setSharingWaiter] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [lastTapped, setLastTapped] = useState<{ key: string; seq: number } | null>(null);
   const tapTimerRef = useRef<number | null>(null);
@@ -325,22 +325,19 @@ export default function PosPage() {
     }
   };
 
-  const handleWaiterWhatsApp = async () => {
-    if (!completedOrder || sharingWaiter) return;
-    setSharingWaiter(true);
-    try {
-      const res = await shareReceiptWithWaiter(completedOrder, settings);
-      if (res.method === 'share') {
-        showToast('Receipt image WhatsApp/Share par bhej di gayi!', 'success');
-      } else if (res.method === 'download_wa') {
-        showToast('Receipt PNG download ho gayi aur WhatsApp chat khul rahi hai.', 'success');
-      }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Receipt share fail ho gaya', 'error');
-    } finally {
-      setSharingWaiter(false);
-    }
-  };
+  const completedWaiterWaUrl = completedOrder
+    ? buildWaiterWhatsAppUrl(completedOrder, settings)
+    : null;
+  const completedCustomerWaUrl = completedOrder
+    ? buildCustomerOrderWhatsAppUrl({
+        phone: completedOrder.customer_phone,
+        customerName: completedOrder.customer_name,
+        orderNo: completedOrder.order_no,
+        total: completedOrder.total,
+        status: completedOrder.status,
+        cafeName: settings.cafe_name,
+      })
+    : null;
 
   const totalQty = activeCart.reduce((s, l) => s + l.qty, 0);
 
@@ -574,6 +571,27 @@ export default function PosPage() {
                       <span className="font-black text-[var(--price)]">
                         {formatRs(completedOrder.total)}
                       </span>
+                      {completedOrder.customer_phone && (
+                        <>
+                          {' · '}
+                          {completedCustomerWaUrl ? (
+                            <a
+                              href={completedCustomerWaUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid="admin-customer-wa-link"
+                              className="inline-flex items-center gap-1 font-bold text-[var(--success-text)] hover:underline"
+                            >
+                              <MessageCircle className="w-3 h-3 shrink-0" />
+                              <span>{completedOrder.customer_phone}</span>
+                            </a>
+                          ) : (
+                            <span className="font-bold text-[var(--soft)]">
+                              {completedOrder.customer_phone}
+                            </span>
+                          )}
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -588,16 +606,19 @@ export default function PosPage() {
                     <Printer className="w-4 h-4 text-[var(--accent-strong)] shrink-0" />
                     <span>{reprinting ? 'Printing...' : 'Dobara Print'}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleWaiterWhatsApp()}
-                    disabled={sharingWaiter}
-                    data-testid="pos-waiter-wa-btn"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-4 sm:px-5 rounded-full bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] font-black text-xs sm:text-sm cursor-pointer active:scale-95 transition-transform disabled:opacity-50 whitespace-nowrap"
-                  >
-                    <MessageCircle className="w-4 h-4 shrink-0" />
-                    <span>{sharingWaiter ? 'Image ban rahi...' : 'Waiter ko WhatsApp par Receipt Bhejein'}</span>
-                  </button>
+                  {completedWaiterWaUrl && (
+                    <a
+                      href={completedWaiterWaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => showToast('Waiter WhatsApp chat direct khul rahi hai.', 'success')}
+                      data-testid="pos-waiter-wa-btn"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-4 sm:px-5 rounded-full bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] font-black text-xs sm:text-sm cursor-pointer active:scale-95 transition-transform whitespace-nowrap"
+                    >
+                      <MessageCircle className="w-4 h-4 shrink-0" />
+                      <span>Waiter ko WhatsApp par Receipt Bhejein</span>
+                    </a>
+                  )}
                   <button
                     type="button"
                     onClick={resetForNewBill}

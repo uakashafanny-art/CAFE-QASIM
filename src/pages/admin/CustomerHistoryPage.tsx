@@ -6,6 +6,7 @@ import {
   Clock,
   ExternalLink,
   Gift,
+  MessageCircle,
   Phone,
   Search,
   ShoppingBag,
@@ -14,16 +15,21 @@ import {
 import { Link } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { EmptyState, ErrorState, StatusBadge } from '../../components/ui/Primitives';
+import { SEED_SETTINGS } from '../../data/seedData';
+import { useSettings } from '../../hooks/useMenu';
 import {
   groupOrdersByCustomer,
   summarizeCustomerHistory,
 } from '../../lib/customerHistory';
+import { buildCustomerOrderWhatsAppUrl } from '../../lib/customerPhoneWa';
 import { formatPktDateTime, formatRs } from '../../lib/format';
 import { isTestOrder } from '../../lib/testOrder';
 import { loyaltyService } from '../../services/loyaltyService';
 import { ordersService } from '../../services/ordersService';
 
 export default function CustomerHistoryPage() {
+  const { data: settingsData } = useSettings();
+  const settings = settingsData ?? SEED_SETTINGS;
   const [search, setSearch] = useState('');
   const [includeTestOrders, setIncludeTestOrders] = useState(false);
   const [expandedPhone, setExpandedPhone] = useState<string | null>(null);
@@ -188,15 +194,31 @@ export default function CustomerHistoryPage() {
           <div className="space-y-3" data-testid="admin-customers-list">
             {customers.map((customer) => {
               const isExpanded = expandedPhone === customer.phone;
+              const latestOrder = customer.orders[0];
+              const customerWaUrl = buildCustomerOrderWhatsAppUrl({
+                phone: customer.phone,
+                customerName: customer.name,
+                orderNo: latestOrder?.order_no,
+                total: latestOrder?.total,
+                status: latestOrder?.status,
+                cafeName: settings.cafe_name,
+              });
               return (
                 <section
                   key={customer.phone}
                   className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-[var(--card-shadow)]"
                 >
-                  <button
-                    type="button"
+                  <div
+                    role="button"
+                    tabIndex={0}
                     aria-expanded={isExpanded}
                     onClick={() => setExpandedPhone(isExpanded ? null : customer.phone)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setExpandedPhone(isExpanded ? null : customer.phone);
+                      }
+                    }}
                     className="w-full text-left p-4 sm:p-5 hover:bg-[var(--surface-2)]/40 transition-colors cursor-pointer"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -219,10 +241,25 @@ export default function CustomerHistoryPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-[var(--muted)]">
-                          <span className="inline-flex items-center gap-1 font-mono-num font-bold text-[var(--soft)]">
-                            <Phone className="w-3.5 h-3.5 text-[var(--accent-strong)] shrink-0" aria-hidden="true" />
-                            {customer.phone}
-                          </span>
+                          {customerWaUrl ? (
+                            <a
+                              href={customerWaUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              data-testid="admin-customer-wa-link"
+                              title="WhatsApp par direct message bhejein"
+                              className="inline-flex items-center gap-1 font-mono-num font-bold text-[var(--success-text)] hover:underline"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                              <span>{customer.phone}</span>
+                            </a>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 font-mono-num font-bold text-[var(--soft)]">
+                              <Phone className="w-3.5 h-3.5 text-[var(--accent-strong)] shrink-0" aria-hidden="true" />
+                              <span>{customer.phone}</span>
+                            </span>
+                          )}
                           <span className="inline-flex items-center gap-1 tabular-nums">
                             <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                             Aakhri order: {formatPktDateTime(customer.lastOrderAt)}
@@ -246,7 +283,7 @@ export default function CustomerHistoryPage() {
                         </span>
                       </div>
                     </div>
-                  </button>
+                  </div>
 
                   {isExpanded && (
                     <div className="border-t border-[var(--border)] bg-[var(--bg)]/50 p-4 space-y-2.5">
@@ -298,10 +335,31 @@ export default function CustomerHistoryPage() {
                               )}
                             </div>
 
-                            <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                            <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 flex-wrap">
                               <span className="font-black text-base text-[var(--price)] tabular-nums">
                                 {formatRs(order.total)}
                               </span>
+                              {(() => {
+                                const orderWaUrl = buildCustomerOrderWhatsAppUrl({
+                                  phone: order.customer_phone ?? customer.phone,
+                                  customerName: order.customer_name ?? customer.name,
+                                  orderNo: order.order_no,
+                                  total: order.total,
+                                  status: order.status,
+                                  cafeName: settings.cafe_name,
+                                });
+                                return orderWaUrl ? (
+                                  <a
+                                    href={orderWaUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[var(--success-soft)] border border-[var(--success-border)] text-xs font-extrabold text-[var(--success-text)] hover:opacity-90 whitespace-nowrap"
+                                  >
+                                    <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>WhatsApp</span>
+                                  </a>
+                                ) : null;
+                              })()}
                               <Link
                                 to={`/admin/orders/${order.id}`}
                                 className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--surface-2)] border border-[var(--border)] hover:border-[var(--accent-strong)] text-xs font-extrabold text-[var(--text)] whitespace-nowrap"

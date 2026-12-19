@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, Gift, Plus, Save, Search, X } from 'lucide-react';
+import { Award, Gift, MessageCircle, Plus, Save, Search, X } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { EmptyState, ErrorState } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { buildCustomerOrderWhatsAppUrl } from '../../lib/customerPhoneWa';
 import { formatPktDateTime, formatRs } from '../../lib/format';
 import {
   DEFAULT_LOYALTY_CONFIG,
@@ -310,14 +311,37 @@ export default function LoyaltyPage() {
                           className={isSel ? 'bg-[var(--surface-2)]/70' : 'hover:bg-[var(--citem-bg)]'}
                         >
                           <td className="py-2.5 pr-3">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedPhone(isSel ? null : acc.phone)}
-                              className="text-left cursor-pointer"
-                            >
-                              <div className="font-black text-[var(--text)]">{acc.phone}</div>
-                              <div className="text-[11px] text-[var(--muted)]">{acc.customer_name || 'Guest'}</div>
-                            </button>
+                            <div className="flex items-start gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedPhone(isSel ? null : acc.phone)}
+                                className="text-left cursor-pointer"
+                              >
+                                <div className="font-black text-[var(--text)]">{acc.phone}</div>
+                                <div className="text-[11px] text-[var(--muted)]">{acc.customer_name || 'Guest'}</div>
+                              </button>
+                              {(() => {
+                                const waUrl = buildCustomerOrderWhatsAppUrl({
+                                  phone: acc.phone,
+                                  customerName: acc.customer_name,
+                                  cafeName: 'Cafe Qasim',
+                                });
+                                return waUrl ? (
+                                  <a
+                                    href={waUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    data-testid="admin-customer-wa-link"
+                                    aria-label={`WhatsApp ${acc.phone}`}
+                                    title="WhatsApp par message bhejein"
+                                    className="mt-0.5 p-1.5 rounded-lg bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] hover:opacity-85 shrink-0"
+                                  >
+                                    <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                                  </a>
+                                ) : null;
+                              })()}
+                            </div>
                           </td>
                           <td className="py-2.5 pr-3">
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--surface-2)] border border-[var(--border)] font-bold text-[var(--accent-strong)]">

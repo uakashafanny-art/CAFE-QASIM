@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { Loader2, MessageCircle } from 'lucide-react';
+import React from 'react';
+import { MessageCircle } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { formatRs } from '../../lib/format';
 import {
-  shareOrOpenItemWhatsAppOrder,
+  buildItemWhatsAppWaMeUrl,
   type ItemWhatsAppOrderInput,
 } from '../../lib/whatsappItemOrder';
 import type { Settings } from '../../types/db';
@@ -22,34 +22,8 @@ export function WhatsAppItemButton({
   variant = 'card',
 }: WhatsAppItemButtonProps) {
   const { showToast } = useToast();
-  const [busy, setBusy] = useState(false);
 
-  const handleClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (unavailable || busy) return;
-
-    setBusy(true);
-    try {
-      const res = await shareOrOpenItemWhatsAppOrder(product, settings);
-      if (res.method === 'cancelled') return;
-
-      if (res.belowMinOrder) {
-        showToast(
-          `Minimum order ${formatRs(res.minOrder)} hai — WhatsApp message mein note shamil kar diya gaya hai.`,
-          'info'
-        );
-      } else if (res.method === 'share') {
-        showToast(`${product.name} tasveer ke saath share khul gaya!`, 'success');
-      } else {
-        showToast(`WhatsApp par ${product.name} order khul gaya!`, 'success');
-      }
-    } catch {
-      showToast('WhatsApp kholne mein masla aaya, dobara koshish karein.', 'error');
-    } finally {
-      window.setTimeout(() => setBusy(false), 250);
-    }
-  };
+  const built = buildItemWhatsAppWaMeUrl(product, settings);
 
   const sizeClass =
     variant === 'modal'
@@ -58,26 +32,47 @@ export function WhatsAppItemButton({
         ? 'w-full min-h-[44px] text-[12.5px] px-3 py-2 rounded-[11px]'
         : 'w-full min-h-[44px] text-[13.5px] px-3.5 py-2 rounded-[11px]';
 
+  const baseClass = `${sizeClass} inline-flex items-center justify-center gap-1.5 font-black transition-all whitespace-nowrap`;
+
+  if (unavailable) {
+    return (
+      <button
+        type="button"
+        disabled
+        data-testid="item-whatsapp-btn"
+        aria-label={`WhatsApp par ${product.name}${product.sizeLabel ? ` (${product.sizeLabel})` : ''} order karein`}
+        className={`${baseClass} bg-[var(--surface-2)] text-[var(--muted)] opacity-60 cursor-not-allowed`}
+      >
+        <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <span>WhatsApp par Order</span>
+      </button>
+    );
+  }
+
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.stopPropagation();
+    if (built.belowMinOrder) {
+      showToast(
+        `Minimum order ${formatRs(built.minOrder)} hai — WhatsApp message mein note shamil kar diya gaya hai.`,
+        'info'
+      );
+    } else {
+      showToast(`WhatsApp par ${product.name} order khul raha hai!`, 'success');
+    }
+  };
+
   return (
-    <button
-      type="button"
-      disabled={unavailable || busy}
+    <a
+      href={built.waUrl}
+      target="_blank"
+      rel="noopener noreferrer"
       onClick={handleClick}
       data-testid="item-whatsapp-btn"
       aria-label={`WhatsApp par ${product.name}${product.sizeLabel ? ` (${product.sizeLabel})` : ''} order karein`}
-      className={`${sizeClass} inline-flex items-center justify-center gap-1.5 bg-[var(--success)] hover:bg-[var(--success-hover)] active:scale-[0.98] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-[var(--success-fg)] font-black transition-all cursor-pointer disabled:cursor-not-allowed whitespace-nowrap`}
+      className={`${baseClass} bg-[var(--success)] hover:bg-[var(--success-hover)] active:scale-[0.98] text-[var(--success-fg)] cursor-pointer`}
     >
-      {busy ? (
-        <>
-          <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-          <span>Taiyar...</span>
-        </>
-      ) : (
-        <>
-          <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>WhatsApp par Order</span>
-        </>
-      )}
-    </button>
+      <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+      <span>WhatsApp par Order</span>
+    </a>
   );
 }
