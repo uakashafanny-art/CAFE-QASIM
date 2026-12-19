@@ -159,7 +159,29 @@ export const ordersService = {
         customer_phone: normalizePkPhone(payload.customer_phone),
       },
     });
-    if (error) throw new Error('Order nahi gaya — dobara koshish karein ya call karein +92 300 3099954');
+    if (error) {
+      const serverMessage = error.message.toLowerCase();
+      if (serverMessage.includes('online orders are disabled')) {
+        throw new Error('Abhi online orders band hain. Meherbani farma kar call karein.');
+      }
+      if (serverMessage.includes('minimum order amount')) {
+        throw new Error(error.message);
+      }
+      if (serverMessage.includes('one or more items are unavailable')) {
+        throw new Error('Aap ke cart mein koi item ya deal khatam hai. Cart check karein.');
+      }
+      if (serverMessage.includes('valid name, pakistani mobile number and address')) {
+        throw new Error('Barah-e-karam sahi naam, Pakistani mobile number aur address dein.');
+      }
+      if (
+        serverMessage.includes('order must contain') ||
+        serverMessage.includes('invalid item quantity') ||
+        serverMessage.includes('invalid order item type')
+      ) {
+        throw new Error(error.message);
+      }
+      throw new Error('Order nahi gaya — dobara koshish karein ya call karein +92 300 3099954');
+    }
     const parsed = unwrapSingleRpc<{ order_no: number; total: number }>(data);
     if (!parsed) throw new Error('Order save nahi ho saka.');
     return parsed;
@@ -171,7 +193,7 @@ export const ordersService = {
     try {
       client = await getReadySupabase();
     } catch (error) {
-      throw new Error(`POS bill save nahi hua. Dobara koshish karein. ${error instanceof Error ? error.message : ''}`);
+      throw new Error('Order track nahi ho saka. Dobara koshish karein.');
     }
     if (!client) {
       const db = loadMockDb();
