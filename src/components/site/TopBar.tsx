@@ -99,6 +99,12 @@ export function TopBar({ cafeName, onOpenCart, showSectionNav = true }: TopBarPr
           >
             Track Order
           </Link>
+          <Link
+            to="/orders"
+            className="min-h-[44px] inline-flex items-center bg-[var(--surface-2)] text-[var(--nav-text)] border border-[var(--border)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3.5 sm:px-4 py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
+          >
+            Order History
+          </Link>
         </nav>
       )}
     </div>

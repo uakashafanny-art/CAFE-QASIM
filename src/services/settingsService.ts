@@ -1,7 +1,9 @@
 import { HERO_OPTIONAL_COLUMNS, isHeroColumnMissingError } from '../lib/heroConfig';
 import {
   getReadySupabase,
+  getSupabaseForDirectQuery,
   isSupabaseSchemaMissingError,
+  markSupabaseReady,
   markSupabaseUnavailable,
 } from '../lib/supabaseClient';
 import type { Settings } from '../types/db';
@@ -75,7 +77,7 @@ function splitHeroPatch(
 
 export const settingsService = {
   async get(): Promise<Settings> {
-    const client = await getReadySupabase();
+    const client = getSupabaseForDirectQuery();
     if (!client) {
       return loadMockDb().settings;
     }
@@ -89,6 +91,7 @@ export const settingsService = {
       throw new Error(error.message);
     }
 
+    markSupabaseReady();
     return mergeMissingHeroOverrides(data as Settings);
   },
 

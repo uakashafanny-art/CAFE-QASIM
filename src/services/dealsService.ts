@@ -1,6 +1,8 @@
 import {
   getReadySupabase,
+  getSupabaseForDirectQuery,
   isSupabaseSchemaMissingError,
+  markSupabaseReady,
   markSupabaseUnavailable,
 } from '../lib/supabaseClient';
 import type { Deal } from '../types/db';
@@ -15,7 +17,7 @@ function getMockDeals(includeInactive: boolean): Deal[] {
 
 export const dealsService = {
   async getDeals(includeInactive = false): Promise<Deal[]> {
-    const client = await getReadySupabase();
+    const client = getSupabaseForDirectQuery();
     if (!client) {
       return getMockDeals(includeInactive);
     }
@@ -38,6 +40,7 @@ export const dealsService = {
       }
       throw new Error(error.message);
     }
+    markSupabaseReady();
     return (data ?? []) as Deal[];
   },
 

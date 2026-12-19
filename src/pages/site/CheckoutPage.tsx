@@ -8,6 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
 import { buildWhatsAppOrderUrl, saveLastOrder } from '../../lib/customerHelpers';
+import { saveOrderToHistory } from '../../lib/orderHistory';
 import { formatRs } from '../../lib/format';
 import {
   DEFAULT_LOYALTY_CONFIG,
@@ -166,6 +167,20 @@ export default function CheckoutPage() {
           qty: it.qty,
         }))
       );
+      saveOrderToHistory({
+        orderNo: res.order_no,
+        createdAt: new Date().toISOString(),
+        orderType,
+        phone: phone.trim(),
+        total: res.total,
+        items: items.map((it) => ({
+          type: it.type,
+          id: it.id,
+          name: it.name,
+          qty: it.qty,
+          rate: it.rate,
+        })),
+      });
       clearCart();
       showToast(`Order #${res.order_no} cafe ko bhej diya gaya!`, 'success');
       navigate(`/order-success/${res.order_no}`, {

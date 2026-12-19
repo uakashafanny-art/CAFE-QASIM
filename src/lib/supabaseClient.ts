@@ -49,6 +49,18 @@ export function markSupabaseUnavailable(): void {
   }
 }
 
+export function markSupabaseReady(): void {
+  if (availabilityState !== 'ready' && supabase) {
+    availabilityState = 'ready';
+    notifyListeners(true);
+  }
+}
+
+export function getSupabaseForDirectQuery(): SupabaseClient | null {
+  if (!supabase || availabilityState === 'unavailable') return null;
+  return supabase;
+}
+
 export function isSupabaseCurrentlyReady(): boolean {
   return availabilityState === 'ready';
 }

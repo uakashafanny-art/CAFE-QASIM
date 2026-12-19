@@ -1,6 +1,8 @@
 import {
   getReadySupabase,
+  getSupabaseForDirectQuery,
   isSupabaseSchemaMissingError,
+  markSupabaseReady,
   markSupabaseUnavailable,
 } from '../lib/supabaseClient';
 import type { Category, MenuItem } from '../types/db';
@@ -25,7 +27,7 @@ export interface MenuData {
 
 export const menuService = {
   async getMenu(includeInactive = false): Promise<MenuData> {
-    const client = await getReadySupabase();
+    const client = getSupabaseForDirectQuery();
     if (!client) {
       return getMockMenu(includeInactive);
     }
@@ -74,6 +76,8 @@ export const menuService = {
       created_at: row.created_at ? String(row.created_at) : undefined,
       updated_at: row.updated_at ? String(row.updated_at) : undefined,
     }));
+
+    markSupabaseReady();
 
     return {
       categories: (categories ?? []) as Category[],

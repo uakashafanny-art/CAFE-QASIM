@@ -250,20 +250,35 @@ export function MenuSection({
             </button>
           );
         })}
+        {loading &&
+          categories.length === 0 &&
+          Array.from({ length: 6 }).map((_, idx) => (
+            <span
+              key={`cat-skel-${idx}`}
+              aria-hidden="true"
+              className="shrink-0 h-[44px] w-24 rounded-full bg-[var(--skeleton-bg)] border border-[var(--border)] animate-pulse"
+            />
+          ))}
       </div>
 
-      {!isSearching && (
-        <CategoryBanner
-          key={`banner-${activeCategory}`}
-          categoryName={activeCategory}
-          bannerType={bannerConfig.bannerType}
-          videoUrl={bannerConfig.videoUrl}
-          posterUrl={bannerConfig.posterUrl}
-          imageUrl={bannerConfig.imageUrl}
-          caption={bannerConfig.caption}
-          fallbackImageUrl={fallbackCatImage}
-        />
-      )}
+      {!isSearching &&
+        (loading && categories.length === 0 ? (
+          <div
+            aria-hidden="true"
+            className="h-[230px] rounded-[20px] bg-[var(--skeleton-bg)] border border-[var(--border)] animate-pulse mb-4"
+          />
+        ) : (
+          <CategoryBanner
+            key={`banner-${activeCategory}`}
+            categoryName={activeCategory}
+            bannerType={bannerConfig.bannerType}
+            videoUrl={bannerConfig.videoUrl}
+            posterUrl={bannerConfig.posterUrl}
+            imageUrl={bannerConfig.imageUrl}
+            caption={bannerConfig.caption}
+            fallbackImageUrl={fallbackCatImage}
+          />
+        ))}
 
       {isSearching && (
         <div

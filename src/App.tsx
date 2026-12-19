@@ -14,6 +14,7 @@ import HomePage from './pages/site/HomePage';
 const CheckoutPage = lazy(() => import('./pages/site/CheckoutPage'));
 const OrderSuccessPage = lazy(() => import('./pages/site/OrderSuccessPage'));
 const TrackOrderPage = lazy(() => import('./pages/site/TrackOrderPage'));
+const OrderHistoryPage = lazy(() => import('./pages/site/OrderHistoryPage'));
 const RewardsPage = lazy(() => import('./pages/site/RewardsPage'));
 const NotFoundPage = lazy(() => import('./pages/site/NotFoundPage'));
 
@@ -22,6 +23,7 @@ const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'));
 const PosPage = lazy(() => import('./pages/admin/PosPage'));
 const OrdersPage = lazy(() => import('./pages/admin/OrdersPage'));
 const OrderDetailPage = lazy(() => import('./pages/admin/OrderDetailPage'));
+const CustomerHistoryPage = lazy(() => import('./pages/admin/CustomerHistoryPage'));
 const MenuManagePage = lazy(() => import('./pages/admin/MenuManagePage'));
 const BannersPage = lazy(() => import('./pages/admin/BannersPage'));
 const DealsManagePage = lazy(() => import('./pages/admin/DealsManagePage'));
@@ -66,6 +68,8 @@ export default function App() {
                     <Route path="/checkout" element={<CheckoutPage />} />
                     <Route path="/order-success/:orderNo" element={<OrderSuccessPage />} />
                     <Route path="/track" element={<TrackOrderPage />} />
+                    <Route path="/orders" element={<OrderHistoryPage />} />
+                    <Route path="/order-history" element={<OrderHistoryPage />} />
                     <Route path="/rewards" element={<RewardsPage />} />
 
                     {/* Admin Auth */}
@@ -101,6 +105,14 @@ export default function App() {
                       element={
                         <ProtectedRoute>
                           <OrderDetailPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/admin/customers"
+                      element={
+                        <ProtectedRoute>
+                          <CustomerHistoryPage />
                         </ProtectedRoute>
                       }
                     />

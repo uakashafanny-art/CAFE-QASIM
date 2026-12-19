@@ -74,6 +74,13 @@ export default function OrderSuccessPage() {
             </Link>
           )}
 
+          <Link
+            to="/orders"
+            className="block text-xs font-extrabold text-[var(--soft)] hover:text-[var(--accent-strong)] hover:underline"
+          >
+            Order History Dekhein →
+          </Link>
+
           <a
             href={`tel:${settings.phone_1.replace(/\s+/g, '')}`}
             className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] hover:opacity-90 border border-[var(--border)] text-[var(--text)] font-bold py-3.5 px-5 rounded-full text-sm transition-colors"
