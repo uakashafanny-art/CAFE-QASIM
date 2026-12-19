@@ -43,6 +43,7 @@ export default function PosPage() {
 
   const [activeTab, setActiveTab] = useState<string>('Sab');
   const [search, setSearch] = useState('');
+  const [billSaveError, setBillSaveError] = useState<string | null>(null);
   const [cart, setCart] = useState<PosCartLine[]>([]);
   const [discountType, setDiscountType] = useState<'amount' | 'percent'>('amount');
   const [discountInput, setDiscountInput] = useState('');
@@ -212,8 +213,10 @@ export default function PosPage() {
     if (cart.length === 0 || submitting || submittingRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
+    setBillSaveError(null);
+    let order: Order;
     try {
-      const order = await ordersService.createCounterOrder(
+      order = await ordersService.createCounterOrder(
         {
           items: cart.map((c) => ({ type: c.type, id: c.id, qty: c.qty })),
           discount_type: Number(discountInput) > 0 ? discountType : null,
@@ -223,20 +226,29 @@ export default function PosPage() {
         },
         user ? { id: user.id, full_name: user.full_name } : undefined
       );
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Bill save nahi ho saka';
+      setBillSaveError(`Save nahi hua — ${message}`);
+      showToast(`Save nahi hua — ${message}`, 'error');
+      submittingRef.current = false;
+      setSubmitting(false);
+      return;
+    }
 
-      setCompletedOrder(order);
-      setMobileDetailsOpen(false);
-      showToast(`Bill #${order.order_no} save ho gaya`, 'success');
+    setCompletedOrder(order);
+    setMobileDetailsOpen(false);
+    showToast(`Bill #${order.order_no} save ho gaya`, 'success');
+    submittingRef.current = false;
+    setSubmitting(false);
 
+    // Printing is a separate step: a printer error must never imply the DB save failed.
+    try {
       const printResult = await printOrder(order, settings);
       if (printResult.method === 'bluetooth') {
         showToast(`Bill #${order.order_no} Bluetooth par print ho gaya`, 'success');
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Bill save nahi ho saka', 'error');
-    } finally {
-      submittingRef.current = false;
-      setSubmitting(false);
+      showToast(err instanceof Error ? `Bill save ho gaya, lekin print nahi hua: ${err.message}` : 'Bill save ho gaya, lekin print nahi hua', 'error');
     }
   };
 
@@ -566,7 +578,9 @@ export default function PosPage() {
                         )}
                       </div>
 
-                      {renderCartLines()}
+                      {billSaveError && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{billSaveError}</p>}
+                      {billSaveError && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{billSaveError}</p>}
+                  {renderCartLines()}
                       {renderFieldsGrid('pos-mob')}
                       {renderTotalsSummary()}
                     </div>
