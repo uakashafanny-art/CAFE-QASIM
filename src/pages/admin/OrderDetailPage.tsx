@@ -13,6 +13,7 @@ import { useSettings } from '../../hooks/useMenu';
 import { getNextOnlineStatus } from '../../lib/calculations';
 import { formatPktDateTime, formatRs } from '../../lib/format';
 import { isTestOrder } from '../../lib/testOrder';
+import { shareReceiptWithWaiter } from '../../lib/waiterReceipt';
 import { ordersService } from '../../services/ordersService';
 import type { OrderStatus } from '../../types/db';
 
@@ -32,6 +33,7 @@ export default function OrderDetailPage() {
   const queryClient = useQueryClient();
 
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [sharingWaiter, setSharingWaiter] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
 
@@ -122,6 +124,23 @@ export default function OrderDetailPage() {
     }
   };
 
+  const handleWaiterWhatsApp = async () => {
+    if (!order || sharingWaiter) return;
+    setSharingWaiter(true);
+    try {
+      const res = await shareReceiptWithWaiter(order, settings);
+      if (res.method === 'share') {
+        showToast('Receipt image WhatsApp/Share par bhej di gayi!', 'success');
+      } else if (res.method === 'download_wa') {
+        showToast('Receipt PNG download ho gayi aur WhatsApp chat khul rahi hai.', 'success');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Receipt share fail ho gaya', 'error');
+    } finally {
+      setSharingWaiter(false);
+    }
+  };
+
   const nextStatus = order && order.source === 'online' ? getNextOnlineStatus(order.status) : null;
 
   const waMessages = order && order.customer_phone
@@ -209,10 +228,22 @@ export default function OrderDetailPage() {
                     <button
                       type="button"
                       onClick={handlePrint}
+                      data-testid="admin-order-receipt-print-btn"
                       className="min-h-[44px] inline-flex items-center gap-1.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-xs px-4 py-2.5 rounded-full cursor-pointer hover:opacity-90"
                     >
                       <Printer className="w-4 h-4" />
-                      <span>Print Receipt</span>
+                      <span>Receipt Print Karein</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={sharingWaiter}
+                      onClick={() => void handleWaiterWhatsApp()}
+                      data-testid="admin-order-waiter-wa-btn"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] font-bold text-xs px-4 py-2.5 rounded-full cursor-pointer hover:opacity-90 disabled:opacity-50"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>{sharingWaiter ? 'Image ban rahi...' : 'Waiter ko WhatsApp par Receipt Bhejein'}</span>
                     </button>
 
                     <button

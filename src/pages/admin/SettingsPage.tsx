@@ -35,6 +35,7 @@ export default function SettingsPage() {
   const [cafeName, setCafeName] = useState('');
   const [phone1, setPhone1] = useState('');
   const [phone2, setPhone2] = useState('');
+  const [waiterWhatsappPhone, setWaiterWhatsappPhone] = useState('');
   const [address, setAddress] = useState('');
   const [timingsText, setTimingsText] = useState('');
   const [receiptFooter, setReceiptFooter] = useState('');
@@ -92,6 +93,7 @@ export default function SettingsPage() {
     setCafeName(settings.cafe_name);
     setPhone1(settings.phone_1);
     setPhone2(settings.phone_2);
+    setWaiterWhatsappPhone(settings.waiter_whatsapp_phone ?? '');
     setAddress(settings.address);
     setTimingsText(settings.timings_text);
     setReceiptFooter(settings.receipt_footer);
@@ -107,6 +109,7 @@ export default function SettingsPage() {
         cafe_name: cafeName.trim() || 'Cafe Qasim',
         phone_1: phone1.trim(),
         phone_2: phone2.trim(),
+        waiter_whatsapp_phone: waiterWhatsappPhone.trim(),
         address: address.trim(),
         timings_text: timingsText.trim(),
         receipt_footer: receiptFooter.trim(),
@@ -200,6 +203,23 @@ export default function SettingsPage() {
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
                 />
               </div>
+            </div>
+
+            <div>
+              <label htmlFor="waiter-wa-phone" className="block text-xs font-bold text-[var(--soft)] mb-1">
+                Waiter WhatsApp Number
+              </label>
+              <input
+                id="waiter-wa-phone"
+                type="tel"
+                value={waiterWhatsappPhone}
+                onChange={(e) => setWaiterWhatsappPhone(e.target.value)}
+                placeholder="Maslan: 03001234567"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)] tabular-nums"
+              />
+              <p className="text-[11px] text-[var(--muted)] mt-1">
+                Khali hone par Cafe Phone 1 use hoga
+              </p>
             </div>
 
             <div>

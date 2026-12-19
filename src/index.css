@@ -560,10 +560,20 @@ html[data-theme="dark"] {
     left: 0 !important;
     top: 0 !important;
     width: 74mm !important;
+    max-width: none !important;
     background: #ffffff !important;
     color: #000000 !important;
-    padding: 4mm !important;
+    padding: 3mm 4mm !important;
     margin: 0 !important;
     box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  #thermal-receipt-print[data-paper-width="58"] {
+    width: 52mm !important;
+    padding: 2mm 2.5mm !important;
+    font-size: 10px !important;
+  }
+  #thermal-receipt-print[data-paper-width="80"] {
+    width: 74mm !important;
   }
 }

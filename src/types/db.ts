@@ -74,6 +74,7 @@ export interface Settings {
   cafe_name: string;
   phone_1: string;
   phone_2: string;
+  waiter_whatsapp_phone?: string | null;
   address: string;
   timings_text: string;
   receipt_footer: string;

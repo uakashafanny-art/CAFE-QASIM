@@ -7,7 +7,9 @@ import {
   clearOrderHistory,
   loadOrderHistory,
   migrateLegacyLastOrder,
+  orderHistoryEntryToOrder,
   saveOrderToHistory,
+  updateOrderHistoryStatus,
   type StorageLike,
 } from './orderHistory';
 import type { Deal, MenuItem } from '../types/db';
@@ -187,5 +189,66 @@ describe('orderHistory', () => {
       [ORDER_HISTORY_STORAGE_KEY]: '{not-valid-json',
     });
     assert.deepEqual(loadOrderHistory(storage), []);
+  });
+
+  it('updates saved order status in-place and reports whether status changed', () => {
+    const storage = createMemoryStorage();
+    saveOrderToHistory(
+      {
+        orderNo: 205,
+        createdAt: '2026-12-19T08:00:00.000Z',
+        orderType: 'delivery',
+        phone: '03003099954',
+        subtotal: 850,
+        deliveryFee: 50,
+        total: 900,
+        status: 'new',
+        items: [{ type: 'item', id: 1, name: 'Chicken Karahi Half', qty: 1, rate: 850 }],
+      },
+      storage
+    );
+
+    const first = updateOrderHistoryStatus(205, 'preparing', { storage, emit: false });
+    assert.equal(first.changed, true);
+    assert.equal(first.previousStatus, 'new');
+    assert.equal(first.entries[0].status, 'preparing');
+    assert.ok(first.entries[0].statusUpdatedAt);
+
+    const second = updateOrderHistoryStatus(205, 'preparing', { storage, emit: false });
+    assert.equal(second.changed, false);
+  });
+
+  it('converts history entries into Order objects with loyalty discount and order type tags', () => {
+    const storage = createMemoryStorage();
+    const entries = saveOrderToHistory(
+      {
+        orderNo: 301,
+        createdAt: '2026-12-19T09:00:00.000Z',
+        orderType: 'takeaway',
+        phone: '03001112233',
+        customerName: 'Bilal',
+        subtotal: 1000,
+        deliveryFee: 0,
+        discount: 100,
+        loyaltyPointsRedeemed: 200,
+        total: 900,
+        status: 'delivered',
+        items: [{ type: 'item', id: 1, name: 'Chicken Karahi Half', qty: 1, rate: 1000 }],
+      },
+      storage
+    );
+
+    const order = orderHistoryEntryToOrder(entries[0]);
+    assert.equal(order.order_no, 301);
+    assert.equal(order.customer_name, 'Bilal');
+    assert.equal(order.subtotal, 1000);
+    assert.equal(order.discount, 100);
+    assert.equal(order.delivery_fee, 0);
+    assert.equal(order.total, 900);
+    assert.equal(order.payment_status, 'paid');
+    assert.match(order.note ?? '', /\[TAKEAWAY\]/);
+    assert.match(order.note ?? '', /\[LOYALTY: -200 pts = -Rs 100\]/);
+    assert.equal(order.items?.[0].name_snapshot, 'Chicken Karahi Half');
+    assert.equal(order.items?.[0].line_total, 1000);
   });
 });

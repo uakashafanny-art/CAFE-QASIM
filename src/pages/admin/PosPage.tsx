@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
+  MessageCircle,
   Minus,
   Plus,
   Printer,
@@ -18,6 +19,7 @@ import { SEED_SETTINGS } from '../../data/seedData';
 import { useDeals, useMenu, useSettings } from '../../hooks/useMenu';
 import { calculatePosTotals } from '../../lib/calculations';
 import { formatRs } from '../../lib/format';
+import { shareReceiptWithWaiter } from '../../lib/waiterReceipt';
 import { ReceiptPrintView } from '../../printing/ReceiptPrintView';
 import { ordersService } from '../../services/ordersService';
 import type { Order } from '../../types/db';
@@ -54,6 +56,7 @@ export default function PosPage() {
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [reprinting, setReprinting] = useState(false);
+  const [sharingWaiter, setSharingWaiter] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [lastTapped, setLastTapped] = useState<{ key: string; seq: number } | null>(null);
   const tapTimerRef = useRef<number | null>(null);
@@ -322,6 +325,23 @@ export default function PosPage() {
     }
   };
 
+  const handleWaiterWhatsApp = async () => {
+    if (!completedOrder || sharingWaiter) return;
+    setSharingWaiter(true);
+    try {
+      const res = await shareReceiptWithWaiter(completedOrder, settings);
+      if (res.method === 'share') {
+        showToast('Receipt image WhatsApp/Share par bhej di gayi!', 'success');
+      } else if (res.method === 'download_wa') {
+        showToast('Receipt PNG download ho gayi aur WhatsApp chat khul rahi hai.', 'success');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Receipt share fail ho gaya', 'error');
+    } finally {
+      setSharingWaiter(false);
+    }
+  };
+
   const totalQty = activeCart.reduce((s, l) => s + l.qty, 0);
 
   const renderCartLines = () => (
@@ -558,22 +578,32 @@ export default function PosPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:flex items-center gap-2.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   <button
                     type="button"
                     onClick={handleReprint}
                     disabled={reprinting}
-                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 sm:px-5 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-sm cursor-pointer active:scale-95 transition-transform disabled:opacity-50"
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-[48px] px-4 sm:px-5 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-sm cursor-pointer active:scale-95 transition-transform disabled:opacity-50 whitespace-nowrap"
                   >
-                    <Printer className="w-4 h-4 text-[var(--accent-strong)]" />
+                    <Printer className="w-4 h-4 text-[var(--accent-strong)] shrink-0" />
                     <span>{reprinting ? 'Printing...' : 'Dobara Print'}</span>
                   </button>
                   <button
                     type="button"
-                    onClick={resetForNewBill}
-                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 sm:px-6 rounded-full bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm shadow-lg cursor-pointer active:scale-95 transition-transform"
+                    onClick={() => void handleWaiterWhatsApp()}
+                    disabled={sharingWaiter}
+                    data-testid="pos-waiter-wa-btn"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-4 sm:px-5 rounded-full bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] font-black text-xs sm:text-sm cursor-pointer active:scale-95 transition-transform disabled:opacity-50 whitespace-nowrap"
                   >
-                    <RotateCcw className="w-4 h-4" />
+                    <MessageCircle className="w-4 h-4 shrink-0" />
+                    <span>{sharingWaiter ? 'Image ban rahi...' : 'Waiter ko WhatsApp par Receipt Bhejein'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetForNewBill}
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-[48px] px-5 sm:px-6 rounded-full bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm shadow-lg cursor-pointer active:scale-95 transition-transform whitespace-nowrap"
+                  >
+                    <RotateCcw className="w-4 h-4 shrink-0" />
                     <span>Naya Bill</span>
                   </button>
                 </div>

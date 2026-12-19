@@ -1,8 +1,9 @@
 import { LAST_ORDER_STORAGE_KEY, type SavedOrderEntry } from './customerHelpers';
-import type { Deal, MenuItem } from '../types/db';
+import type { Deal, MenuItem, Order, OrderStatus } from '../types/db';
 
 export const ORDER_HISTORY_STORAGE_KEY = 'cafe_qasim_order_history_v1';
 export const ORDER_HISTORY_MIGRATED_KEY = 'cafe_qasim_order_history_migrated_v1';
+export const ORDER_HISTORY_EVENT = 'cafe-qasim-order-history-updated';
 export const LEGACY_ORDER_ID = 'legacy-last-order';
 export const MAX_ORDER_HISTORY_ENTRIES = 50;
 
@@ -30,8 +31,27 @@ export interface OrderHistoryEntry {
   phone: string;
   total: number;
   items: OrderHistoryItem[];
+  customerName?: string;
+  customerAddress?: string;
+  subtotal?: number;
+  deliveryFee?: number;
+  discount?: number;
+  loyaltyPointsRedeemed?: number;
+  paymentMethod?: string;
+  status?: OrderStatus;
+  statusUpdatedAt?: string;
   isLegacy?: boolean;
 }
+
+const VALID_STATUSES: ReadonlySet<string> = new Set([
+  'new',
+  'preparing',
+  'ready',
+  'out_for_delivery',
+  'delivered',
+  'completed',
+  'cancelled',
+]);
 
 function getDefaultStorage(): StorageLike | null {
   try {
@@ -42,6 +62,32 @@ function getDefaultStorage(): StorageLike | null {
     // ignore storage errors (private mode / blocked storage)
   }
   return null;
+}
+
+function emitOrderHistoryEvent(): void {
+  try {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent(ORDER_HISTORY_EVENT));
+    }
+  } catch {
+    // ignore SSR / non-DOM test environments
+  }
+}
+
+export function subscribeOrderHistory(onChange: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handleCustom = () => onChange();
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === null || e.key === ORDER_HISTORY_STORAGE_KEY || e.key === LAST_ORDER_STORAGE_KEY) {
+      onChange();
+    }
+  };
+  window.addEventListener(ORDER_HISTORY_EVENT, handleCustom);
+  window.addEventListener('storage', handleStorage);
+  return () => {
+    window.removeEventListener(ORDER_HISTORY_EVENT, handleCustom);
+    window.removeEventListener('storage', handleStorage);
+  };
 }
 
 function clampQty(raw: number): number {
@@ -57,6 +103,10 @@ function sanitizeAmount(raw: number): number {
 function normalizeOrderType(raw: unknown): OrderHistoryType {
   if (raw === 'takeaway' || raw === 'table' || raw === 'delivery') return raw;
   return 'delivery';
+}
+
+function sanitizeStatus(raw: unknown): OrderStatus | undefined {
+  return typeof raw === 'string' && VALID_STATUSES.has(raw) ? (raw as OrderStatus) : undefined;
 }
 
 function sanitizeItem(raw: unknown): OrderHistoryItem | null {
@@ -96,6 +146,7 @@ function sanitizeEntry(raw: unknown): OrderHistoryEntry | null {
     typeof obj.total === 'number' && Number.isFinite(obj.total) && obj.total >= 0
       ? Math.round(obj.total)
       : computedTotal;
+  const status = sanitizeStatus(obj.status);
   return {
     id,
     orderNo,
@@ -104,6 +155,29 @@ function sanitizeEntry(raw: unknown): OrderHistoryEntry | null {
     phone: typeof obj.phone === 'string' ? obj.phone.trim() : '',
     total,
     items,
+    ...(typeof obj.customerName === 'string' && obj.customerName.trim()
+      ? { customerName: obj.customerName.trim() }
+      : {}),
+    ...(typeof obj.customerAddress === 'string' && obj.customerAddress.trim()
+      ? { customerAddress: obj.customerAddress.trim() }
+      : {}),
+    ...(typeof obj.subtotal === 'number' && Number.isFinite(obj.subtotal)
+      ? { subtotal: sanitizeAmount(obj.subtotal) }
+      : {}),
+    ...(typeof obj.deliveryFee === 'number' && Number.isFinite(obj.deliveryFee)
+      ? { deliveryFee: sanitizeAmount(obj.deliveryFee) }
+      : {}),
+    ...(typeof obj.discount === 'number' && Number.isFinite(obj.discount)
+      ? { discount: sanitizeAmount(obj.discount) }
+      : {}),
+    ...(typeof obj.loyaltyPointsRedeemed === 'number' && Number.isFinite(obj.loyaltyPointsRedeemed) && obj.loyaltyPointsRedeemed > 0
+      ? { loyaltyPointsRedeemed: Math.round(obj.loyaltyPointsRedeemed) }
+      : {}),
+    ...(typeof obj.paymentMethod === 'string' && obj.paymentMethod.trim()
+      ? { paymentMethod: obj.paymentMethod.trim() }
+      : {}),
+    ...(status ? { status } : {}),
+    ...(typeof obj.statusUpdatedAt === 'string' ? { statusUpdatedAt: obj.statusUpdatedAt } : {}),
     ...(obj.isLegacy ? { isLegacy: true } : {}),
   };
 }
@@ -135,7 +209,6 @@ export function dedupeAndSortHistory(entries: OrderHistoryEntry[]): OrderHistory
     if (seenIds.has(e.id)) continue;
     if (e.orderNo !== null && seenOrderNos.has(e.orderNo)) continue;
     if (e.isLegacy && nonLegacySignatures.has(orderHistorySignature(e.items))) {
-      // Skip legacy duplicate when the exact same order already exists in history
       continue;
     }
     seenIds.add(e.id);
@@ -162,11 +235,12 @@ export function loadOrderHistory(storage: StorageLike | null = getDefaultStorage
   }
 }
 
-function writeOrderHistory(entries: OrderHistoryEntry[], storage: StorageLike | null): void {
+function writeOrderHistory(entries: OrderHistoryEntry[], storage: StorageLike | null, emit = true): void {
   if (!storage) return;
   try {
     const cleaned = dedupeAndSortHistory(entries);
     storage.setItem(ORDER_HISTORY_STORAGE_KEY, JSON.stringify(cleaned));
+    if (emit) emitOrderHistoryEvent();
   } catch {
     // ignore storage errors
   }
@@ -181,10 +255,26 @@ export function saveOrderToHistory(
     phone: string;
     total: number;
     items: OrderHistoryItem[];
+    customerName?: string;
+    customerAddress?: string;
+    subtotal?: number;
+    deliveryFee?: number;
+    discount?: number;
+    loyaltyPointsRedeemed?: number;
+    paymentMethod?: string;
+    status?: OrderStatus;
   },
   storage: StorageLike | null = getDefaultStorage()
 ): OrderHistoryEntry[] {
   const cleanOrderNo = Math.round(input.orderNo);
+  const items = input.items.map((it) => ({
+    type: it.type,
+    id: Math.round(it.id),
+    name: it.name.trim() || `${it.type === 'deal' ? 'Deal' : 'Item'} #${it.id}`,
+    qty: clampQty(it.qty),
+    rate: sanitizeAmount(it.rate),
+  }));
+  const computedSubtotal = items.reduce((s, it) => s + it.rate * it.qty, 0);
   const entry: OrderHistoryEntry = {
     id: input.id?.trim() || `ord-${cleanOrderNo}`,
     orderNo: Number.isFinite(cleanOrderNo) && cleanOrderNo > 0 ? cleanOrderNo : null,
@@ -192,20 +282,141 @@ export function saveOrderToHistory(
     orderType: normalizeOrderType(input.orderType),
     phone: input.phone.trim(),
     total: sanitizeAmount(input.total),
-    items: input.items.map((it) => ({
-      type: it.type,
-      id: Math.round(it.id),
-      name: it.name.trim() || `${it.type === 'deal' ? 'Deal' : 'Item'} #${it.id}`,
-      qty: clampQty(it.qty),
-      rate: sanitizeAmount(it.rate),
-    })),
+    items,
+    subtotal: input.subtotal !== undefined ? sanitizeAmount(input.subtotal) : computedSubtotal,
+    ...(input.deliveryFee !== undefined ? { deliveryFee: sanitizeAmount(input.deliveryFee) } : {}),
+    ...(input.discount !== undefined ? { discount: sanitizeAmount(input.discount) } : {}),
+    ...(input.loyaltyPointsRedeemed && input.loyaltyPointsRedeemed > 0
+      ? { loyaltyPointsRedeemed: Math.round(input.loyaltyPointsRedeemed) }
+      : {}),
+    ...(input.customerName?.trim() ? { customerName: input.customerName.trim() } : {}),
+    ...(input.customerAddress?.trim() ? { customerAddress: input.customerAddress.trim() } : {}),
+    paymentMethod: input.paymentMethod?.trim() || 'cash',
+    status: input.status ?? 'new',
   };
 
   if (entry.items.length === 0) return loadOrderHistory(storage);
   const current = loadOrderHistory(storage);
   const next = dedupeAndSortHistory([entry, ...current]);
-  writeOrderHistory(next, storage);
+  writeOrderHistory(next, storage, true);
   return next;
+}
+
+/**
+ * Updates the saved status of a history entry matching `orderNo`.
+ * Returns `{ entries, changed, previousStatus }`.
+ */
+export function updateOrderHistoryStatus(
+  orderNo: number,
+  nextStatus: OrderStatus,
+  options: {
+    storage?: StorageLike | null;
+    deliveryFee?: number;
+    discount?: number;
+    total?: number;
+    emit?: boolean;
+  } = {}
+): { entries: OrderHistoryEntry[]; changed: boolean; previousStatus: OrderStatus | null } {
+  const storage = options.storage === undefined ? getDefaultStorage() : options.storage;
+  const shouldEmit = options.emit ?? true;
+  if (!storage || !Number.isFinite(orderNo) || orderNo <= 0) {
+    return { entries: loadOrderHistory(storage), changed: false, previousStatus: null };
+  }
+
+  const current = loadOrderHistory(storage);
+  let changed = false;
+  let previousStatus: OrderStatus | null = null;
+
+  const updated = current.map((entry) => {
+    if (entry.orderNo !== Math.round(orderNo)) return entry;
+    previousStatus = entry.status ?? 'new';
+    const statusDiff = entry.status !== nextStatus;
+    const feeDiff = options.deliveryFee !== undefined && options.deliveryFee !== entry.deliveryFee;
+    const discDiff = options.discount !== undefined && options.discount !== entry.discount;
+    const totalDiff = options.total !== undefined && options.total !== entry.total;
+    if (!statusDiff && !feeDiff && !discDiff && !totalDiff) return entry;
+    changed = true;
+    return {
+      ...entry,
+      status: nextStatus,
+      ...(statusDiff ? { statusUpdatedAt: new Date().toISOString() } : {}),
+      ...(options.deliveryFee !== undefined ? { deliveryFee: sanitizeAmount(options.deliveryFee) } : {}),
+      ...(options.discount !== undefined ? { discount: sanitizeAmount(options.discount) } : {}),
+      ...(options.total !== undefined ? { total: sanitizeAmount(options.total) } : {}),
+    };
+  });
+
+  if (changed) {
+    writeOrderHistory(updated, storage, shouldEmit);
+  }
+
+  return { entries: updated, changed, previousStatus };
+}
+
+/**
+ * Converts a customer OrderHistoryEntry into an Order object compatible with
+ * the shared thermal ReceiptPrintView & ReceiptModal components.
+ */
+export function orderHistoryEntryToOrder(entry: OrderHistoryEntry): Order {
+  const subtotal =
+    entry.subtotal !== undefined
+      ? sanitizeAmount(entry.subtotal)
+      : entry.items.reduce((s, it) => s + it.rate * it.qty, 0);
+  const deliveryFee = entry.deliveryFee ?? 0;
+  const discount = entry.discount ?? 0;
+  const total = entry.total > 0 ? entry.total : Math.max(0, subtotal - discount + deliveryFee);
+
+  const noteParts: string[] = [];
+  if (entry.orderType === 'takeaway') noteParts.push('[TAKEAWAY]');
+  if (entry.orderType === 'table') noteParts.push('[DINE-IN TABLE]');
+  if (entry.loyaltyPointsRedeemed && entry.loyaltyPointsRedeemed > 0 && discount > 0) {
+    noteParts.push(`[LOYALTY: -${entry.loyaltyPointsRedeemed} pts = -Rs ${discount}]`);
+  }
+
+  return {
+    id: entry.id,
+    order_no: entry.orderNo ?? 0,
+    source: 'online',
+    status: entry.status ?? 'new',
+    payment_method: 'cash',
+    payment_status:
+      entry.status === 'delivered' || entry.status === 'completed'
+        ? 'paid'
+        : entry.status === 'cancelled'
+          ? 'cancelled'
+          : 'pending',
+    customer_name: entry.customerName ?? null,
+    customer_phone: entry.phone || null,
+    customer_address:
+      entry.customerAddress ??
+      (entry.orderType === 'takeaway' ? 'Takeaway — Cafe Counter Pickup' : null),
+    note: noteParts.length > 0 ? noteParts.join(' ') : null,
+    subtotal,
+    discount,
+    delivery_fee: deliveryFee,
+    total,
+    amount_received: null,
+    change_given: null,
+    cancel_reason: null,
+    cancelled_by: null,
+    cancelled_at: null,
+    created_by: null,
+    updated_by: null,
+    business_date: entry.createdAt.slice(0, 10),
+    created_at: entry.createdAt,
+    updated_at: entry.statusUpdatedAt ?? entry.createdAt,
+    items: entry.items.map((it, idx) => ({
+      id: idx + 1,
+      order_id: entry.id,
+      item_type: it.type,
+      menu_item_id: it.type === 'item' ? it.id : null,
+      deal_id: it.type === 'deal' ? it.id : null,
+      name_snapshot: it.name,
+      rate_snapshot: it.rate,
+      quantity: it.qty,
+      line_total: it.rate * it.qty,
+    })),
+  };
 }
 
 function readLegacyEntriesFromStorage(storage: StorageLike | null): SavedOrderEntry[] {
@@ -293,11 +504,6 @@ function resolveLegacyItems(
   return { items, total, resolvedAllNames };
 }
 
-/**
- * Idempotently migrates legacy `cafe_qasim_last_order_v1` data into
- * `cafe_qasim_order_history_v1` without creating duplicates or resurrecting
- * after a user clears history.
- */
 export function migrateLegacyLastOrder(options: {
   liveItems?: MenuItem[];
   liveDeals?: Deal[];
@@ -311,7 +517,6 @@ export function migrateLegacyLastOrder(options: {
   const current = loadOrderHistory(storage);
   const legacy = readLegacyEntriesFromStorage(storage);
 
-  // If a legacy entry already exists and live menu just loaded, enrich its names/prices once.
   const existingLegacyIdx = current.findIndex((e) => e.id === LEGACY_ORDER_ID && e.isLegacy);
   if (existingLegacyIdx !== -1 && (liveItems.length > 0 || liveDeals.length > 0)) {
     const existing = current[existingLegacyIdx];
@@ -324,9 +529,10 @@ export function migrateLegacyLastOrder(options: {
       next[existingLegacyIdx] = {
         ...existing,
         items: resolved.items,
+        subtotal: resolved.total,
         total: resolved.total,
       };
-      writeOrderHistory(next, storage);
+      writeOrderHistory(next, storage, false);
       return dedupeAndSortHistory(next);
     }
   }
@@ -361,13 +567,14 @@ export function migrateLegacyLastOrder(options: {
     createdAt: new Date(0).toISOString(),
     orderType: 'delivery',
     phone: '',
+    subtotal: resolved.total,
     total: resolved.total,
     items: resolved.items,
     isLegacy: true,
   };
 
   const next = dedupeAndSortHistory([...current, legacyEntry]);
-  writeOrderHistory(next, storage);
+  writeOrderHistory(next, storage, false);
   return next;
 }
 
@@ -375,8 +582,8 @@ export function clearOrderHistory(storage: StorageLike | null = getDefaultStorag
   if (!storage) return;
   try {
     storage.removeItem(ORDER_HISTORY_STORAGE_KEY);
-    // Keep migrated marker so clearing history does not resurrect legacy last_order data
     storage.setItem(ORDER_HISTORY_MIGRATED_KEY, '1');
+    emitOrderHistoryEvent();
   } catch {
     // ignore
   }

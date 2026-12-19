@@ -661,6 +661,8 @@ export const ordersService = {
           orderTotalRs: done.total,
         });
       }
+      const changedOrder = loadMockDb().orders.find((o) => o.id === orderId);
+      if (changedOrder) emitMockOrderEvent(changedOrder);
       return;
     }
 
@@ -756,6 +758,8 @@ export const ordersService = {
           staffUser,
         });
       }
+      const changedOrder = loadMockDb().orders.find((o) => o.id === orderId);
+      if (changedOrder) emitMockOrderEvent(changedOrder);
       return;
     }
 
@@ -834,6 +838,8 @@ export const ordersService = {
           staffUser,
         });
       }
+      const changedOrder = loadMockDb().orders.find((o) => o.id === orderId);
+      if (changedOrder) emitMockOrderEvent(changedOrder);
       return;
     }
 

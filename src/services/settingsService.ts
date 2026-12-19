@@ -10,6 +10,32 @@ import type { Settings } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
 
 const HERO_OVERRIDE_KEY = 'cafe_qasim_hero_overrides_v1';
+const WAITER_WA_OVERRIDE_KEY = 'cafe_qasim_waiter_whatsapp_v1';
+
+function readWaiterPhoneOverride(): string {
+  try {
+    return window.localStorage.getItem(WAITER_WA_OVERRIDE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function writeWaiterPhoneOverride(phone: string): void {
+  try {
+    window.localStorage.setItem(WAITER_WA_OVERRIDE_KEY, phone);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function mergeOptionalSettingsOverrides(row: Settings): Settings {
+  const merged = mergeMissingHeroOverrides(row);
+  if (!('waiter_whatsapp_phone' in row)) {
+    const saved = readWaiterPhoneOverride();
+    return { ...merged, waiter_whatsapp_phone: saved || null };
+  }
+  return merged;
+}
 
 type HeroFieldKey = (typeof HERO_OPTIONAL_COLUMNS)[number];
 type HeroFields = Pick<Settings, HeroFieldKey>;
@@ -92,10 +118,14 @@ export const settingsService = {
     }
 
     markSupabaseReady();
-    return mergeMissingHeroOverrides(data as Settings);
+    return mergeOptionalSettingsOverrides(data as Settings);
   },
 
   async update(patch: Partial<Settings>): Promise<Settings> {
+    if ('waiter_whatsapp_phone' in patch) {
+      writeWaiterPhoneOverride((patch.waiter_whatsapp_phone ?? '').trim());
+    }
+
     const client = await getReadySupabase();
     if (!client) {
       let updated!: Settings;
@@ -120,14 +150,26 @@ export const settingsService = {
       .single();
 
     if (error) {
-      if (isHeroColumnMissingError(error)) {
-        // Check which columns actually exist in the live row so existing ones (e.g. hero_image_url) still persist in Supabase.
+      const msg = (error.message || '').toLowerCase();
+      const missingWaiterCol =
+        'waiter_whatsapp_phone' in dbPatch &&
+        (msg.includes('waiter_whatsapp_phone') || error.code === 'PGRST204' || error.code === '42703');
+
+      if (isHeroColumnMissingError(error) || missingWaiterCol) {
+        const { waiter_whatsapp_phone: waiterPhone, ...withoutWaiter } = dbPatch;
         const currentRowRes = await client.from('settings').select('*').eq('id', 1).single();
+        const hasWaiterInDb = currentRowRes.data
+          ? 'waiter_whatsapp_phone' in (currentRowRes.data as Record<string, unknown>)
+          : false;
         const missingCols = currentRowRes.data
           ? HERO_OPTIONAL_COLUMNS.filter((col) => !(col in (currentRowRes.data as Record<string, unknown>)))
           : [...HERO_OPTIONAL_COLUMNS];
 
-        const { heroPatch, corePatch, hasHeroFields } = splitHeroPatch(dbPatch, missingCols);
+        const basePatch: Partial<Settings> = hasWaiterInDb
+          ? { ...withoutWaiter, waiter_whatsapp_phone: waiterPhone }
+          : withoutWaiter;
+
+        const { heroPatch, corePatch, hasHeroFields } = splitHeroPatch(basePatch, missingCols);
         if (hasHeroFields) {
           writeLocalHeroOverrides(heroPatch);
         }
@@ -139,14 +181,18 @@ export const settingsService = {
             .select()
             .single();
           if (retryErr) throw new Error(retryErr.message);
-          return mergeMissingHeroOverrides(retryData as Settings);
+          return mergeOptionalSettingsOverrides(retryData as Settings);
         }
         const current = await this.get();
-        return { ...current, ...heroPatch };
+        return {
+          ...current,
+          ...heroPatch,
+          ...('waiter_whatsapp_phone' in patch ? { waiter_whatsapp_phone: waiterPhone ?? null } : {}),
+        };
       }
       throw new Error(error.message);
     }
 
-    return mergeMissingHeroOverrides(data as Settings);
+    return mergeOptionalSettingsOverrides(data as Settings);
   },
 };

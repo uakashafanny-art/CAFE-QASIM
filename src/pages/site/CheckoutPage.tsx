@@ -167,12 +167,20 @@ export default function CheckoutPage() {
           qty: it.qty,
         }))
       );
-      saveOrderToHistory({
+      const historyEntry = {
         orderNo: res.order_no,
         createdAt: new Date().toISOString(),
         orderType,
         phone: phone.trim(),
         total: res.total,
+        customerName: name.trim(),
+        customerAddress: orderType === 'table' ? `Table: ${address.trim()}` : effectiveAddress,
+        subtotal,
+        deliveryFee,
+        discount: loyaltyDiscount,
+        loyaltyPointsRedeemed: activeRedeemPoints > 0 ? activeRedeemPoints : undefined,
+        paymentMethod: 'cash',
+        status: 'new' as const,
         items: items.map((it) => ({
           type: it.type,
           id: it.id,
@@ -180,7 +188,8 @@ export default function CheckoutPage() {
           qty: it.qty,
           rate: it.rate,
         })),
-      });
+      };
+      saveOrderToHistory(historyEntry);
       clearCart();
       showToast(`Order #${res.order_no} cafe ko bhej diya gaya!`, 'success');
       navigate(`/order-success/${res.order_no}`, {
@@ -190,6 +199,10 @@ export default function CheckoutPage() {
           loyaltyDiscount,
           pointsRedeemed: activeRedeemPoints,
           estimatedPointsEarned,
+          orderEntry: {
+            id: `ord-${res.order_no}`,
+            ...historyEntry,
+          },
         },
       });
     } catch (err) {

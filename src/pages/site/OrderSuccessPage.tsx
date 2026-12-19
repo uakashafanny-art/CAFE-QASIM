@@ -1,8 +1,15 @@
-import { CheckCircle2, Phone, Search } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { CheckCircle2, Phone, Printer, Search } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
+import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
 import { formatRs } from '../../lib/format';
+import {
+  loadOrderHistory,
+  orderHistoryEntryToOrder,
+  type OrderHistoryEntry,
+} from '../../lib/orderHistory';
 
 export default function OrderSuccessPage() {
   const { orderNo } = useParams<{ orderNo: string }>();
@@ -13,9 +20,23 @@ export default function OrderSuccessPage() {
     loyaltyDiscount?: number;
     pointsRedeemed?: number;
     estimatedPointsEarned?: number;
+    orderEntry?: OrderHistoryEntry;
   } | null) ?? null;
   const { data: settingsData } = useSettings();
   const settings = settingsData ?? SEED_SETTINGS;
+  const [receiptOpen, setReceiptOpen] = useState(false);
+
+  const printableOrder = useMemo(() => {
+    if (state?.orderEntry) {
+      return orderHistoryEntryToOrder(state.orderEntry);
+    }
+    const parsedNo = Number((orderNo ?? '').replace(/[^0-9]/g, ''));
+    if (parsedNo > 0) {
+      const fromHistory = loadOrderHistory().find((e) => e.orderNo === parsedNo);
+      if (fromHistory) return orderHistoryEntryToOrder(fromHistory);
+    }
+    return null;
+  }, [state?.orderEntry, orderNo]);
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex items-center justify-center p-4 transition-colors">
@@ -65,6 +86,18 @@ export default function OrderSuccessPage() {
             Order Track Karein
           </Link>
 
+          {printableOrder && (
+            <button
+              type="button"
+              onClick={() => setReceiptOpen(true)}
+              data-testid="success-print-receipt-btn"
+              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] hover:opacity-90 border border-[var(--accent)]/40 text-[var(--price)] font-black py-3.5 px-5 rounded-full text-sm cursor-pointer transition-colors"
+            >
+              <Printer className="w-4 h-4" aria-hidden="true" />
+              Receipt Print Karein
+            </button>
+          )}
+
           {state?.phone && (
             <Link
               to={`/rewards?phone=${encodeURIComponent(state.phone)}`}
@@ -97,6 +130,14 @@ export default function OrderSuccessPage() {
           </Link>
         </div>
       </div>
+
+      <ReceiptModal
+        order={receiptOpen ? printableOrder : null}
+        settings={settings}
+        mode="customer"
+        title={`Order #${orderNo} Receipt`}
+        onClose={() => setReceiptOpen(false)}
+      />
     </div>
   );
 }

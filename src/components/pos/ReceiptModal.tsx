@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Bluetooth, CheckCircle2, Printer, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Bluetooth, CheckCircle2, MessageCircle, Printer, X } from 'lucide-react';
 import { usePrinter } from '../../context/PrinterContext';
 import { useToast } from '../../context/ToastContext';
+import { shareReceiptWithWaiter } from '../../lib/waiterReceipt';
 import { ReceiptPrintView } from '../../printing/ReceiptPrintView';
 import type { Order, Settings } from '../../types/db';
 
@@ -9,22 +10,39 @@ interface ReceiptModalProps {
   order: Order | null;
   settings: Settings;
   title?: string;
+  mode?: 'admin' | 'customer';
   onClose: () => void;
   onNewBill?: () => void;
 }
 
-export function ReceiptModal({ order, settings, title, onClose, onNewBill }: ReceiptModalProps) {
+export function ReceiptModal({
+  order,
+  settings,
+  title,
+  mode = 'admin',
+  onClose,
+  onNewBill,
+}: ReceiptModalProps) {
   const { connected, printOrder } = usePrinter();
   const { showToast } = useToast();
   const [printing, setPrinting] = useState(false);
+  const [sharingWaiter, setSharingWaiter] = useState(false);
   const [copyType, setCopyType] = useState<'customer' | 'kitchen'>('customer');
+  const [paperWidth, setPaperWidth] = useState<58 | 80>(settings.paper_width_mm === 58 ? 58 : 80);
+
+  useEffect(() => {
+    setPaperWidth(settings.paper_width_mm === 58 ? 58 : 80);
+  }, [settings.paper_width_mm, order?.id]);
 
   if (!order) return null;
+
+  const isCustomer = mode === 'customer';
+  const effectiveSettings: Settings = { ...settings, paper_width_mm: paperWidth };
 
   const handleBluetoothPrint = async () => {
     setPrinting(true);
     try {
-      const res = await printOrder(order, settings, copyType);
+      const res = await printOrder(order, effectiveSettings, copyType);
       if (res.method === 'bluetooth') {
         showToast(
           copyType === 'kitchen'
@@ -42,6 +60,22 @@ export function ReceiptModal({ order, settings, title, onClose, onNewBill }: Rec
     }
   };
 
+  const handleWaiterShare = async () => {
+    setSharingWaiter(true);
+    try {
+      const res = await shareReceiptWithWaiter(order, effectiveSettings);
+      if (res.method === 'share') {
+        showToast('Receipt image WhatsApp/Share par bhej di gayi!', 'success');
+      } else if (res.method === 'download_wa') {
+        showToast('Receipt PNG download ho gayi aur WhatsApp chat khul rahi hai.', 'success');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Receipt share fail ho gaya', 'error');
+    } finally {
+      setSharingWaiter(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-[100] bg-[var(--overlay-bg)] flex items-center justify-center p-4 overflow-y-auto"
@@ -56,94 +90,158 @@ export function ReceiptModal({ order, settings, title, onClose, onNewBill }: Rec
         className="w-full max-w-md bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-2xl animate-sheet-up my-auto"
       >
         <div className="flex items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-[var(--success)]" />
-            <h2 className="text-lg font-black text-[var(--text)]">
-              {title || `Bill #${order.order_no} Save Ho Gaya`}
+          <div className="flex items-center gap-2 min-w-0">
+            <CheckCircle2 className="w-5 h-5 text-[var(--success)] shrink-0" />
+            <h2 className="text-base sm:text-lg font-black text-[var(--text)] truncate">
+              {title || (isCustomer ? `Order #${order.order_no || '—'} Receipt` : `Bill #${order.order_no} Save Ho Gaya`)}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close receipt modal"
-            className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 bg-[var(--citem-bg)] border border-[var(--border)] rounded-xl p-1 mb-3">
-          <button
-            type="button"
-            onClick={() => setCopyType('customer')}
-            className={`min-h-[44px] py-2 rounded-lg text-xs font-black cursor-pointer transition-colors ${
-              copyType === 'customer'
-                ? 'bg-[var(--accent-strong)] text-white'
-                : 'text-[var(--soft)] hover:text-[var(--text)]'
-            }`}
-          >
-            Customer Copy
-          </button>
-          <button
-            type="button"
-            onClick={() => setCopyType('kitchen')}
-            className={`min-h-[44px] py-2 rounded-lg text-xs font-black cursor-pointer transition-colors ${
-              copyType === 'kitchen'
-                ? 'bg-[var(--accent-strong)] text-white'
-                : 'text-[var(--soft)] hover:text-[var(--text)]'
-            }`}
-          >
-            Kitchen Copy (KOT)
-          </button>
+        {/* Paper width selector (58mm / 80mm) */}
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <span className="text-xs font-bold text-[var(--muted)]">Paper Size</span>
+          <div className="inline-flex bg-[var(--citem-bg)] border border-[var(--border)] rounded-lg p-0.5">
+            {([58, 80] as const).map((mm) => (
+              <button
+                key={mm}
+                type="button"
+                onClick={() => setPaperWidth(mm)}
+                className={`min-h-[36px] px-3 py-1 rounded-md text-xs font-black cursor-pointer transition-colors ${
+                  paperWidth === mm
+                    ? 'bg-[var(--accent-strong)] text-white'
+                    : 'text-[var(--soft)] hover:text-[var(--text)]'
+                }`}
+              >
+                {mm}mm
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="max-h-[52vh] overflow-y-auto rounded-xl bg-[var(--bg)] p-3 border border-[var(--border)]">
-          <ReceiptPrintView order={order} settings={settings} copyType={copyType} />
+        {!isCustomer && (
+          <div className="grid grid-cols-2 gap-1.5 bg-[var(--citem-bg)] border border-[var(--border)] rounded-xl p-1 mb-3">
+            <button
+              type="button"
+              onClick={() => setCopyType('customer')}
+              className={`min-h-[44px] py-2 rounded-lg text-xs font-black cursor-pointer transition-colors ${
+                copyType === 'customer'
+                  ? 'bg-[var(--accent-strong)] text-white'
+                  : 'text-[var(--soft)] hover:text-[var(--text)]'
+              }`}
+            >
+              Customer Copy
+            </button>
+            <button
+              type="button"
+              onClick={() => setCopyType('kitchen')}
+              className={`min-h-[44px] py-2 rounded-lg text-xs font-black cursor-pointer transition-colors ${
+                copyType === 'kitchen'
+                  ? 'bg-[var(--accent-strong)] text-white'
+                  : 'text-[var(--soft)] hover:text-[var(--text)]'
+              }`}
+            >
+              Kitchen Copy (KOT)
+            </button>
+          </div>
+        )}
+
+        <div className="max-h-[50vh] overflow-y-auto rounded-xl bg-[var(--bg)] p-3 border border-[var(--border)]">
+          <ReceiptPrintView
+            order={order}
+            settings={effectiveSettings}
+            copyType={isCustomer ? 'customer' : copyType}
+          />
         </div>
 
-        <div className="mt-2.5 text-[11px] font-bold text-center text-[var(--muted)]">
-          {connected
-            ? `Bluetooth printer connected (${settings.paper_width_mm}mm)`
-            : `Browser Print fallback active (${settings.paper_width_mm}mm) — direct hardware printer test cafe PC par baqi hai.`}
-        </div>
+        {!isCustomer && (
+          <div className="mt-2.5 text-[11px] font-bold text-center text-[var(--muted)]">
+            {connected
+              ? `Bluetooth printer connected (${paperWidth}mm)`
+              : `Browser Print fallback active (${paperWidth}mm) — direct hardware printer test cafe PC par baqi hai.`}
+          </div>
+        )}
 
-        <div className="grid grid-cols-2 gap-2.5 mt-4">
-          <button
-            type="button"
-            onClick={handleBluetoothPrint}
-            disabled={printing}
-            className="inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-sm py-3 px-4 rounded-xl cursor-pointer disabled:opacity-50"
-          >
-            {connected ? <Bluetooth className="w-4 h-4 text-[var(--success)]" /> : <Printer className="w-4 h-4" />}
-            <span>{printing ? 'Printing...' : 'Dobara Print'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-sm py-3 px-4 rounded-xl cursor-pointer"
-          >
-            <Printer className="w-4 h-4 text-[var(--accent-strong)]" />
-            <span>System Print</span>
-          </button>
-        </div>
-
-        {onNewBill ? (
-          <button
-            type="button"
-            onClick={onNewBill}
-            className="w-full mt-3 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-base py-3.5 rounded-xl cursor-pointer"
-          >
-            Naya Bill Banayein
-          </button>
+        {isCustomer ? (
+          <div className="mt-4 space-y-2.5">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              data-testid="receipt-modal-print-btn"
+              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm py-3 px-4 rounded-xl cursor-pointer"
+            >
+              <Printer className="w-4 h-4" />
+              <span>Receipt Print Karein ({paperWidth}mm)</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full min-h-[44px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-sm py-2.5 rounded-xl cursor-pointer"
+            >
+              Band Karein
+            </button>
+          </div>
         ) : (
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full mt-3 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm py-3 rounded-xl cursor-pointer"
-          >
-            Band Karein
-          </button>
+          <>
+            <div className="grid grid-cols-2 gap-2.5 mt-4">
+              <button
+                type="button"
+                onClick={handleBluetoothPrint}
+                disabled={printing}
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-sm py-3 px-4 rounded-xl cursor-pointer disabled:opacity-50"
+              >
+                {connected ? <Bluetooth className="w-4 h-4 text-[var(--success)]" /> : <Printer className="w-4 h-4" />}
+                <span>{printing ? 'Printing...' : 'Dobara Print'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                data-testid="receipt-modal-print-btn"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-sm py-3 px-4 rounded-xl cursor-pointer"
+              >
+                <Printer className="w-4 h-4 text-[var(--accent-strong)]" />
+                <span>System Print</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={sharingWaiter}
+              onClick={() => void handleWaiterShare()}
+              data-testid="receipt-modal-waiter-wa-btn"
+              className="w-full min-h-[46px] mt-2.5 inline-flex items-center justify-center gap-2 bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] hover:opacity-90 disabled:opacity-50 font-black text-xs sm:text-sm py-2.5 px-4 rounded-xl cursor-pointer"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              <span>{sharingWaiter ? 'Receipt image ban rahi hai...' : 'Waiter ko WhatsApp par Receipt Bhejein'}</span>
+            </button>
+
+            {onNewBill ? (
+              <button
+                type="button"
+                onClick={onNewBill}
+                className="w-full mt-2.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-base py-3.5 rounded-xl cursor-pointer"
+              >
+                Naya Bill Banayein
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full mt-2.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm py-3 rounded-xl cursor-pointer"
+              >
+                Band Karein
+              </button>
+            )}
+          </>
         )}
       </div>
     </div>

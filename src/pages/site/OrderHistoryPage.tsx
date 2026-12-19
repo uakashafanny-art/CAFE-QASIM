@@ -1,31 +1,67 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Bell,
+  CheckCircle2,
   Clock,
   History,
+  Info,
   Phone,
+  Printer,
+  Radio,
   RotateCcw,
   Search,
   ShoppingBag,
   Trash2,
+  X,
+  XCircle,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { CartDrawer } from '../../components/site/CartDrawer';
 import { TopBar } from '../../components/site/TopBar';
-import { ConfirmDialog } from '../../components/ui/Primitives';
+import { ConfirmDialog, StatusBadge } from '../../components/ui/Primitives';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS, resolveDealImage, resolveMenuItemImage } from '../../data/seedData';
 import { useDeals, useMenu, useSettings } from '../../hooks/useMenu';
 import { resolveReorderItems } from '../../lib/customerHelpers';
-import { formatPktDateTime, formatRs } from '../../lib/format';
+import { formatPktDateTime, formatPktTimeWithSeconds, formatRs } from '../../lib/format';
 import {
   clearOrderHistory,
   formatOrderTypeLabel,
   loadOrderHistory,
   migrateLegacyLastOrder,
+  orderHistoryEntryToOrder,
+  subscribeOrderHistory,
+  updateOrderHistoryStatus,
   type OrderHistoryEntry,
 } from '../../lib/orderHistory';
+import {
+  getBrowserNotificationPermission,
+  getOrderStatusAlert,
+  isActiveOrderStatus,
+  requestBrowserNotificationPermission,
+  sendBrowserOrderNotification,
+  type OrderStatusAlert,
+} from '../../lib/orderStatusAlerts';
+import { getReadySupabase } from '../../lib/supabaseClient';
+import { MOCK_ORDER_EVENT } from '../../services/mockStore';
+import { ordersService } from '../../services/ordersService';
+import type { Order, OrderStatus } from '../../types/db';
+
+const POLL_INTERVAL_MS = 6000;
+const STATUS_STEP_KEYS: OrderStatus[] = [
+  'new',
+  'preparing',
+  'ready',
+  'out_for_delivery',
+  'delivered',
+];
+
+interface LiveBannerState extends OrderStatusAlert {
+  orderNo: number;
+}
 
 export default function OrderHistoryPage() {
   const { addItem } = useCart();
@@ -37,7 +73,19 @@ export default function OrderHistoryPage() {
 
   const [cartOpen, setCartOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
+  const [receiptEntry, setReceiptEntry] = useState<OrderHistoryEntry | null>(null);
   const [entries, setEntries] = useState<OrderHistoryEntry[]>(() => loadOrderHistory());
+  const [liveBanner, setLiveBanner] = useState<LiveBannerState | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>(() =>
+    getBrowserNotificationPermission()
+  );
+  const syncingRef = useRef(false);
+  const entriesRef = useRef<OrderHistoryEntry[]>(entries);
+
+  useEffect(() => {
+    entriesRef.current = entries;
+  }, [entries]);
 
   useEffect(() => {
     document.title = 'Order History — Cafe Qasim';
@@ -51,6 +99,185 @@ export default function OrderHistoryPage() {
     });
     setEntries(updated);
   }, [menuData?.items, dealsData]);
+
+  // Same-tab custom event + cross-tab storage event listener so new orders & status changes appear instantly
+  useEffect(() => {
+    return subscribeOrderHistory(() => {
+      setEntries(loadOrderHistory());
+    });
+  }, []);
+
+  const announceStatusChange = useCallback(
+    (orderNo: number, nextStatus: OrderStatus) => {
+      const alert = getOrderStatusAlert(nextStatus, orderNo);
+      if (!alert) return;
+      setLiveBanner({ ...alert, orderNo });
+      showToast(
+        `${alert.title} — Order #${orderNo}`,
+        alert.tone === 'danger' ? 'error' : alert.tone === 'info' ? 'info' : 'success'
+      );
+      sendBrowserOrderNotification(alert.title, alert.message);
+    },
+    [showToast]
+  );
+
+  const syncActiveOrders = useCallback(async () => {
+    if (syncingRef.current) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+
+    const current = loadOrderHistory();
+    const candidates = current.filter(
+      (e) =>
+        !e.isLegacy &&
+        e.orderNo !== null &&
+        e.phone.trim().length > 0 &&
+        isActiveOrderStatus(e.status ?? 'new')
+    );
+    if (candidates.length === 0) return;
+
+    syncingRef.current = true;
+    try {
+      await Promise.all(
+        candidates.slice(0, 8).map(async (entry) => {
+          try {
+            const live = await ordersService.trackOrder(entry.orderNo!, entry.phone);
+            if (!live) return;
+            const prevStatus = entry.status ?? 'new';
+            if (live.status !== prevStatus) {
+              updateOrderHistoryStatus(entry.orderNo!, live.status, {
+                deliveryFee: live.delivery_fee,
+                discount: live.discount,
+                total: live.total,
+              });
+              announceStatusChange(entry.orderNo!, live.status);
+            }
+          } catch {
+            // Silently ignore single-order network hiccups during background poll
+          }
+        })
+      );
+      setLastSyncedAt(formatPktTimeWithSeconds(new Date()));
+    } finally {
+      syncingRef.current = false;
+    }
+  }, [announceStatusChange]);
+
+  const hasActiveOrders = useMemo(
+    () =>
+      entries.some(
+        (e) => !e.isLegacy && e.orderNo !== null && e.phone.trim().length > 0 && isActiveOrderStatus(e.status ?? 'new')
+      ),
+    [entries]
+  );
+
+  // Lightweight polling (6s) + visibilitychange + mock event + cross-tab mock DB storage sync
+  useEffect(() => {
+    if (!hasActiveOrders) return;
+
+    void syncActiveOrders();
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void syncActiveOrders();
+      }
+    }, POLL_INTERVAL_MS);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        setEntries(loadOrderHistory());
+        void syncActiveOrders();
+      }
+    };
+
+    const handleMockOrderUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent<Order>).detail;
+      if (detail && typeof detail.order_no === 'number') {
+        const res = updateOrderHistoryStatus(detail.order_no, detail.status, {
+          deliveryFee: detail.delivery_fee,
+          discount: detail.discount,
+          total: detail.total,
+        });
+        if (res.changed) {
+          announceStatusChange(detail.order_no, detail.status);
+        }
+      } else {
+        void syncActiveOrders();
+      }
+    };
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'cafe_qasim_mock_db_v1') {
+        void syncActiveOrders();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener(MOCK_ORDER_EVENT, handleMockOrderUpdate);
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener(MOCK_ORDER_EVENT, handleMockOrderUpdate);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [hasActiveOrders, syncActiveOrders, announceStatusChange]);
+
+  // Supabase Realtime subscription (UPDATE on orders) when live backend is configured
+  useEffect(() => {
+    if (!hasActiveOrders) return;
+    let active = true;
+    let cleanup: (() => void) | null = null;
+
+    void getReadySupabase().then((client) => {
+      if (!active || !client) return;
+      try {
+        const channel = client
+          .channel('customer-order-history-live')
+          .on(
+            'postgres_changes',
+            { event: 'UPDATE', schema: 'public', table: 'orders' },
+            (payload) => {
+              const row = payload.new as Partial<Order> | null;
+              if (!row || typeof row.order_no !== 'number' || !row.status) return;
+              const match = entriesRef.current.find((e) => e.orderNo === row.order_no);
+              if (!match) return;
+              const res = updateOrderHistoryStatus(row.order_no, row.status, {
+                deliveryFee: typeof row.delivery_fee === 'number' ? row.delivery_fee : undefined,
+                discount: typeof row.discount === 'number' ? row.discount : undefined,
+                total: typeof row.total === 'number' ? row.total : undefined,
+              });
+              if (res.changed) {
+                announceStatusChange(row.order_no, row.status);
+                setLastSyncedAt(formatPktTimeWithSeconds(new Date()));
+              }
+            }
+          )
+          .subscribe();
+
+        cleanup = () => {
+          void client.removeChannel(channel);
+        };
+      } catch {
+        // Fallback polling stays active
+      }
+    });
+
+    return () => {
+      active = false;
+      cleanup?.();
+    };
+  }, [hasActiveOrders, announceStatusChange]);
+
+  const handleEnableNotifications = async () => {
+    const next = await requestBrowserNotificationPermission();
+    setNotifPerm(next);
+    if (next === 'granted') {
+      showToast('Live order alerts on ho gaye hain!', 'success');
+    } else if (next === 'denied') {
+      showToast('Browser notification block hai — page banner alerts phir bhi milte rahenge.', 'info');
+    }
+  };
 
   const handleReorder = (entry: OrderHistoryEntry) => {
     const liveItems = menuData?.items ?? [];
@@ -107,8 +334,14 @@ export default function OrderHistoryPage() {
     clearOrderHistory();
     setEntries([]);
     setClearOpen(false);
+    setLiveBanner(null);
     showToast('Order history saaf kar di gayi.', 'info');
   };
+
+  const receiptOrder = useMemo(
+    () => (receiptEntry ? orderHistoryEntryToOrder(receiptEntry) : null),
+    [receiptEntry]
+  );
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-20 transition-colors">
@@ -124,17 +357,30 @@ export default function OrderHistoryPage() {
             Menu par Wapas Jayein
           </Link>
 
-          {entries.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setClearOpen(true)}
-              data-testid="clear-order-history-btn"
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--danger-soft)] border border-[var(--danger-border)] text-[var(--danger-text)] text-xs sm:text-sm font-extrabold hover:opacity-90 cursor-pointer transition-colors"
-            >
-              <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>History Saaf Karein</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {hasActiveOrders && notifPerm === 'default' && (
+              <button
+                type="button"
+                onClick={() => void handleEnableNotifications()}
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] text-xs font-extrabold hover:opacity-90 cursor-pointer transition-colors"
+              >
+                <Bell className="w-3.5 h-3.5 text-[var(--accent-strong)] shrink-0" aria-hidden="true" />
+                <span>Alerts On Karein</span>
+              </button>
+            )}
+
+            {entries.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setClearOpen(true)}
+                data-testid="clear-order-history-btn"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--danger-soft)] border border-[var(--danger-border)] text-[var(--danger-text)] text-xs sm:text-sm font-extrabold hover:opacity-90 cursor-pointer transition-colors"
+              >
+                <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>History Saaf Karein</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="flex items-start gap-3">
@@ -146,10 +392,63 @@ export default function OrderHistoryPage() {
               Order <span className="text-[var(--accent-light)]">History</span>
             </h1>
             <p className="text-sm text-[var(--muted)] mt-1">
-              Is phone / browser se kiye gaye aap ke pichlay orders yahan mehfooz hain.
+              Is phone / browser se kiye gaye aap ke pichlay orders yahan live update hote rehte hain.
             </p>
           </div>
         </div>
+
+        {/* Live Status Alert Banner (Instant admin confirm/update notification) */}
+        {liveBanner && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="order-live-alert-banner"
+            className={`mt-4 flex items-start justify-between gap-3 rounded-2xl border px-4 py-3.5 shadow-[var(--card-shadow)] animate-sheet-up ${
+              liveBanner.tone === 'danger'
+                ? 'bg-[var(--danger-soft)] border-[var(--danger-border)] text-[var(--danger-text)]'
+                : liveBanner.tone === 'info'
+                  ? 'bg-[var(--info-soft)] border-[var(--info-border)] text-[var(--info-text)]'
+                  : 'bg-[var(--success-soft)] border-[var(--success-border)] text-[var(--success-text)]'
+            }`}
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              {liveBanner.tone === 'danger' ? (
+                <XCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+              ) : liveBanner.tone === 'info' ? (
+                <Info className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+              )}
+              <div className="min-w-0">
+                <div className="text-sm font-black">{liveBanner.title}</div>
+                <div className="text-xs opacity-90 mt-0.5">{liveBanner.message}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLiveBanner(null)}
+              aria-label="Alert band karein"
+              className="p-1 rounded-lg hover:bg-black/10 cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Active Live Polling Indicator */}
+        {hasActiveOrders && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 bg-[var(--success-soft)] border border-[var(--success-border)] rounded-xl px-3.5 py-2 text-xs font-bold text-[var(--success-text)]">
+            <span className="inline-flex items-center gap-2">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-live-ping absolute inline-flex h-full w-full rounded-full bg-[var(--success)] opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[var(--success)]" />
+              </span>
+              <Radio className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Live status sync active (baghair refresh ke update)</span>
+            </span>
+            {lastSyncedAt && <span className="opacity-80 tabular-nums">{lastSyncedAt}</span>}
+          </div>
+        )}
 
         {entries.length === 0 ? (
           <div
@@ -177,11 +476,17 @@ export default function OrderHistoryPage() {
                     entry.phone
                   )}`
                 : '/track';
+              const entryStatus: OrderStatus = entry.status ?? 'new';
+              const progressIdx = STATUS_STEP_KEYS.indexOf(
+                entryStatus === 'completed' ? 'delivered' : entryStatus
+              );
+              const showProgress = !entry.isLegacy && entryStatus !== 'cancelled' && progressIdx >= 0;
 
               return (
                 <article
                   key={entry.id}
                   data-testid="order-history-card"
+                  data-order-no={entry.orderNo ?? ''}
                   className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4 sm:p-5 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
@@ -193,6 +498,7 @@ export default function OrderHistoryPage() {
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[var(--surface-2)] text-[var(--nav-text)] border border-[var(--accent)]/30">
                           {formatOrderTypeLabel(entry.orderType)}
                         </span>
+                        {!entry.isLegacy && <StatusBadge status={entryStatus} />}
                         {entry.isLegacy && (
                           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--info-soft)] text-[var(--info-text)] border border-[var(--info-border)]">
                             Saved
@@ -224,6 +530,22 @@ export default function OrderHistoryPage() {
                     </div>
                   </div>
 
+                  {/* Compact live progress timeline bar */}
+                  {showProgress && (
+                    <div className="space-y-1" aria-label={`Order progress: ${entryStatus}`}>
+                      <div className="grid grid-cols-5 gap-1">
+                        {STATUS_STEP_KEYS.map((stepKey, idx) => (
+                          <div
+                            key={stepKey}
+                            className={`h-1.5 rounded-full transition-colors ${
+                              idx <= progressIdx ? 'bg-[var(--success)]' : 'bg-[var(--surface-2)]'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   <ul className="space-y-1.5 text-sm">
                     {entry.items.map((it, idx) => (
                       <li
@@ -241,7 +563,17 @@ export default function OrderHistoryPage() {
                     ))}
                   </ul>
 
-                  <div className="pt-3 border-t border-dashed border-[var(--dashed-border)] flex flex-col sm:flex-row gap-2.5">
+                  <div className="pt-3 border-t border-dashed border-[var(--dashed-border)] flex flex-col sm:flex-row sm:flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setReceiptEntry(entry)}
+                      data-testid="history-receipt-print-btn"
+                      className="sm:flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] font-extrabold text-sm hover:border-[var(--accent-strong)] cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      <Printer className="w-4 h-4 text-[var(--accent-strong)] shrink-0" aria-hidden="true" />
+                      <span>Receipt Print Karein</span>
+                    </button>
+
                     {hasTrack && (
                       <Link
                         to={trackUrl}
@@ -267,6 +599,14 @@ export default function OrderHistoryPage() {
           </div>
         )}
       </main>
+
+      <ReceiptModal
+        order={receiptOrder}
+        settings={settings}
+        mode="customer"
+        title={receiptEntry?.orderNo ? `Order #${receiptEntry.orderNo} Receipt` : 'Order Receipt'}
+        onClose={() => setReceiptEntry(null)}
+      />
 
       <ConfirmDialog
         open={clearOpen}

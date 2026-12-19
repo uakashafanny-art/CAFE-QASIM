@@ -1,14 +1,37 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Clock, Phone, Radio, Search, XCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  Bell,
+  CheckCircle2,
+  Clock,
+  Info,
+  Phone,
+  Radio,
+  Search,
+  X,
+  XCircle,
+} from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { TopBar } from '../../components/site/TopBar';
 import { CartDrawer } from '../../components/site/CartDrawer';
 import { StatusBadge } from '../../components/ui/Primitives';
+import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
 import { formatPktDateTime, formatPktTimeWithSeconds, formatRs } from '../../lib/format';
+import { updateOrderHistoryStatus } from '../../lib/orderHistory';
+import {
+  getBrowserNotificationPermission,
+  getOrderStatusAlert,
+  isActiveOrderStatus,
+  requestBrowserNotificationPermission,
+  sendBrowserOrderNotification,
+  type OrderStatusAlert,
+} from '../../lib/orderStatusAlerts';
+import { getReadySupabase } from '../../lib/supabaseClient';
+import { MOCK_ORDER_EVENT } from '../../services/mockStore';
 import { ordersService } from '../../services/ordersService';
-import type { OrderStatus, TrackOrderResponse } from '../../types/db';
+import type { Order, OrderStatus, TrackOrderResponse } from '../../types/db';
 
 const TRACK_STEPS: Array<{ key: OrderStatus; label: string }> = [
   { key: 'new', label: 'Order Mil Gaya — Cafe Confirm Karega' },
@@ -18,10 +41,11 @@ const TRACK_STEPS: Array<{ key: OrderStatus; label: string }> = [
   { key: 'delivered', label: 'Order Pahunch Gaya' },
 ];
 
-const POLL_INTERVAL_MS = 15000;
+const POLL_INTERVAL_MS = 6000;
 
 export default function TrackOrderPage() {
   const [searchParams] = useSearchParams();
+  const { showToast } = useToast();
   const { data: settingsData } = useSettings();
   const settings = settingsData ?? SEED_SETTINGS;
 
@@ -34,51 +58,79 @@ export default function TrackOrderPage() {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [statusChangedFlash, setStatusChangedFlash] = useState(false);
+  const [liveAlert, setLiveAlert] = useState<OrderStatusAlert | null>(null);
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>(() =>
+    getBrowserNotificationPermission()
+  );
   const lastTrackedRef = useRef<{ ord: string; ph: string } | null>(null);
 
   useEffect(() => {
     document.title = 'Track Order — Cafe Qasim';
   }, []);
 
-  const runLookup = useCallback(async (ord: string, ph: string, silent = false) => {
-    const cleanedOrd = ord.replace(/[^0-9]/g, '');
-    const num = Number(cleanedOrd);
-    if (!cleanedOrd || !num || !ph.trim()) {
-      if (!silent) setError('Sahi order number aur mobile number dono likhein (maslan 1003).');
-      return;
-    }
-    if (!silent) {
-      setLoading(true);
-      setError(null);
-      setNotFound(false);
-    }
-    try {
-      const data = await ordersService.trackOrder(num, ph.trim());
-      if (!data) {
-        if (!silent) {
-          setResult(null);
-          setNotFound(true);
-          lastTrackedRef.current = null;
-        }
-      } else {
-        setResult((prev) => {
-          if (prev && prev.status !== data.status) {
-            setStatusChangedFlash(true);
-            window.setTimeout(() => setStatusChangedFlash(false), 1800);
-          }
-          return data;
-        });
-        lastTrackedRef.current = { ord: cleanedOrd, ph: ph.trim() };
-        setLastUpdated(formatPktTimeWithSeconds(new Date()));
+  const triggerStatusAlert = useCallback(
+    (status: OrderStatus, trackedOrderNo: number | null) => {
+      const alert = getOrderStatusAlert(status, trackedOrderNo);
+      if (!alert) return;
+      setLiveAlert(alert);
+      setStatusChangedFlash(true);
+      window.setTimeout(() => setStatusChangedFlash(false), 2200);
+      showToast(
+        alert.title,
+        alert.tone === 'danger' ? 'error' : alert.tone === 'info' ? 'info' : 'success'
+      );
+      sendBrowserOrderNotification(alert.title, alert.message);
+    },
+    [showToast]
+  );
+
+  const runLookup = useCallback(
+    async (ord: string, ph: string, silent = false) => {
+      const cleanedOrd = ord.replace(/[^0-9]/g, '');
+      const num = Number(cleanedOrd);
+      if (!cleanedOrd || !num || !ph.trim()) {
+        if (!silent) setError('Sahi order number aur mobile number dono likhein (maslan 1003).');
+        return;
       }
-    } catch (err) {
       if (!silent) {
-        setError(err instanceof Error ? err.message : 'Order check karne mein masla aaya.');
+        setLoading(true);
+        setError(null);
+        setNotFound(false);
       }
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, []);
+      try {
+        const data = await ordersService.trackOrder(num, ph.trim());
+        if (!data) {
+          if (!silent) {
+            setResult(null);
+            setLiveAlert(null);
+            setNotFound(true);
+            lastTrackedRef.current = null;
+          }
+        } else {
+          setResult((prev) => {
+            if (prev && prev.status !== data.status) {
+              triggerStatusAlert(data.status, data.order_no ?? num);
+            }
+            return data;
+          });
+          updateOrderHistoryStatus(data.order_no ?? num, data.status, {
+            deliveryFee: data.delivery_fee,
+            discount: data.discount,
+            total: data.total,
+          });
+          lastTrackedRef.current = { ord: cleanedOrd, ph: ph.trim() };
+          setLastUpdated(formatPktTimeWithSeconds(new Date()));
+        }
+      } catch (err) {
+        if (!silent) {
+          setError(err instanceof Error ? err.message : 'Order check karne mein masla aaya.');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [triggerStatusAlert]
+  );
 
   useEffect(() => {
     const qOrd = searchParams.get('orderNo');
@@ -91,23 +143,120 @@ export default function TrackOrderPage() {
     }
   }, [searchParams, runLookup]);
 
-  // Live auto-refresh every 15 seconds while the order is active
-  const isFinalStatus =
-    result?.status === 'delivered' ||
-    result?.status === 'completed' ||
-    result?.status === 'cancelled';
+  const isFinalStatus = result ? !isActiveOrderStatus(result.status) : false;
 
+  // Live auto-refresh every 6 seconds while page is visible and order is active + mock/storage listeners
   useEffect(() => {
     if (!result || isFinalStatus || !lastTrackedRef.current) return;
+
     const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
       const cur = lastTrackedRef.current;
       if (cur) void runLookup(cur.ord, cur.ph, true);
     }, POLL_INTERVAL_MS);
-    return () => window.clearInterval(timer);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        const cur = lastTrackedRef.current;
+        if (cur) void runLookup(cur.ord, cur.ph, true);
+      }
+    };
+
+    const handleMockOrderUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent<Order>).detail;
+      const cur = lastTrackedRef.current;
+      if (!cur) return;
+      if (!detail || String(detail.order_no) === cur.ord) {
+        if (detail?.status) {
+          setResult((prev) => {
+            if (prev && prev.status !== detail.status) {
+              triggerStatusAlert(detail.status, detail.order_no);
+            }
+            return prev ? { ...prev, status: detail.status } : prev;
+          });
+          updateOrderHistoryStatus(detail.order_no, detail.status);
+          setLastUpdated(formatPktTimeWithSeconds(new Date()));
+        } else {
+          void runLookup(cur.ord, cur.ph, true);
+        }
+      }
+    };
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'cafe_qasim_mock_db_v1') {
+        const cur = lastTrackedRef.current;
+        if (cur) void runLookup(cur.ord, cur.ph, true);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener(MOCK_ORDER_EVENT, handleMockOrderUpdate);
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener(MOCK_ORDER_EVENT, handleMockOrderUpdate);
+      window.removeEventListener('storage', handleStorage);
+    };
   }, [result, isFinalStatus, runLookup]);
+
+  // Supabase Realtime UPDATE subscription for instant admin confirms on live site
+  useEffect(() => {
+    if (!result || isFinalStatus || !lastTrackedRef.current) return;
+    const trackedOrd = Number(lastTrackedRef.current.ord);
+    if (!trackedOrd) return;
+
+    let active = true;
+    let cleanup: (() => void) | null = null;
+
+    void getReadySupabase().then((client) => {
+      if (!active || !client) return;
+      try {
+        const channel = client
+          .channel(`track-order-live-${trackedOrd}`)
+          .on(
+            'postgres_changes',
+            {
+              event: 'UPDATE',
+              schema: 'public',
+              table: 'orders',
+              filter: `order_no=eq.${trackedOrd}`,
+            },
+            () => {
+              const cur = lastTrackedRef.current;
+              if (cur) void runLookup(cur.ord, cur.ph, true);
+            }
+          )
+          .subscribe();
+
+        cleanup = () => {
+          void client.removeChannel(channel);
+        };
+      } catch {
+        // Polling fallback remains active
+      }
+    });
+
+    return () => {
+      active = false;
+      cleanup?.();
+    };
+  }, [result, isFinalStatus, runLookup]);
+
+  const handleEnableNotifications = async () => {
+    const next = await requestBrowserNotificationPermission();
+    setNotifPerm(next);
+    if (next === 'granted') {
+      showToast('Order status notifications on ho gayin!', 'success');
+    } else if (next === 'denied') {
+      showToast('Notification permission block hai — in-page banner alert phir bhi aayega.', 'info');
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setLiveAlert(null);
     void runLookup(orderNo, phone);
   };
 
@@ -189,6 +338,43 @@ export default function TrackOrderPage() {
           </div>
         )}
 
+        {liveAlert && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="track-live-alert-banner"
+            className={`mt-5 flex items-start justify-between gap-3 rounded-2xl border px-4 py-3.5 shadow-[var(--card-shadow)] animate-sheet-up ${
+              liveAlert.tone === 'danger'
+                ? 'bg-[var(--danger-soft)] border-[var(--danger-border)] text-[var(--danger-text)]'
+                : liveAlert.tone === 'info'
+                  ? 'bg-[var(--info-soft)] border-[var(--info-border)] text-[var(--info-text)]'
+                  : 'bg-[var(--success-soft)] border-[var(--success-border)] text-[var(--success-text)]'
+            }`}
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              {liveAlert.tone === 'danger' ? (
+                <XCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+              ) : liveAlert.tone === 'info' ? (
+                <Info className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+              )}
+              <div className="min-w-0">
+                <div className="text-sm sm:text-base font-black">{liveAlert.title}</div>
+                <div className="text-xs opacity-90 mt-0.5">{liveAlert.message}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLiveAlert(null)}
+              aria-label="Alert band karein"
+              className="p-1 rounded-lg hover:bg-black/10 cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {result && (
           <div
             className={`mt-5 bg-[var(--surface)] border shadow-[var(--card-shadow)] rounded-2xl p-5 space-y-5 transition-transform duration-300 ${
@@ -215,9 +401,21 @@ export default function TrackOrderPage() {
                     <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[var(--success)]" />
                   </span>
                   <Radio className="w-3.5 h-3.5" />
-                  <span>Live auto-update (har 15 second mein khud refresh)</span>
+                  <span>Live auto-update (har 6 second mein khud refresh)</span>
                 </span>
-                {lastUpdated && <span className="opacity-80 tabular-nums">{lastUpdated}</span>}
+                <div className="flex items-center gap-2">
+                  {notifPerm === 'default' && (
+                    <button
+                      type="button"
+                      onClick={() => void handleEnableNotifications()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--success-border)] text-[var(--success-text)] text-[11px] font-black cursor-pointer"
+                    >
+                      <Bell className="w-3 h-3" aria-hidden="true" />
+                      <span>Alerts On</span>
+                    </button>
+                  )}
+                  {lastUpdated && <span className="opacity-80 tabular-nums">{lastUpdated}</span>}
+                </div>
               </div>
             )}
 

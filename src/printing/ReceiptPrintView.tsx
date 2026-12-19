@@ -1,4 +1,5 @@
 import { formatPktDateTime, formatRs } from '../lib/format';
+import { detectOrderTypeLabel } from '../lib/waiterReceipt';
 import type { Order, Settings } from '../types/db';
 
 interface ReceiptPrintViewProps {
@@ -10,6 +11,8 @@ interface ReceiptPrintViewProps {
 export function ReceiptPrintView({ order, settings, copyType = 'customer' }: ReceiptPrintViewProps) {
   const is58 = settings.paper_width_mm === 58;
   const isKitchen = copyType === 'kitchen';
+  const orderTypeLabel = detectOrderTypeLabel(order);
+  const hasLoyaltyDiscount = Boolean(order.discount > 0 && /\[LOYALTY:/i.test(order.note ?? ''));
   const paymentLabel =
     order.payment_method && String(order.payment_method) !== 'cash'
       ? String(order.payment_method).toUpperCase()
@@ -20,6 +23,7 @@ export function ReceiptPrintView({ order, settings, copyType = 'customer' }: Rec
   return (
     <div
       id="thermal-receipt-print"
+      data-paper-width={is58 ? '58' : '80'}
       className={`mx-auto bg-white text-black font-mono text-xs leading-relaxed p-4 rounded-lg shadow-lg ${
         is58 ? 'max-w-[260px]' : 'max-w-[330px]'
       }`}
@@ -41,32 +45,32 @@ export function ReceiptPrintView({ order, settings, copyType = 'customer' }: Rec
       </div>
 
       <div className="space-y-0.5 text-[11px] border-b border-dashed border-black pb-2 mb-2">
-        <div className="flex justify-between font-bold">
-          <span>Bill No: #{order.order_no}</span>
-          <span className="uppercase">{order.source}</span>
+        <div className="flex justify-between font-bold gap-2">
+          <span>Order #{order.order_no || '—'}</span>
+          <span className="uppercase">{orderTypeLabel}</span>
         </div>
         <div>Date: {formatPktDateTime(order.created_at)}</div>
         {order.created_by_name && <div>Staff: {order.created_by_name}</div>}
-        {order.source === 'online' && !isKitchen && (
+        {!isKitchen && (
           <>
             {order.customer_name && <div>Customer: {order.customer_name}</div>}
             {order.customer_phone && <div>Phone: {order.customer_phone}</div>}
             {order.customer_address && <div>Addr: {order.customer_address}</div>}
           </>
         )}
-        {order.note && <div className="font-bold">Note: {order.note}</div>}
+        {order.note && <div className="font-bold break-words">Note: {order.note}</div>}
       </div>
 
       <div className="border-b border-dashed border-black pb-2 mb-2">
         <div className="flex justify-between font-bold border-b border-black pb-1 mb-1 text-[11px]">
-          <span>{isKitchen ? 'Item' : 'Item'}</span>
+          <span>Item</span>
           <span>{isKitchen ? 'Qty' : 'Amount'}</span>
         </div>
         <div className="space-y-1.5">
           {(order.items ?? []).map((it) => (
             <div key={it.id} className="text-[11px]">
               {isKitchen ? (
-                <div className="flex justify-between font-bold text-xs">
+                <div className="flex justify-between font-bold text-xs gap-2">
                   <span>{it.name_snapshot}</span>
                   <span>× {it.quantity}</span>
                 </div>
@@ -92,16 +96,16 @@ export function ReceiptPrintView({ order, settings, copyType = 'customer' }: Rec
             <span>Subtotal</span>
             <span>{formatRs(order.subtotal)}</span>
           </div>
-          {order.discount > 0 && (
-            <div className="flex justify-between">
-              <span>Discount</span>
-              <span>-{formatRs(order.discount)}</span>
-            </div>
-          )}
           {order.delivery_fee > 0 && (
             <div className="flex justify-between">
               <span>Delivery</span>
               <span>{formatRs(order.delivery_fee)}</span>
+            </div>
+          )}
+          {order.discount > 0 && (
+            <div className="flex justify-between">
+              <span>{hasLoyaltyDiscount ? 'Loyalty Discount' : 'Discount'}</span>
+              <span>-{formatRs(order.discount)}</span>
             </div>
           )}
           <div className="flex justify-between text-sm font-extrabold pt-1 border-t border-black">
@@ -123,6 +127,10 @@ export function ReceiptPrintView({ order, settings, copyType = 'customer' }: Rec
           <div className="flex justify-between">
             <span>Payment</span>
             <span>{paymentLabel}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Order Type</span>
+            <span>{orderTypeLabel}</span>
           </div>
         </div>
       ) : (
