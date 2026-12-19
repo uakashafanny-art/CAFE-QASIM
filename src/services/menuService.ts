@@ -1,4 +1,4 @@
-import { supabase, isSupabaseSchemaMissingError, markSupabaseUnavailable } from '../lib/supabaseClient';
+import { getReadySupabase, supabase, isSupabaseSchemaMissingError, markSupabaseUnavailable } from '../lib/supabaseClient';
 import type { Category, MenuItem } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
 
