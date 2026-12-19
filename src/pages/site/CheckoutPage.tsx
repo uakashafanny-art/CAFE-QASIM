@@ -215,7 +215,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-16 transition-colors">
-      <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} showSectionNav={false} />
+      <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} />
 
       <main className="max-w-[900px] mx-auto px-4 pt-6">
         <Link
@@ -229,24 +229,24 @@ export default function CheckoutPage() {
         <h1 className="font-display text-2xl sm:text-3xl font-black text-[var(--text)]">
           {orderType === 'takeaway' ? (
             <>
-              Takeaway <span className="text-[var(--accent-light)]">Checkout</span>
+              Checkout — <span className="text-[var(--accent-light)]">Takeaway Pickup</span>
             </>
           ) : orderType === 'table' ? (
             <>
-              Table Order <span className="text-[var(--accent-light)]">Checkout</span>
+              Checkout — <span className="text-[var(--accent-light)]">Table Order</span>
             </>
           ) : (
             <>
-              Delivery <span className="text-[var(--accent-light)]">Checkout</span>
+              Checkout — <span className="text-[var(--accent-light)]">Home Delivery</span>
             </>
           )}
         </h1>
         <p className="text-[var(--muted)] text-sm mt-1">
           {orderType === 'takeaway'
-            ? `Min Order ${formatRs(minOrder)} • Cafe Counter Pickup (${orderEval.deliveryAreaLabel}) • Cash on Pickup.`
+            ? `Min Order ${formatRs(minOrder)} • Counter pickup (${orderEval.deliveryAreaLabel}) • Cash on Pickup.`
             : orderType === 'table'
-              ? `Min Order ${formatRs(minOrder)} • Table par fresh serve • Cash Payment.`
-              : `Min Order ${formatRs(minOrder)} • Fee: ${orderEval.deliveryFeeLabel} • ${orderEval.deliveryTimeLabel} (${orderEval.deliveryAreaLabel}) • Cash on Delivery.`}
+              ? `Min Order ${formatRs(minOrder)} • Table par taza serve • Cash payment.`
+              : `Min Order ${formatRs(minOrder)} • Delivery Fee: ${orderEval.deliveryFeeLabel} • ${orderEval.deliveryTimeLabel} (${orderEval.deliveryAreaLabel}) • Cash on Delivery.`}
         </p>
 
         {items.length === 0 ? (
@@ -277,8 +277,20 @@ export default function CheckoutPage() {
               )}
 
               {belowMinOrder && (
-                <div className="bg-[var(--warning-soft)] border border-[var(--warning-border)] rounded-2xl p-4 text-sm text-[var(--warning-text)] font-bold">
-                  Minimum order {formatRs(minOrder)} zaroori hai. Abhi subtotal {formatRs(subtotal)} hai — mazeed {formatRs(remaining)} ke items add karein.
+                <div className="bg-[var(--warning-soft)] border border-[var(--warning-border)] rounded-2xl p-4 text-sm text-[var(--warning-text)] space-y-2">
+                  <div className="flex items-center justify-between font-bold tabular-nums">
+                    <span>Minimum order {formatRs(minOrder)} hai, {formatRs(remaining)} aur add karein.</span>
+                    <span>{orderEval.progressPct}%</span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-[var(--skeleton-bg)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[var(--warning)] transition-transform duration-300 origin-left"
+                      style={{ transform: `scaleX(${orderEval.progressPct / 100})` }}
+                    />
+                  </div>
+                  <p className="text-xs text-[var(--muted)] font-medium">
+                    Abhi subtotal {formatRs(subtotal)} hai. COD ya WhatsApp dono ke liye kam az kam {formatRs(minOrder)} zaroori hai.
+                  </p>
                 </div>
               )}
 
@@ -483,8 +495,20 @@ export default function CheckoutPage() {
                 <div className="flex items-center gap-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-xl p-3.5 text-sm">
                   <Banknote className="w-5 h-5 text-[var(--success)] shrink-0" />
                   <div>
-                    <p className="font-extrabold text-[var(--text)]">Payment: Cash on Delivery (COD)</p>
-                    <p className="text-xs text-[var(--muted)]">Order milne par cash ada karein.</p>
+                    <p className="font-extrabold text-[var(--text)]">
+                      {orderType === 'takeaway'
+                        ? 'Adaigi: Cash on Counter Pickup'
+                        : orderType === 'table'
+                          ? 'Adaigi: Cash on Table'
+                          : 'Adaigi: Cash on Delivery (COD)'}
+                    </p>
+                    <p className="text-xs text-[var(--muted)]">
+                      {orderType === 'takeaway'
+                        ? 'Counter par parcel lene par cash ada karein.'
+                        : orderType === 'table'
+                          ? 'Khane ke baad counter ya table par cash ada karein.'
+                          : 'Order ghar milne par rider ko cash ada karein.'}
+                    </p>
                   </div>
                 </div>
 
@@ -496,44 +520,67 @@ export default function CheckoutPage() {
                   {submitting
                     ? 'Order Bheja Ja Raha Hai...'
                     : belowMinOrder
-                      ? `Min Order ${formatRs(minOrder)} Zaroori Hai`
-                      : `Order Place Karein — ${formatRs(total)}`}
+                      ? `Minimum Order ${formatRs(minOrder)} Zaroori Hai`
+                      : orderType === 'takeaway'
+                        ? `Order Place Karein (Cash on Pickup) — ${formatRs(total)}`
+                        : orderType === 'table'
+                          ? `Order Place Karein (Table Cash) — ${formatRs(total)}`
+                          : `Order Place Karein (Cash on Delivery) — ${formatRs(total)}`}
                 </button>
 
-                <a
-                  href={buildWhatsAppOrderUrl({
-                    phone: settings.phone_1,
-                    cafeName: settings.cafe_name,
-                    items: items.map((i) => ({ name: i.name, qty: i.qty, rate: i.rate })),
-                    subtotal,
-                    deliveryFee,
-                    discount: loyaltyDiscount,
-                    total,
-                    orderType:
-                      orderType === 'takeaway'
-                        ? 'Takeaway'
-                        : orderType === 'table'
-                          ? 'Dine-in Table'
-                          : 'Delivery',
-                    customerName: name,
-                    customerPhone: phone,
-                    customerAddress:
-                      orderType === 'takeaway' ? 'Takeaway — Cafe Pickup' : address,
-                    note,
-                  })}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] hover:opacity-90 border-2 border-[var(--success-border)] text-[var(--success-text)] font-black text-[15px] py-3.5 px-4 rounded-[15px] transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>WhatsApp par Order Karein</span>
-                </a>
+                {belowMinOrder ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      showToast(
+                        `Minimum order ${formatRs(minOrder)} hai, ${formatRs(remaining)} aur add karein.`,
+                        'error'
+                      );
+                    }}
+                    className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] opacity-55 border-2 border-[var(--border)] text-[var(--muted)] font-black text-[15px] py-3.5 px-4 rounded-[15px] cursor-not-allowed transition-colors"
+                    aria-disabled="true"
+                    title={`Minimum order ${formatRs(minOrder)} hai, ${formatRs(remaining)} aur add karein.`}
+                  >
+                    <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>WhatsApp Order (Min {formatRs(minOrder)})</span>
+                  </button>
+                ) : (
+                  <a
+                    href={buildWhatsAppOrderUrl({
+                      phone: settings.phone_1,
+                      cafeName: settings.cafe_name,
+                      items: items.map((i) => ({ name: i.name, qty: i.qty, rate: i.rate })),
+                      subtotal,
+                      deliveryFee,
+                      deliveryFeeLabel: orderEval.appliedDeliveryFeeLabel,
+                      discount: loyaltyDiscount,
+                      total,
+                      orderType:
+                        orderType === 'takeaway'
+                          ? 'Takeaway'
+                          : orderType === 'table'
+                            ? 'Dine-in Table'
+                            : 'Delivery',
+                      customerName: name,
+                      customerPhone: phone,
+                      customerAddress:
+                        orderType === 'takeaway' ? 'Takeaway — Cafe Pickup' : address,
+                      note,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] hover:opacity-90 border-2 border-[var(--success-border)] text-[var(--success-text)] font-black text-[15px] py-3.5 px-4 rounded-[15px] transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>WhatsApp par Order Karein</span>
+                  </a>
+                )}
               </div>
             </form>
 
             <aside className="md:col-span-2">
-              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 sticky top-24">
-                <h2 className="font-extrabold text-lg text-[var(--text)] mb-3">Order Summary</h2>
+              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 sticky top-36">
+                <h2 className="font-extrabold text-lg text-[var(--text)] mb-3">Order Ka Khulasa</h2>
                 <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1 text-sm">
                   {items.map((it) => (
                     <div key={it.key} className="flex justify-between gap-2 text-[var(--soft)] tabular-nums">
@@ -563,6 +610,13 @@ export default function CheckoutPage() {
                     <span>Total</span>
                     <span className="text-[var(--price)]">{formatRs(total)}</span>
                   </div>
+                  <p className="text-[11px] text-[var(--muted)] leading-snug pt-0.5">
+                    {orderType !== 'delivery'
+                      ? `${orderType === 'takeaway' ? 'Takeaway pickup' : 'Table order'} par delivery fee Rs 0 hai.`
+                      : orderEval.isDeliveryFreeOrConfirm
+                        ? 'Delivery fee: Free / Confirm on Call (distance ke mutabiq call par confirm hogi).'
+                        : `Final total mein ${formatRs(deliveryFee)} delivery fee shamil hai.`}
+                  </p>
                   {loyaltyConfig.loyalty_enabled && estimatedPointsEarned > 0 && (
                     <div className="mt-2 pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs font-bold text-[var(--accent-strong)]">
                       <span className="inline-flex items-center gap-1">

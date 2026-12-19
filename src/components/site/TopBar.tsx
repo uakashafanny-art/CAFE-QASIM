@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { ThemeToggleButton } from '../ui/ThemeToggleButton';
 
@@ -12,10 +12,32 @@ interface TopBarProps {
 
 export function TopBar({ cafeName, onOpenCart, showSectionNav = true }: TopBarProps) {
   const { totalCount } = useCart();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isHome = location.pathname === '/';
   const [pop, setPop] = useState(false);
   const parts = cafeName.trim().split(/\s+/);
   const firstWord = parts[0] ?? 'CAFE';
   const restWords = parts.slice(1).join(' ') || 'QASIM';
+
+  const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
+    e.preventDefault();
+    if (isHome) {
+      const el = document.getElementById(targetId);
+      if (el) {
+        const stickyEl = document.querySelector<HTMLElement>('.sticky');
+        const stickyHeight = stickyEl ? stickyEl.getBoundingClientRect().height : 136;
+        const top = Math.max(
+          0,
+          Math.round(el.getBoundingClientRect().top + window.scrollY - stickyHeight - 12)
+        );
+        window.scrollTo({ top, behavior: 'smooth' });
+        window.history.pushState(null, '', `#${targetId}`);
+      }
+    } else {
+      navigate(`/#${targetId}`);
+    }
+  };
 
   useEffect(() => {
     if (totalCount === 0) return;
@@ -25,7 +47,7 @@ export function TopBar({ cafeName, onOpenCart, showSectionNav = true }: TopBarPr
   }, [totalCount]);
 
   return (
-    <div className="sticky top-0 z-50">
+    <div className="sticky top-0 z-50 bg-[var(--topbar-bg)] shadow-[var(--topbar-shadow)]">
       <header className="bg-[var(--topbar-bg)] border-b-2 border-[var(--accent)] shadow-[var(--topbar-shadow)] px-2.5 min-[400px]:px-3 sm:px-5 py-[10px] transition-colors">
         <div className="max-w-[1280px] mx-auto flex items-center justify-between gap-1.5 min-[400px]:gap-2 sm:gap-3">
           <Link
@@ -64,25 +86,29 @@ export function TopBar({ cafeName, onOpenCart, showSectionNav = true }: TopBarPr
           className="bg-[var(--surface)] border-b border-[var(--border)] flex items-center justify-start sm:justify-center gap-1.5 sm:gap-2 px-3 py-2 sm:py-[10px] overflow-x-auto no-scrollbar transition-colors"
         >
           <a
-            href="#home"
+            href={isHome ? '#home' : '/#home'}
+            onClick={(e) => handleAnchorClick(e, 'home')}
             className="min-h-[44px] inline-flex items-center bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3.5 sm:px-4 py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Home
           </a>
           <a
-            href="#menu"
+            href={isHome ? '#menu' : '/#menu'}
+            onClick={(e) => handleAnchorClick(e, 'menu')}
             className="min-h-[44px] inline-flex items-center bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3.5 sm:px-4 py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Menu
           </a>
           <a
-            href="#deals"
+            href={isHome ? '#deals' : '/#deals'}
+            onClick={(e) => handleAnchorClick(e, 'deals')}
             className="min-h-[44px] inline-flex items-center bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3.5 sm:px-4 py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Deals
           </a>
           <a
-            href="#contact"
+            href={isHome ? '#contact' : '/#contact'}
+            onClick={(e) => handleAnchorClick(e, 'contact')}
             className="min-h-[44px] inline-flex items-center bg-[var(--surface-2)] text-[var(--nav-text)] hover:opacity-90 active:bg-[var(--accent-strong)] active:text-white px-3.5 sm:px-4 py-2 rounded-full text-[13px] sm:text-[14px] font-bold transition-colors whitespace-nowrap shrink-0"
           >
             Contact

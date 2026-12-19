@@ -50,8 +50,8 @@ html[data-theme="light"] {
   --ready-border: rgba(13, 148, 136, 0.35);
   --ready-text: #0f766e;
 
-  --topbar-bg: rgba(255, 255, 255, 0.97);
-  --topbar-shadow: 0 2px 10px rgba(28, 25, 23, 0.07);
+  --topbar-bg: #ffffff;
+  --topbar-shadow: 0 3px 12px rgba(28, 25, 23, 0.1);
   --card-shadow: 0 2px 14px rgba(28, 25, 23, 0.09);
   --hero-shade: linear-gradient(transparent 30%, rgba(20, 12, 6, 0.84));
   --hero-sub: #fff3e8;
@@ -120,8 +120,8 @@ html[data-theme="dark"] {
   --ready-border: rgba(45, 212, 191, 0.45);
   --ready-text: #5eead4;
 
-  --topbar-bg: rgba(6, 35, 31, 0.96);
-  --topbar-shadow: none;
+  --topbar-bg: #06231f;
+  --topbar-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
   --card-shadow: none;
   --hero-shade: linear-gradient(transparent 28%, rgba(6, 35, 31, 0.95));
   --hero-sub: #d7f0e8;

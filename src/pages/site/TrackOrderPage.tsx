@@ -14,6 +14,7 @@ import {
 import { Link, useSearchParams } from 'react-router-dom';
 import { TopBar } from '../../components/site/TopBar';
 import { CartDrawer } from '../../components/site/CartDrawer';
+import { FloatingCartButton } from '../../components/site/FloatingCartButton';
 import { StatusBadge } from '../../components/ui/Primitives';
 import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
@@ -65,7 +66,7 @@ export default function TrackOrderPage() {
   const lastTrackedRef = useRef<{ ord: string; ph: string } | null>(null);
 
   useEffect(() => {
-    document.title = 'Track Order — Cafe Qasim';
+    document.title = 'Order Track Karein — Cafe Qasim';
   }, []);
 
   const triggerStatusAlert = useCallback(
@@ -263,8 +264,8 @@ export default function TrackOrderPage() {
   const currentIdx = result ? TRACK_STEPS.findIndex((s) => s.key === result.status) : -1;
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-16 transition-colors">
-      <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} showSectionNav={false} />
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-28 sm:pb-24 transition-colors">
+      <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} />
 
       <main className="max-w-[680px] mx-auto px-4 pt-6">
         <Link
@@ -510,6 +511,7 @@ export default function TrackOrderPage() {
         </div>
       </main>
 
+      <FloatingCartButton onOpenCart={() => setCartOpen(true)} />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} settings={settings} />
     </div>
   );

@@ -1,14 +1,16 @@
-import React, { createContext, useContext, useEffect, useReducer } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useReducer, useRef } from 'react';
+import {
+  CART_STORAGE_KEY,
+  CART_SYNC_EVENT,
+  MAX_CART_ITEM_QTY,
+  loadSanitizedCart,
+  reconcileCartWithCatalog,
+  sanitizeCartItems,
+  type CartItem,
+} from '../lib/cartStorage';
+import type { Deal, MenuItem } from '../types/db';
 
-export interface CartItem {
-  key: string; // e.g., "item:1" or "deal:101"
-  type: 'item' | 'deal';
-  id: number;
-  name: string;
-  rate: number;
-  image_url: string | null;
-  qty: number;
-}
+export type { CartItem };
 
 interface CartState {
   items: CartItem[];
@@ -18,19 +20,11 @@ type CartAction =
   | { type: 'ADD'; payload: Omit<CartItem, 'key' | 'qty'> & { qty?: number } }
   | { type: 'SET_QTY'; key: string; qty: number }
   | { type: 'REMOVE'; key: string }
-  | { type: 'CLEAR' };
+  | { type: 'CLEAR' }
+  | { type: 'REPLACE'; items: CartItem[] };
 
-const CART_STORAGE_KEY = 'cafe_qasim_cart_v1';
-
-function loadInitialCart(): CartState {
-  try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
-    if (!raw) return { items: [] };
-    const parsed = JSON.parse(raw) as CartState;
-    return Array.isArray(parsed?.items) ? parsed : { items: [] };
-  } catch {
-    return { items: [] };
-  }
+function loadInitialCartState(): CartState {
+  return { items: loadSanitizedCart() };
 }
 
 function cartReducer(state: CartState, action: CartAction): CartState {
@@ -42,7 +36,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
       if (existing) {
         return {
           items: state.items.map((i) =>
-            i.key === key ? { ...i, qty: Math.min(20, i.qty + addQty) } : i
+            i.key === key ? { ...i, qty: Math.min(MAX_CART_ITEM_QTY, i.qty + addQty) } : i
           ),
         };
       }
@@ -56,7 +50,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
             name: action.payload.name,
             rate: action.payload.rate,
             image_url: action.payload.image_url,
-            qty: Math.min(20, addQty),
+            qty: Math.min(MAX_CART_ITEM_QTY, addQty),
           },
         ],
       };
@@ -67,7 +61,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
       }
       return {
         items: state.items.map((i) =>
-          i.key === action.key ? { ...i, qty: Math.min(20, action.qty) } : i
+          i.key === action.key ? { ...i, qty: Math.min(MAX_CART_ITEM_QTY, action.qty) } : i
         ),
       };
     }
@@ -75,6 +69,8 @@ function cartReducer(state: CartState, action: CartAction): CartState {
       return { items: state.items.filter((i) => i.key !== action.key) };
     case 'CLEAR':
       return { items: [] };
+    case 'REPLACE':
+      return { items: action.items };
     default:
       return state;
   }
@@ -88,20 +84,89 @@ interface CartContextValue {
   setQty: (key: string, qty: number) => void;
   removeItem: (key: string) => void;
   clearCart: () => void;
+  syncCatalog: (menuItems: MenuItem[], deals: Deal[]) => void;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = useReducer(cartReducer, undefined, loadInitialCart);
+  const [state, dispatch] = useReducer(cartReducer, undefined, loadInitialCartState);
+  const stateRef = useRef(state);
+  const lastSerializedRef = useRef<string>(JSON.stringify(state));
 
   useEffect(() => {
+    stateRef.current = state;
+    const serialized = JSON.stringify(state);
+    if (serialized === lastSerializedRef.current) return;
+    lastSerializedRef.current = serialized;
     try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(CART_STORAGE_KEY, serialized);
+      window.dispatchEvent(new CustomEvent(CART_SYNC_EVENT, { detail: state.items }));
     } catch {
       // ignore storage errors
     }
   }, [state]);
+
+  // Cross-tab localStorage sync + visibility focus reconciliation
+  useEffect(() => {
+    const syncFromStorage = (rawValue: string | null) => {
+      if (!rawValue) {
+        const emptySerialized = JSON.stringify({ items: [] });
+        if (lastSerializedRef.current !== emptySerialized) {
+          lastSerializedRef.current = emptySerialized;
+          dispatch({ type: 'REPLACE', items: [] });
+        }
+        return;
+      }
+      try {
+        const parsed = JSON.parse(rawValue);
+        const { items } = sanitizeCartItems(parsed);
+        const nextSerialized = JSON.stringify({ items });
+        if (nextSerialized !== lastSerializedRef.current) {
+          lastSerializedRef.current = nextSerialized;
+          dispatch({ type: 'REPLACE', items });
+        }
+      } catch {
+        // ignore corrupt external write
+      }
+    };
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null) {
+        syncFromStorage(null);
+      } else if (e.key === CART_STORAGE_KEY) {
+        syncFromStorage(e.newValue);
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        try {
+          syncFromStorage(window.localStorage.getItem(CART_STORAGE_KEY));
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    window.addEventListener('storage', onStorage);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
+  const syncCatalog = useCallback((menuItems: MenuItem[], deals: Deal[]) => {
+    const { items, changed } = reconcileCartWithCatalog(
+      stateRef.current.items,
+      menuItems,
+      deals
+    );
+    if (changed) {
+      dispatch({ type: 'REPLACE', items });
+    }
+  }, []);
 
   const totalCount = state.items.reduce((sum, i) => sum + i.qty, 0);
   const subtotal = state.items.reduce((sum, i) => sum + i.rate * i.qty, 0);
@@ -112,10 +177,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         items: state.items,
         totalCount,
         subtotal,
-        addItem: (item, qty = 1) => dispatch({ type: 'ADD', payload: { ...item, qty } }),
-        setQty: (key, qty) => dispatch({ type: 'SET_QTY', key, qty }),
-        removeItem: (key) => dispatch({ type: 'REMOVE', key }),
-        clearCart: () => dispatch({ type: 'CLEAR' }),
+        addItem: useCallback(
+          (item, qty = 1) => dispatch({ type: 'ADD', payload: { ...item, qty } }),
+          []
+        ),
+        setQty: useCallback((key, qty) => dispatch({ type: 'SET_QTY', key, qty }), []),
+        removeItem: useCallback((key) => dispatch({ type: 'REMOVE', key }), []),
+        clearCart: useCallback(() => dispatch({ type: 'CLEAR' }), []),
+        syncCatalog,
       }}
     >
       {children}

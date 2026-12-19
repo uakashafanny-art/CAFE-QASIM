@@ -24,12 +24,18 @@ interface CartDrawerProps {
 }
 
 export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
-  const { items, subtotal, addItem, setQty, removeItem } = useCart();
+  const { items, subtotal, addItem, setQty, removeItem, syncCatalog } = useCart();
   const { showToast } = useToast();
-  const { data: menuData } = useMenu();
+  const { data: menuData, isLoading: menuLoading } = useMenu();
   const { data: dealsData } = useDeals();
   const navigate = useNavigate();
   const [lastOrder, setLastOrder] = useState<SavedOrderEntry[]>([]);
+
+  useEffect(() => {
+    if (!menuLoading && menuData?.items && menuData.items.length > 0) {
+      syncCatalog(menuData.items, dealsData ?? []);
+    }
+  }, [menuLoading, menuData?.items, dealsData, syncCatalog]);
 
   useEffect(() => {
     if (!open) return;
@@ -74,6 +80,7 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
     items: items.map((i) => ({ name: i.name, qty: i.qty, rate: i.rate })),
     subtotal,
     deliveryFee,
+    deliveryFeeLabel: orderEval.appliedDeliveryFeeLabel,
     total,
   });
 
@@ -186,7 +193,7 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
               <div className="flex items-center justify-between text-xs font-bold mb-1.5 tabular-nums">
                 {belowMinOrder ? (
                   <span className="text-[var(--warning-text)]">
-                    Order ke liye {formatRs(remaining)} aur add karein
+                    Minimum order {formatRs(minOrder)} hai, {formatRs(remaining)} aur add karein
                   </span>
                 ) : (
                   <span className="text-[var(--success-text)]">
@@ -323,10 +330,15 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
                 <span>Delivery Fee</span>
                 <span>{orderEval.appliedDeliveryFeeLabel}</span>
               </div>
-              <div className="flex justify-between text-[19px] font-black text-[var(--text)] py-2">
+              <div className="flex justify-between text-[19px] font-black text-[var(--text)] pt-2">
                 <span>Total (COD)</span>
                 <span className="text-[var(--price)]">{formatRs(total)}</span>
               </div>
+              <p className="text-[11px] text-[var(--muted)] pb-1 leading-snug">
+                {orderEval.isDeliveryFreeOrConfirm
+                  ? 'Delivery fee: Free / Confirm on Call (pickup ya table checkout par select karein).'
+                  : `Final total mein ${formatRs(deliveryFee)} delivery fee shamil hai.`}
+              </p>
             </div>
 
             <div className="space-y-2.5">
@@ -345,15 +357,33 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
                   : `Order Karein (COD) — ${formatRs(total)}`}
               </button>
 
-              <a
-                href={waOrderUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] hover:opacity-90 border-2 border-[var(--success-border)] text-[var(--success-text)] font-black text-[14.5px] px-4 py-3 rounded-[15px] transition-colors"
-              >
-                <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>WhatsApp par Order Karein</span>
-              </a>
+              {belowMinOrder ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    showToast(
+                      `Minimum order ${formatRs(minOrder)} hai. ${formatRs(remaining)} aur add karein.`,
+                      'error'
+                    );
+                  }}
+                  className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] opacity-55 border-2 border-[var(--border)] text-[var(--muted)] font-black text-[14.5px] px-4 py-3 rounded-[15px] cursor-not-allowed transition-colors"
+                  aria-disabled="true"
+                  title={`Minimum order ${formatRs(minOrder)} hai. ${formatRs(remaining)} aur add karein.`}
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>WhatsApp Order (Min {formatRs(minOrder)})</span>
+                </button>
+              ) : (
+                <a
+                  href={waOrderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--surface-2)] hover:opacity-90 border-2 border-[var(--success-border)] text-[var(--success-text)] font-black text-[14.5px] px-4 py-3 rounded-[15px] transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>WhatsApp par Order Karein</span>
+                </a>
+              )}
             </div>
           </>
         )}

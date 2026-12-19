@@ -35,7 +35,7 @@ test('normalizeWaPhone converts +92, 03xx, 0092 and falls back on empty', () => 
   assert.equal(normalizeWaPhone(null), DEFAULT_WA_PHONE);
 });
 
-test('buildWhatsAppOrderUrl encodes cart items, quantities, and total', () => {
+test('buildWhatsAppOrderUrl encodes cart items, quantities, consistent deliveryFeeLabel, and total', () => {
   const url = buildWhatsAppOrderUrl({
     phone: '+92 300 3099954',
     cafeName: 'Cafe Qasim',
@@ -45,13 +45,26 @@ test('buildWhatsAppOrderUrl encodes cart items, quantities, and total', () => {
     ],
     subtotal: 440,
     deliveryFee: 50,
+    deliveryFeeLabel: 'Rs 50',
     total: 490,
   });
   assert.ok(url.startsWith('https://wa.me/923003099954?text='));
   const decoded = decodeURIComponent(url.split('?text=')[1]);
   assert.ok(decoded.includes('Aloo Paratha × 2'));
   assert.ok(decoded.includes('Kashmiri Chai × 1'));
+  assert.ok(decoded.includes('Delivery Fee: Rs 50'));
   assert.ok(decoded.includes('Rs 490'));
+
+  const confirmUrl = buildWhatsAppOrderUrl({
+    phone: '03003099954',
+    items: [{ name: 'Chicken Karahi Half', qty: 1, rate: 900 }],
+    subtotal: 900,
+    deliveryFee: 0,
+    deliveryFeeLabel: 'Free / Confirm on Call',
+    total: 900,
+  });
+  const confirmDecoded = decodeURIComponent(confirmUrl.split('?text=')[1]);
+  assert.ok(confirmDecoded.includes('Delivery Fee: Free / Confirm on Call'));
 });
 
 test('parseSizeVariant & groupMenuItemsByVariant pair Half/Full safely without matching Half Fry', () => {

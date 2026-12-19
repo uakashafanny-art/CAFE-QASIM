@@ -19,6 +19,7 @@ import {
 import { Link } from 'react-router-dom';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { CartDrawer } from '../../components/site/CartDrawer';
+import { FloatingCartButton } from '../../components/site/FloatingCartButton';
 import { TopBar } from '../../components/site/TopBar';
 import { ConfirmDialog, StatusBadge } from '../../components/ui/Primitives';
 import { useCart } from '../../context/CartContext';
@@ -344,8 +345,8 @@ export default function OrderHistoryPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-20 transition-colors">
-      <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} showSectionNav={false} />
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-28 sm:pb-24 transition-colors">
+      <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} />
 
       <main className="max-w-[820px] mx-auto px-4 pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -619,6 +620,7 @@ export default function OrderHistoryPage() {
         onCancel={() => setClearOpen(false)}
       />
 
+      <FloatingCartButton onOpenCart={() => setCartOpen(true)} />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} settings={settings} />
     </div>
   );

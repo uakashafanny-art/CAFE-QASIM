@@ -49,7 +49,7 @@ export function Hero({ settings }: HeroProps) {
   const isOpen = settings.online_orders_enabled;
 
   return (
-    <section id="home" className="relative overflow-hidden text-center text-white">
+    <section id="home" className="relative overflow-hidden text-center text-white scroll-mt-[138px] sm:scroll-mt-[142px]">
       <div className="relative h-[360px] sm:h-[390px] w-full overflow-hidden">
         <img
           src={heroSrc}

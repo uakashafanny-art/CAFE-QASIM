@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Phone, Printer, Search } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
@@ -25,6 +25,12 @@ export default function OrderSuccessPage() {
   const { data: settingsData } = useSettings();
   const settings = settingsData ?? SEED_SETTINGS;
   const [receiptOpen, setReceiptOpen] = useState(false);
+
+  useEffect(() => {
+    document.title = orderNo
+      ? `Order #${orderNo} Kamyab — Cafe Qasim`
+      : 'Order Kamyab — Cafe Qasim';
+  }, [orderNo]);
 
   const printableOrder = useMemo(() => {
     if (state?.orderEntry) {

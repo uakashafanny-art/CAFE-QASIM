@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Award, Gift, History, Search, ShoppingBag, Sparkles, Star } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CartDrawer } from '../../components/site/CartDrawer';
+import { FloatingCartButton } from '../../components/site/FloatingCartButton';
 import { TopBar } from '../../components/site/TopBar';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
@@ -22,6 +23,10 @@ export default function RewardsPage() {
   const [searchedPhone, setSearchedPhone] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.title = 'Loyalty Rewards — Cafe Qasim';
+  }, []);
 
   useEffect(() => {
     void loyaltyService.getConfig().then(setConfig).catch(() => {});
@@ -68,8 +73,8 @@ export default function RewardsPage() {
   const pointsShort = Math.max(0, minRedeem - balance);
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-16 transition-colors">
-      <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} showSectionNav={false} />
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-28 sm:pb-24 transition-colors">
+      <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} />
 
       <main className="max-w-[780px] mx-auto px-4 pt-6">
         <Link
@@ -86,7 +91,8 @@ export default function RewardsPage() {
           </div>
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-black text-[var(--text)]">
-              Loyalty <span className="text-[var(--accent-light)]">Rewards</span>
+              Loyalty <span className="text-[var(--accent-light)]">Rewards</span>{' '}
+              <span className="text-base sm:text-lg font-extrabold text-[var(--muted)]">— {settings.cafe_name}</span>
             </h1>
             <p className="text-[var(--muted)] text-sm">
               Apne mobile number se points kamayein aur agle order par cash discount paayein.
@@ -294,6 +300,7 @@ export default function RewardsPage() {
         )}
       </main>
 
+      <FloatingCartButton onOpenCart={() => setCartOpen(true)} />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} settings={settings} />
     </div>
   );

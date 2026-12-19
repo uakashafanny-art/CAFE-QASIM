@@ -28,12 +28,22 @@ export default function HomePage() {
   const { data: settingsData } = useSettings();
 
   const settings = settingsData ?? SEED_SETTINGS;
-  const { addItem } = useCart();
+  const { addItem, syncCatalog } = useCart();
   const { showToast } = useToast();
 
   const [cartOpen, setCartOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ModalProduct | null>(null);
   const [lastOrder, setLastOrder] = useState<SavedOrderEntry[]>([]);
+
+  useEffect(() => {
+    document.title = `${settings.cafe_name} Sadiqabad | Paratha, Karahi, BBQ, Chai — Home Delivery`;
+  }, [settings.cafe_name]);
+
+  useEffect(() => {
+    if (!menuLoading && menuData?.items && menuData.items.length > 0) {
+      syncCatalog(menuData.items, dealsData ?? []);
+    }
+  }, [menuLoading, menuData?.items, dealsData, syncCatalog]);
 
   useEffect(() => {
     setLastOrder(loadLastOrder());

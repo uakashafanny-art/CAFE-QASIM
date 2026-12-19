@@ -29,7 +29,7 @@ export function ContactSection({ settings }: ContactSectionProps) {
 
   return (
     <>
-      <section id="contact" className="pt-[24px] pb-[10px] px-4 sm:px-5 max-w-[1280px] mx-auto scroll-mt-[110px]">
+      <section id="contact" className="pt-[24px] pb-[10px] px-4 sm:px-5 max-w-[1280px] mx-auto scroll-mt-[138px] sm:scroll-mt-[142px]">
         <h2 className="font-display text-[26px] sm:text-[30px] font-black text-[var(--text)] mb-1">
           Rabta &amp; <span className="text-[var(--accent-light)]">Location</span>
         </h2>

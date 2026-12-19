@@ -1,7 +1,7 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AdminErrorBoundary } from './components/admin/AdminErrorBoundary';
 import { ProtectedRoute } from './components/admin/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
@@ -42,6 +42,58 @@ const queryClient = new QueryClient({
   },
 });
 
+function scrollToSectionById(targetId: string, behavior: ScrollBehavior = 'smooth'): boolean {
+  const el = document.getElementById(targetId);
+  if (!el) return false;
+  const stickyEl = document.querySelector<HTMLElement>('.sticky');
+  const stickyHeight = stickyEl ? stickyEl.getBoundingClientRect().height : 136;
+  const top = Math.max(
+    0,
+    Math.round(el.getBoundingClientRect().top + window.scrollY - stickyHeight - 12)
+  );
+  window.scrollTo({ top, behavior });
+  return true;
+}
+
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
+  const prevPathRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const pathChanged = prevPathRef.current !== null && prevPathRef.current !== pathname;
+    prevPathRef.current = pathname;
+
+    if (hash) {
+      if (pathChanged) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      }
+      const targetId = hash.replace(/^#/, '');
+      let attempts = 0;
+      let timerId: number | null = null;
+
+      const tryScroll = () => {
+        if (scrollToSectionById(targetId, 'smooth')) return;
+        attempts += 1;
+        if (attempts < 20) {
+          timerId = window.setTimeout(tryScroll, 40);
+        }
+      };
+
+      const rafId = window.requestAnimationFrame(tryScroll);
+      return () => {
+        window.cancelAnimationFrame(rafId);
+        if (timerId !== null) window.clearTimeout(timerId);
+      };
+    }
+
+    if (pathChanged) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [pathname, hash]);
+
+  return null;
+}
+
 function AdminLoadingFallback() {
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col items-center justify-center gap-3 p-6">
@@ -60,6 +112,7 @@ export default function App() {
             <CartProvider>
               <PrinterProvider>
                 <BrowserRouter>
+                  <ScrollManager />
                   <AdminErrorBoundary>
                     <Suspense fallback={<AdminLoadingFallback />}>
                     <Routes>

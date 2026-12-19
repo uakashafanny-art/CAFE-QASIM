@@ -26,7 +26,7 @@ export function DealsSection({
   }
 
   return (
-    <section id="deals" className="pt-[24px] pb-[10px] px-4 sm:px-5 max-w-[1280px] mx-auto scroll-mt-[110px]">
+    <section id="deals" className="pt-[24px] pb-[10px] px-4 sm:px-5 max-w-[1280px] mx-auto scroll-mt-[138px] sm:scroll-mt-[142px]">
       <h2 className="font-display text-[26px] sm:text-[30px] font-black text-[var(--text)] mb-1">
         Khaas <span className="text-[var(--accent-light)]">Deals</span>
       </h2>

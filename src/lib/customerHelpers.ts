@@ -45,6 +45,7 @@ export function buildWhatsAppOrderUrl(params: {
   items: WhatsAppOrderItem[];
   subtotal: number;
   deliveryFee?: number;
+  deliveryFeeLabel?: string;
   discount?: number;
   total: number;
   customerName?: string;
@@ -72,7 +73,9 @@ export function buildWhatsAppOrderUrl(params: {
   if ((params.discount ?? 0) > 0) {
     lines.push(`Discount: -${formatPlainRs(params.discount ?? 0)}`);
   }
-  if ((params.deliveryFee ?? 0) > 0) {
+  if (params.deliveryFeeLabel?.trim()) {
+    lines.push(`Delivery Fee: ${params.deliveryFeeLabel.trim()}`);
+  } else if ((params.deliveryFee ?? 0) > 0) {
     lines.push(`Delivery Fee: ${formatPlainRs(params.deliveryFee ?? 0)}`);
   }
   lines.push(`Total: ${formatPlainRs(params.total)}`);
