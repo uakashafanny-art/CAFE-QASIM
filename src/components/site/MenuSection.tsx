@@ -6,6 +6,7 @@ import type { Category, Deal, MenuItem, Settings } from '../../types/db';
 import { EmptyState, ErrorState, SkeletonCard } from '../ui/Primitives';
 import { CategoryBanner } from './CategoryBanner';
 import { FoodImage } from './FoodImage';
+import { WhatsAppItemButton } from './WhatsAppItemButton';
 
 interface MenuSectionProps {
   categories: Category[];
@@ -24,11 +25,13 @@ interface MenuSectionProps {
 function MenuCard({
   group,
   idx,
+  settings,
   onOpenItem,
   onQuickAdd,
 }: {
   group: MenuCardGroup;
   idx: number;
+  settings?: Settings;
   onOpenItem: (item: MenuItem) => void;
   onQuickAdd: (item: MenuItem) => void;
 }) {
@@ -117,19 +120,36 @@ function MenuCard({
         </div>
       )}
 
-      <div className="px-3 pb-[13px] mt-auto flex items-center justify-between gap-2">
-        <span className="text-[var(--price)] font-black text-[16px] tabular-nums whitespace-nowrap">
-          {formatRs(item.rate)}
-        </span>
-        <button
-          type="button"
-          disabled={unavailable}
-          onClick={() => onQuickAdd(item)}
-          aria-label={`Add ${item.name} to cart`}
-          className="min-h-[44px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] active:scale-[0.93] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] transition-all cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-        >
-          {unavailable ? 'Khatam' : '+ Add'}
-        </button>
+      <div className="px-3 pb-[13px] mt-auto space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[var(--price)] font-black text-[16px] tabular-nums whitespace-nowrap">
+            {formatRs(item.rate)}
+          </span>
+          <button
+            type="button"
+            disabled={unavailable}
+            onClick={() => onQuickAdd(item)}
+            aria-label={`Add ${item.name} to cart`}
+            className="min-h-[44px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] active:scale-[0.93] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] transition-all cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+          >
+            {unavailable ? 'Khatam' : '+ Add'}
+          </button>
+        </div>
+
+        <WhatsAppItemButton
+          settings={settings}
+          unavailable={unavailable}
+          product={{
+            type: 'item',
+            id: item.id,
+            name: isVariantCard ? group.baseName : item.name,
+            sizeLabel: isVariantCard ? activeVariant.label : undefined,
+            unitRate: item.rate,
+            qty: 1,
+            categoryLabel: item.category_name || 'Menu',
+            imageUrl: resolveMenuItemImage(item),
+          }}
+        />
       </div>
     </article>
   );
@@ -323,6 +343,7 @@ export function MenuSection({
               key={group.key}
               group={group}
               idx={idx}
+              settings={settings}
               onOpenItem={onOpenItem}
               onQuickAdd={onQuickAdd}
             />
@@ -362,19 +383,35 @@ export function MenuSection({
                   </p>
                 </div>
               </button>
-              <div className="px-3 pb-[13px] mt-auto flex items-center justify-between gap-2">
-                <span className="text-[var(--price)] font-black text-[16px] tabular-nums whitespace-nowrap">
-                  {formatRs(deal.price)}
-                </span>
-                <button
-                  type="button"
-                  disabled={!deal.is_available}
-                  onClick={() => onQuickAddDeal?.(deal)}
-                  aria-label={`Add ${deal.name} to cart`}
-                  className="min-h-[44px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-                >
-                  {deal.is_available ? '+ Add' : 'Khatam'}
-                </button>
+              <div className="px-3 pb-[13px] mt-auto space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[var(--price)] font-black text-[16px] tabular-nums whitespace-nowrap">
+                    {formatRs(deal.price)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!deal.is_available}
+                    onClick={() => onQuickAddDeal?.(deal)}
+                    aria-label={`Add ${deal.name} to cart`}
+                    className="min-h-[44px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    {deal.is_available ? '+ Add' : 'Khatam'}
+                  </button>
+                </div>
+
+                <WhatsAppItemButton
+                  settings={settings}
+                  unavailable={!deal.is_available}
+                  product={{
+                    type: 'deal',
+                    id: deal.id,
+                    name: deal.name,
+                    unitRate: deal.price,
+                    qty: 1,
+                    categoryLabel: 'Khaas Deal',
+                    imageUrl: resolveDealImage(deal),
+                  }}
+                />
               </div>
             </article>
           ))}

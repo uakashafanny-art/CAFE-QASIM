@@ -1,16 +1,19 @@
 import { Flame } from 'lucide-react';
 import { resolveMenuItemImage } from '../../data/seedData';
+import { parseSizeVariant } from '../../lib/customerHelpers';
 import { formatRs } from '../../lib/format';
-import type { MenuItem } from '../../types/db';
+import type { MenuItem, Settings } from '../../types/db';
 import { FoodImage } from './FoodImage';
+import { WhatsAppItemButton } from './WhatsAppItemButton';
 
 interface BestsellersStripProps {
   items: MenuItem[];
+  settings?: Settings;
   onOpenItem: (item: MenuItem) => void;
   onQuickAdd: (item: MenuItem) => void;
 }
 
-export function BestsellersStrip({ items, onOpenItem, onQuickAdd }: BestsellersStripProps) {
+export function BestsellersStrip({ items, settings, onOpenItem, onQuickAdd }: BestsellersStripProps) {
   if (items.length === 0) return null;
 
   return (
@@ -73,19 +76,42 @@ export function BestsellersStrip({ items, onOpenItem, onQuickAdd }: BestsellersS
                 </div>
               </button>
 
-              <div className="px-3 pb-3 mt-auto flex items-center justify-between gap-2">
-                <span className="text-[var(--price)] font-black text-[14.5px] tabular-nums whitespace-nowrap">
-                  {formatRs(item.rate)}
-                </span>
-                <button
-                  type="button"
-                  disabled={unavailable}
-                  onClick={() => onQuickAdd(item)}
-                  aria-label={`Add ${item.name} to cart`}
-                  className="min-h-[44px] px-3.5 rounded-[11px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] active:scale-[0.95] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black text-[13px] cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-                >
-                  {unavailable ? 'Khatam' : '+ Add'}
-                </button>
+              <div className="px-3 pb-3 mt-auto space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[var(--price)] font-black text-[14.5px] tabular-nums whitespace-nowrap">
+                    {formatRs(item.rate)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={unavailable}
+                    onClick={() => onQuickAdd(item)}
+                    aria-label={`Add ${item.name} to cart`}
+                    className="min-h-[44px] px-3.5 rounded-[11px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] active:scale-[0.95] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black text-[13px] cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    {unavailable ? 'Khatam' : '+ Add'}
+                  </button>
+                </div>
+
+                {(() => {
+                  const parsedSize = parseSizeVariant(item.name);
+                  return (
+                    <WhatsAppItemButton
+                      variant="compact"
+                      settings={settings}
+                      unavailable={unavailable}
+                      product={{
+                        type: 'item',
+                        id: item.id,
+                        name: parsedSize ? parsedSize.baseName : item.name,
+                        sizeLabel: parsedSize?.size,
+                        unitRate: item.rate,
+                        qty: 1,
+                        categoryLabel: item.category_name || 'Bestseller',
+                        imageUrl: resolveMenuItemImage(item),
+                      }}
+                    />
+                  );
+                })()}
               </div>
             </article>
           );

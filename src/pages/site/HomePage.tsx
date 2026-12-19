@@ -187,6 +187,7 @@ export default function HomePage() {
         {!menuLoading && !menuError && bestsellerItems.length > 0 && (
           <BestsellersStrip
             items={bestsellerItems}
+            settings={settings}
             onOpenItem={handleOpenMenuItem}
             onQuickAdd={handleQuickAddItem}
           />
@@ -207,6 +208,7 @@ export default function HomePage() {
         />
         <DealsSection
           deals={dealsData ?? []}
+          settings={settings}
           loading={dealsLoading}
           error={dealsError instanceof Error ? dealsError.message : null}
           onRetry={() => refetchDeals()}
@@ -220,6 +222,7 @@ export default function HomePage() {
 
       <ItemModal
         product={selectedProduct}
+        settings={settings}
         onClose={() => setSelectedProduct(null)}
         onAdd={handleModalAdd}
       />

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
+import { parseSizeVariant } from '../../lib/customerHelpers';
 import { formatRs } from '../../lib/format';
+import type { Settings } from '../../types/db';
 import { FoodImage } from './FoodImage';
+import { WhatsAppItemButton } from './WhatsAppItemButton';
 
 export interface ModalProduct {
   type: 'item' | 'deal';
@@ -15,11 +18,12 @@ export interface ModalProduct {
 
 interface ItemModalProps {
   product: ModalProduct | null;
+  settings?: Settings;
   onClose: () => void;
   onAdd: (product: ModalProduct, qty: number) => void;
 }
 
-export function ItemModal({ product, onClose, onAdd }: ItemModalProps) {
+export function ItemModal({ product, settings, onClose, onAdd }: ItemModalProps) {
   const [qty, setQty] = useState(1);
 
   useEffect(() => {
@@ -104,21 +108,44 @@ export function ItemModal({ product, onClose, onAdd }: ItemModalProps) {
             </button>
           </div>
 
-          <button
-            type="button"
-            disabled={!product.is_available}
-            onClick={() => onAdd(product, qty)}
-            className="w-full bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-[17px] p-4 rounded-[15px] transition-colors cursor-pointer disabled:cursor-not-allowed"
-          >
-            {product.is_available
-              ? `Cart Mein Add Karein — ${formatRs(product.rate * qty)}`
-              : 'Abhi Khatam Hai'}
-          </button>
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              disabled={!product.is_available}
+              onClick={() => onAdd(product, qty)}
+              className="w-full min-h-[52px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-[17px] p-4 rounded-[15px] transition-colors cursor-pointer disabled:cursor-not-allowed"
+            >
+              {product.is_available
+                ? `Cart Mein Add Karein — ${formatRs(product.rate * qty)}`
+                : 'Abhi Khatam Hai'}
+            </button>
+
+            {(() => {
+              const parsedSize = product.type === 'item' ? parseSizeVariant(product.name) : null;
+              return (
+                <WhatsAppItemButton
+                  variant="modal"
+                  settings={settings}
+                  unavailable={!product.is_available}
+                  product={{
+                    type: product.type,
+                    id: product.id,
+                    name: parsedSize ? parsedSize.baseName : product.name,
+                    sizeLabel: parsedSize?.size,
+                    unitRate: product.rate,
+                    qty,
+                    categoryLabel: product.categoryLabel,
+                    imageUrl: product.image_url,
+                  }}
+                />
+              );
+            })()}
+          </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="w-full min-h-[44px] text-[var(--muted)] hover:text-[var(--text)] p-[13px] text-[15px] font-bold cursor-pointer"
+            className="w-full min-h-[44px] text-[var(--muted)] hover:text-[var(--text)] p-[13px] text-[15px] font-bold cursor-pointer mt-1"
           >
             Band karein ✕
           </button>

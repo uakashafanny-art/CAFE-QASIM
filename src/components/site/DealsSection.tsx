@@ -1,11 +1,13 @@
 import { resolveDealImage } from '../../data/seedData';
 import { formatRs } from '../../lib/format';
-import type { Deal } from '../../types/db';
+import type { Deal, Settings } from '../../types/db';
 import { ErrorState, SkeletonCard } from '../ui/Primitives';
 import { FoodImage } from './FoodImage';
+import { WhatsAppItemButton } from './WhatsAppItemButton';
 
 interface DealsSectionProps {
   deals: Deal[];
+  settings?: Settings;
   loading: boolean;
   error: string | null;
   onRetry: () => void;
@@ -15,6 +17,7 @@ interface DealsSectionProps {
 
 export function DealsSection({
   deals,
+  settings,
   loading,
   error,
   onRetry,
@@ -81,19 +84,36 @@ export function DealsSection({
                     </p>
                   </button>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[var(--price)] font-black text-[16px] tabular-nums">
-                      {formatRs(deal.price)}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={unavailable}
-                      onClick={() => onQuickAdd(deal)}
-                      aria-label={`Add ${deal.name} to cart`}
-                      className="min-h-[44px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] active:scale-[0.93] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-                    >
-                      {unavailable ? 'Khatam' : '+ Add'}
-                    </button>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--price)] font-black text-[16px] tabular-nums">
+                        {formatRs(deal.price)}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={unavailable}
+                        onClick={() => onQuickAdd(deal)}
+                        aria-label={`Add ${deal.name} to cart`}
+                        className="min-h-[44px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] active:scale-[0.93] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                      >
+                        {unavailable ? 'Khatam' : '+ Add'}
+                      </button>
+                    </div>
+
+                    <WhatsAppItemButton
+                      variant="compact"
+                      settings={settings}
+                      unavailable={unavailable}
+                      product={{
+                        type: 'deal',
+                        id: deal.id,
+                        name: deal.name,
+                        unitRate: deal.price,
+                        qty: 1,
+                        categoryLabel: 'Khaas Deal',
+                        imageUrl: resolveDealImage(deal),
+                      }}
+                    />
                   </div>
                 </div>
               </div>
