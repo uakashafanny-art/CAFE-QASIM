@@ -36,7 +36,12 @@ export const ordersService = {
       throw new Error('Cart khali hai. Pehle items add karein.');
     }
 
-    const client = await getReadySupabase();
+    let client: Awaited<ReturnType<typeof getReadySupabase>>;
+    try {
+      client = await getReadySupabase();
+    } catch (error) {
+      throw new Error(`Order nahi gaya — dobara koshish karein ya call karein +92 300 3099954${error instanceof Error ? ` (${error.message})` : ''}`);
+    }
     if (!client) {
       let resultOrder!: Order;
       updateMockDb((db) => {
@@ -154,7 +159,7 @@ export const ordersService = {
         customer_phone: normalizePkPhone(payload.customer_phone),
       },
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error('Order nahi gaya — dobara koshish karein ya call karein +92 300 3099954');
     const parsed = unwrapSingleRpc<{ order_no: number; total: number }>(data);
     if (!parsed) throw new Error('Order save nahi ho saka.');
     return parsed;
@@ -162,7 +167,12 @@ export const ordersService = {
 
   async trackOrder(orderNo: number, phone: string): Promise<TrackOrderResponse | null> {
     const normalized = normalizePkPhone(phone.trim());
-    const client = await getReadySupabase();
+    let client: Awaited<ReturnType<typeof getReadySupabase>>;
+    try {
+      client = await getReadySupabase();
+    } catch (error) {
+      throw new Error(`POS bill save nahi hua. Dobara koshish karein. ${error instanceof Error ? error.message : ''}`);
+    }
     if (!client) {
       const db = loadMockDb();
       const found = db.orders.find(
@@ -319,7 +329,7 @@ export const ordersService = {
     }
 
     const { data, error } = await client.rpc('create_counter_order', { payload });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(`POS bill save nahi hua: ${error.message}`);
     const rpcRes = unwrapSingleRpc<{ id: string }>(data);
     if (!rpcRes?.id) throw new Error('Order saved lekin ID wapas nahi aayi.');
     const full = await this.getById(rpcRes.id);
