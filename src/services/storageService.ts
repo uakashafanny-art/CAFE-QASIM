@@ -264,4 +264,35 @@ export const storageService = {
       isSessionOnly: false,
     };
   },
+
+  async uploadHeroImage(file: File): Promise<string> {
+    const mime = file.type.toLowerCase();
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const isImage = ALLOWED_IMAGE_TYPES.has(mime) || ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
+
+    if (!isImage) {
+      throw new Error('Sirf JPG, PNG ya WebP image upload karein.');
+    }
+    if (file.size > MAX_CATEGORY_MEDIA_BYTES) {
+      throw new Error('File size 25 MB se kam honi chahiye.');
+    }
+
+    const compressed = await resizeImageToJpegBlob(file, 1600, 0.85);
+
+    const client = await getReadySupabase();
+    if (!client) {
+      return fileToDataUrl(compressed);
+    }
+
+    const path = `hero/hero-${Date.now()}.jpg`;
+    const { error } = await client.storage.from('category-media').upload(path, compressed, {
+      contentType: 'image/jpeg',
+      upsert: true,
+    });
+
+    if (error) throw new Error(error.message);
+
+    const { data } = client.storage.from('category-media').getPublicUrl(path);
+    return data.publicUrl;
+  },
 };

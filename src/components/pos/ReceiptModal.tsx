@@ -17,6 +17,7 @@ export function ReceiptModal({ order, settings, title, onClose, onNewBill }: Rec
   const { connected, printOrder } = usePrinter();
   const { showToast } = useToast();
   const [printing, setPrinting] = useState(false);
+  const [copyType, setCopyType] = useState<'customer' | 'kitchen'>('customer');
 
   if (!order) return null;
 
@@ -66,8 +67,39 @@ export function ReceiptModal({ order, settings, title, onClose, onNewBill }: Rec
           </button>
         </div>
 
-        <div className="max-h-[55vh] overflow-y-auto rounded-xl bg-[var(--bg)] p-3 border border-[var(--border)]">
-          <ReceiptPrintView order={order} settings={settings} />
+        <div className="grid grid-cols-2 gap-1.5 bg-[var(--citem-bg)] border border-[var(--border)] rounded-xl p-1 mb-3">
+          <button
+            type="button"
+            onClick={() => setCopyType('customer')}
+            className={`py-2 rounded-lg text-xs font-black cursor-pointer transition-colors ${
+              copyType === 'customer'
+                ? 'bg-[var(--accent-strong)] text-white'
+                : 'text-[var(--soft)] hover:text-[var(--text)]'
+            }`}
+          >
+            Customer Copy
+          </button>
+          <button
+            type="button"
+            onClick={() => setCopyType('kitchen')}
+            className={`py-2 rounded-lg text-xs font-black cursor-pointer transition-colors ${
+              copyType === 'kitchen'
+                ? 'bg-[var(--accent-strong)] text-white'
+                : 'text-[var(--soft)] hover:text-[var(--text)]'
+            }`}
+          >
+            Kitchen Copy (KOT)
+          </button>
+        </div>
+
+        <div className="max-h-[52vh] overflow-y-auto rounded-xl bg-[var(--bg)] p-3 border border-[var(--border)]">
+          <ReceiptPrintView order={order} settings={settings} copyType={copyType} />
+        </div>
+
+        <div className="mt-2.5 text-[11px] font-bold text-center text-[var(--muted)]">
+          {connected
+            ? `Bluetooth printer connected (${settings.paper_width_mm}mm)`
+            : `Browser Print fallback active (${settings.paper_width_mm}mm) — direct hardware printer test cafe PC par baqi hai.`}
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 mt-4">

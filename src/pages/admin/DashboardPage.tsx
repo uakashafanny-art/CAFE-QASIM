@@ -21,6 +21,7 @@ export default function DashboardPage() {
     queryKey: ['dashboard-today', user?.id],
     queryFn: () => reportsService.dashboardToday(),
     enabled: Boolean(user),
+    refetchInterval: 20000,
   });
 
   const topItems = Array.isArray(data?.top_items) ? data.top_items : [];
@@ -133,7 +134,7 @@ export default function DashboardPage() {
 
               <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4">
                 <div className="flex items-center justify-between text-xs font-bold text-[var(--muted)]">
-                  <span>Net Profit</span>
+                  <span>Gross Profit</span>
                   <Banknote className="w-4 h-4 text-[var(--success)]" />
                 </div>
                 <div
@@ -143,7 +144,7 @@ export default function DashboardPage() {
                 >
                   {formatRs(netProfit)}
                 </div>
-                <div className="text-xs text-[var(--muted)] mt-1">Total Sale − Kharchay</div>
+                <div className="text-xs text-[var(--muted)] mt-1">Sale − Expenses (food cost alag)</div>
               </div>
             </div>
 

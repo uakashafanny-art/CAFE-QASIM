@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
@@ -11,17 +12,25 @@ interface TopBarProps {
 
 export function TopBar({ cafeName, onOpenCart, showSectionNav = true }: TopBarProps) {
   const { totalCount } = useCart();
+  const [pop, setPop] = useState(false);
   const parts = cafeName.trim().split(/\s+/);
   const firstWord = parts[0] ?? 'CAFE';
   const restWords = parts.slice(1).join(' ') || 'QASIM';
 
+  useEffect(() => {
+    if (totalCount === 0) return;
+    setPop(true);
+    const t = window.setTimeout(() => setPop(false), 380);
+    return () => window.clearTimeout(t);
+  }, [totalCount]);
+
   return (
     <div className="sticky top-0 z-50">
-      <header className="bg-[var(--topbar-bg)] backdrop-blur border-b-2 border-[var(--accent)] shadow-[var(--topbar-shadow)] px-2.5 min-[400px]:px-3 sm:px-[14px] py-[10px] transition-colors">
-        <div className="max-w-[980px] mx-auto flex items-center justify-between gap-1.5 min-[400px]:gap-2 sm:gap-3">
+      <header className="bg-[var(--topbar-bg)] border-b-2 border-[var(--accent)] shadow-[var(--topbar-shadow)] px-2.5 min-[400px]:px-3 sm:px-5 py-[10px] transition-colors">
+        <div className="max-w-[1280px] mx-auto flex items-center justify-between gap-1.5 min-[400px]:gap-2 sm:gap-3">
           <Link
             to="/"
-            className="font-display font-black text-[16px] min-[400px]:text-[18px] sm:text-[20px] tracking-tight text-[var(--text)] whitespace-nowrap shrink-0"
+            className="font-display font-black text-[16px] min-[400px]:text-[18px] sm:text-[21px] tracking-tight text-[var(--text)] whitespace-nowrap shrink-0"
           >
             {firstWord.toUpperCase()} <span className="text-[var(--accent-light)]">{restWords.toUpperCase()}</span>
           </Link>
@@ -37,7 +46,11 @@ export function TopBar({ cafeName, onOpenCart, showSectionNav = true }: TopBarPr
             >
               <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span>Cart</span>
-              <b className="bg-white text-[var(--accent-dark)] rounded-full px-[6px] sm:px-[7px] py-[1px] ml-0.5 text-xs font-black tabular-nums">
+              <b
+                className={`bg-white text-[var(--accent-dark)] rounded-full px-[6px] sm:px-[7px] py-[1px] ml-0.5 text-xs font-black tabular-nums ${
+                  pop ? 'animate-badge-pop' : ''
+                }`}
+              >
                 {totalCount}
               </b>
             </button>

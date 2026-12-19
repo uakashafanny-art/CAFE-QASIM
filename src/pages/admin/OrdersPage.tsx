@@ -63,6 +63,7 @@ export default function OrdersPage() {
         page,
         pageSize,
       }),
+    refetchInterval: 20000,
   });
 
   const statusMutation = useMutation({
@@ -74,9 +75,26 @@ export default function OrdersPage() {
         user ? { id: user.id, full_name: user.full_name } : undefined
       );
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['orders'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-today'] });
+    onSuccess: async (_data, vars) => {
+      // Optimistically update status in the list while preserving delivery_fee & total
+      queryClient.setQueriesData<{ orders: Order[]; totalCount: number }>(
+        { queryKey: ['orders'] },
+        (old) =>
+          old
+            ? {
+                ...old,
+                orders: old.orders.map((o) =>
+                  o.id === vars.orderId ? { ...o, status: vars.nextStatus } : o
+                ),
+              }
+            : old
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['orders'] }),
+        queryClient.invalidateQueries({ queryKey: ['order-detail', vars.orderId] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard-today'] }),
+        queryClient.invalidateQueries({ queryKey: ['reports'] }),
+      ]);
       showToast('Order status update ho gaya', 'success');
     },
     onError: (err) => {

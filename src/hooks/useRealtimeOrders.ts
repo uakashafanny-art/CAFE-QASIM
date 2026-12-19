@@ -24,7 +24,9 @@ export function useRealtimeOrders(options: {
     const handleMockOrder = (e: Event) => {
       const order = (e as CustomEvent<Order>).detail;
       queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['order-detail'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-today'] });
+      queryClient.invalidateQueries({ queryKey: ['reports'] });
       if (order?.source === 'online') {
         showToastRef.current(`Naya online order #${order.order_no}`, 'info');
         onNewOrderRef.current?.(order.order_no);
@@ -48,7 +50,9 @@ export function useRealtimeOrders(options: {
             { event: '*', schema: 'public', table: 'orders' },
             (payload) => {
               queryClient.invalidateQueries({ queryKey: ['orders'] });
+              queryClient.invalidateQueries({ queryKey: ['order-detail'] });
               queryClient.invalidateQueries({ queryKey: ['dashboard-today'] });
+              queryClient.invalidateQueries({ queryKey: ['reports'] });
               if (payload.eventType === 'INSERT') {
                 const row = payload.new as Partial<Order>;
                 if (row.source === 'online' && row.order_no) {

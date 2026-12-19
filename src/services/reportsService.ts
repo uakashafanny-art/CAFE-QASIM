@@ -1,6 +1,13 @@
 import { getReadySupabase } from '../lib/supabaseClient';
 import { getPktToday } from '../lib/format';
-import { computeReportDaily, computeReportSummary, computeTopItems } from '../lib/calculations';
+import {
+  computeHourlyBreakdown,
+  computePaymentBreakdown,
+  computeReportDaily,
+  computeReportSummary,
+  computeTopItems,
+  normalizeOrderMoney,
+} from '../lib/calculations';
 import {
   normalizeDashboardToday,
   normalizeReportDaily,
@@ -9,49 +16,110 @@ import {
 } from '../lib/rpcNormalize';
 import type {
   DashboardTodayData,
+  Expense,
+  Order,
+  OrderItem,
   ReportDailyRow,
   ReportSummary,
   ReportTopItemRow,
 } from '../types/db';
 import { loadMockDb } from './mockStore';
 
+function mapDbOrder(row: Record<string, unknown>): Order {
+  const rawItems = Array.isArray(row.order_items) ? (row.order_items as OrderItem[]) : [];
+  return normalizeOrderMoney({
+    ...(row as unknown as Order),
+    items: rawItems,
+  }) as Order;
+}
+
+async function fetchOrdersAndExpensesForRange(
+  from: string,
+  to: string
+): Promise<{ orders: Order[]; expenses: Expense[] } | null> {
+  const client = await getReadySupabase();
+  if (!client) {
+    const db = loadMockDb();
+    return {
+      orders: db.orders
+        .filter((o) => o.business_date >= from && o.business_date <= to)
+        .map((o) => normalizeOrderMoney(o) as Order),
+      expenses: db.expenses.filter((e) => e.expense_date >= from && e.expense_date <= to),
+    };
+  }
+
+  // Fetch directly from orders/expenses so dashboard & reports always agree 100% with the orders list.
+  // Expand UTC created_at window slightly to cover PKT (+05:00) timezone mismatches on business_date.
+  const startDate = new Date(`${from}T00:00:00+05:00`);
+  const endDate = new Date(`${to}T23:59:59+05:00`);
+  const startIso = Number.isNaN(startDate.getTime()) ? undefined : startDate.toISOString();
+  const endIso = Number.isNaN(endDate.getTime()) ? undefined : endDate.toISOString();
+
+  const ordersQuery = startIso && endIso
+    ? client
+        .from('orders')
+        .select('*, order_items(*)')
+        .or(`and(business_date.gte.${from},business_date.lte.${to}),and(created_at.gte.${startIso},created_at.lte.${endIso})`)
+        .order('created_at', { ascending: false })
+        .limit(1000)
+    : client
+        .from('orders')
+        .select('*, order_items(*)')
+        .gte('business_date', from)
+        .lte('business_date', to)
+        .order('created_at', { ascending: false })
+        .limit(1000);
+
+  const expensesQuery = client
+    .from('expenses')
+    .select('*')
+    .gte('expense_date', from)
+    .lte('expense_date', to)
+    .limit(1000);
+
+  const [ordersRes, expensesRes] = await Promise.all([ordersQuery, expensesQuery]);
+  if (ordersRes.error) return null;
+
+  const orders = (ordersRes.data ?? []).map((r) => mapDbOrder(r as Record<string, unknown>));
+  const expenses = expensesRes.error ? [] : ((expensesRes.data ?? []) as Expense[]);
+  return { orders, expenses };
+}
+
 export const reportsService = {
   async summary(from: string, to: string): Promise<ReportSummary> {
-    const client = await getReadySupabase();
-    if (!client) {
-      const db = loadMockDb();
-      const orders = db.orders.filter((o) => o.business_date >= from && o.business_date <= to);
-      const expenses = db.expenses.filter((e) => e.expense_date >= from && e.expense_date <= to);
-      return computeReportSummary(orders, expenses);
+    const direct = await fetchOrdersAndExpensesForRange(from, to);
+    if (direct) {
+      return computeReportSummary(direct.orders, direct.expenses);
     }
 
+    const client = await getReadySupabase();
+    if (!client) return computeReportSummary([], []);
     const { data, error } = await client.rpc('report_summary', { p_from: from, p_to: to });
     if (error) throw new Error(error.message);
     return normalizeReportSummary(data);
   },
 
   async daily(from: string, to: string): Promise<ReportDailyRow[]> {
-    const client = await getReadySupabase();
-    if (!client) {
-      const db = loadMockDb();
-      const orders = db.orders.filter((o) => o.business_date >= from && o.business_date <= to);
-      const expenses = db.expenses.filter((e) => e.expense_date >= from && e.expense_date <= to);
-      return computeReportDaily(orders, expenses);
+    const direct = await fetchOrdersAndExpensesForRange(from, to);
+    if (direct) {
+      return computeReportDaily(direct.orders, direct.expenses);
     }
 
+    const client = await getReadySupabase();
+    if (!client) return [];
     const { data, error } = await client.rpc('report_daily', { p_from: from, p_to: to });
     if (error) throw new Error(error.message);
     return normalizeReportDaily(data);
   },
 
   async topItems(from: string, to: string, limit = 10): Promise<ReportTopItemRow[]> {
-    const client = await getReadySupabase();
-    if (!client) {
-      const db = loadMockDb();
-      const orders = db.orders.filter((o) => o.business_date >= from && o.business_date <= to);
-      return computeTopItems(orders, limit);
+    const direct = await fetchOrdersAndExpensesForRange(from, to);
+    if (direct) {
+      return computeTopItems(direct.orders, limit);
     }
 
+    const client = await getReadySupabase();
+    if (!client) return [];
     const { data, error } = await client.rpc('report_top_items', {
       p_from: from,
       p_to: to,
@@ -61,17 +129,27 @@ export const reportsService = {
     return normalizeReportTopItems(data);
   },
 
-  async dashboardToday(): Promise<DashboardTodayData> {
-    const client = await getReadySupabase();
-    if (!client) {
-      const db = loadMockDb();
-      const today = getPktToday();
-      const todaysOrders = db.orders.filter((o) => o.business_date === today);
-      const todaysExpenses = db.expenses.filter((e) => e.expense_date === today);
+  async breakdowns(from: string, to: string): Promise<{
+    byPayment: Array<{ method: string; count: number; total: number }>;
+    byHour: Array<{ hour: string; sales: number; orders: number }>;
+  }> {
+    const direct = await fetchOrdersAndExpensesForRange(from, to);
+    if (!direct) return { byPayment: [], byHour: [] };
+    return {
+      byPayment: computePaymentBreakdown(direct.orders),
+      byHour: computeHourlyBreakdown(direct.orders),
+    };
+  },
 
-      const summary = computeReportSummary(todaysOrders, todaysExpenses);
-      const newOnlineCount = todaysOrders.filter(
-        (o) => o.source === 'online' && (o.status === 'new' || o.status === 'preparing')
+  async dashboardToday(): Promise<DashboardTodayData> {
+    const today = getPktToday();
+    const direct = await fetchOrdersAndExpensesForRange(today, today);
+    if (direct) {
+      const summary = computeReportSummary(direct.orders, direct.expenses);
+      const newOnlineCount = direct.orders.filter(
+        (o) =>
+          o.source === 'online' &&
+          (o.status === 'new' || o.status === 'preparing' || o.status === 'ready' || o.status === 'out_for_delivery')
       ).length;
 
       return {
@@ -82,7 +160,21 @@ export const reportsService = {
         new_online_orders: newOnlineCount,
         expenses_total: summary.expenses_total,
         net_profit: summary.net_profit,
-        top_items: computeTopItems(todaysOrders, 5),
+        top_items: computeTopItems(direct.orders, 5),
+      };
+    }
+
+    const client = await getReadySupabase();
+    if (!client) {
+      return {
+        counter_sales: 0,
+        online_sales: 0,
+        total_sales: 0,
+        orders_count: 0,
+        new_online_orders: 0,
+        expenses_total: 0,
+        net_profit: 0,
+        top_items: [],
       };
     }
 

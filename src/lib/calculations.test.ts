@@ -6,8 +6,11 @@ import {
   getNextOnlineStatus,
   computeReportSummary,
   buildReportsCsv,
+  normalizeOrderMoney,
+  computePaymentBreakdown,
+  computeHourlyBreakdown,
 } from './calculations';
-import { validateCheckoutInput, normalizePkPhone } from './validators';
+import { validateCheckoutInput, normalizePkPhone, isValidPkMobile } from './validators';
 import type { Order, Expense } from '../types/db';
 
 test('calculatePosTotals computes subtotal, amount discount, delivery, and change correctly', () => {
@@ -211,4 +214,102 @@ test('computeReportSummary excludes cancelled orders and undelivered online orde
   });
   assert.ok(csv.includes('Net Profit,1050'));
   assert.ok(csv.includes('"Chicken Karahi (Half)",1,900'));
+});
+
+test('normalizeOrderMoney preserves and recovers delivery_fee so totals never drop on updates', () => {
+  // Case 1: Order #13 had subtotal 30, delivery 50, total 80, but detail payload dropped delivery_fee to 0
+  const recovered = normalizeOrderMoney({
+    subtotal: 30,
+    discount: 0,
+    delivery_fee: 0,
+    total: 80,
+  });
+  assert.equal(recovered.delivery_fee, 50);
+  assert.equal(recovered.total, 80);
+
+  // Case 2: Status update returned stale total 30 even though delivery_fee is 50
+  const protectedTotal = normalizeOrderMoney({
+    subtotal: 30,
+    discount: 0,
+    delivery_fee: 50,
+    total: 30,
+  });
+  assert.equal(protectedTotal.delivery_fee, 50);
+  assert.equal(protectedTotal.total, 80);
+
+  // Case 3: String numbers from Postgres numeric columns
+  const coerced = normalizeOrderMoney({
+    subtotal: '400' as unknown as number,
+    discount: '50' as unknown as number,
+    delivery_fee: '50' as unknown as number,
+    total: '400' as unknown as number,
+  });
+  assert.equal(coerced.subtotal, 400);
+  assert.equal(coerced.discount, 50);
+  assert.equal(coerced.delivery_fee, 50);
+  assert.equal(coerced.total, 400);
+});
+
+test('isValidPkMobile rejects dummy and repeated-digit numbers while accepting real PK numbers', () => {
+  assert.equal(isValidPkMobile('03000000000'), false);
+  assert.equal(isValidPkMobile('03001234567'), false);
+  assert.equal(isValidPkMobile('03123456789'), false);
+  assert.equal(isValidPkMobile('03111111111'), false);
+  assert.equal(isValidPkMobile('123456'), false);
+  assert.equal(isValidPkMobile('03003099954'), true);
+  assert.equal(isValidPkMobile('+92 300 3099954'), true);
+  assert.equal(isValidPkMobile('03457891234'), true);
+});
+
+test('computePaymentBreakdown and computeHourlyBreakdown aggregate completed/delivered sales accurately', () => {
+  const sampleOrders = [
+    {
+      id: 'a',
+      order_no: 1,
+      source: 'counter',
+      status: 'completed',
+      payment_method: 'cash',
+      total: 300,
+      created_at: '2026-12-16T05:15:00Z', // 10:15 PKT
+    },
+    {
+      id: 'b',
+      order_no: 2,
+      source: 'online',
+      status: 'delivered',
+      payment_method: 'cash',
+      total: 550,
+      created_at: '2026-12-16T05:45:00Z', // 10:45 PKT
+    },
+    {
+      id: 'c',
+      order_no: 3,
+      source: 'online',
+      status: 'new',
+      payment_method: 'cash',
+      total: 900,
+      created_at: '2026-12-16T06:00:00Z', // pending online -> excluded
+    },
+    {
+      id: 'd',
+      order_no: 4,
+      source: 'counter',
+      status: 'cancelled',
+      payment_method: 'cash',
+      total: 200,
+      created_at: '2026-12-16T06:00:00Z', // cancelled -> excluded
+    },
+  ] as Order[];
+
+  const byPay = computePaymentBreakdown(sampleOrders);
+  assert.equal(byPay.length, 1);
+  assert.equal(byPay[0].method, 'cash');
+  assert.equal(byPay[0].count, 2);
+  assert.equal(byPay[0].total, 850);
+
+  const byHour = computeHourlyBreakdown(sampleOrders);
+  assert.equal(byHour.length, 1);
+  assert.equal(byHour[0].hour, '10:00');
+  assert.equal(byHour[0].orders, 2);
+  assert.equal(byHour[0].sales, 850);
 });

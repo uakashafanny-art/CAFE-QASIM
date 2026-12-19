@@ -41,7 +41,7 @@ function AdminLoadingFallback() {
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col items-center justify-center gap-3 p-6">
       <Loader2 className="w-7 h-7 text-[var(--accent-strong)] animate-spin" />
-      <div className="text-sm font-bold text-[var(--muted)]">Admin panel load ho raha hai...</div>
+      <div className="text-sm font-bold text-[var(--muted)]">Load ho raha hai...</div>
     </div>
   );
 }

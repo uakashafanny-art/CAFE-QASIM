@@ -49,12 +49,13 @@ export default function ReportsPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['reports', from, to],
     queryFn: async () => {
-      const [summary, daily, topItems] = await Promise.all([
+      const [summary, daily, topItems, breakdowns] = await Promise.all([
         reportsService.summary(from, to),
         reportsService.daily(from, to),
         reportsService.topItems(from, to, 10),
+        reportsService.breakdowns(from, to),
       ]);
-      return { summary, daily, topItems };
+      return { summary, daily, topItems, breakdowns };
     },
   });
 
@@ -132,7 +133,7 @@ export default function ReportsPage() {
               className="inline-flex items-center gap-1.5 bg-[var(--success)] hover:bg-[var(--success-hover)] text-[var(--success-fg)] font-black text-xs px-4 py-2.5 rounded-full cursor-pointer disabled:opacity-50"
             >
               <Download className="w-4 h-4" />
-              <span>Export CSV</span>
+              <span>Export CSV / Excel</span>
             </button>
             <button
               type="button"
@@ -140,7 +141,7 @@ export default function ReportsPage() {
               className="inline-flex items-center gap-1.5 bg-[var(--surface-2)] hover:opacity-90 border border-[var(--border)] text-[var(--text)] font-bold text-xs px-4 py-2.5 rounded-full cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Print</span>
+              <span>Print / PDF</span>
             </button>
           </div>
         </div>
@@ -194,7 +195,7 @@ export default function ReportsPage() {
               </div>
 
               <div className="col-span-2 lg:col-span-1 bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4">
-                <div className="text-xs font-bold text-[var(--muted)]">Net Profit</div>
+                <div className="text-xs font-bold text-[var(--muted)]">Gross Profit (Sale − Expenses)</div>
                 <div
                   className={`text-xl font-black mt-1 tabular-nums ${
                     data.summary.net_profit >= 0 ? 'text-[var(--success)]' : 'text-[var(--danger)]'
@@ -202,7 +203,7 @@ export default function ReportsPage() {
                 >
                   {formatRs(data.summary.net_profit)}
                 </div>
-                <div className="text-[11px] text-[var(--muted)]">Sale − Kharchay</div>
+                <div className="text-[11px] text-[var(--muted)]">Item food cost alag darj karne par asli Net Profit milega</div>
               </div>
             </div>
 
@@ -251,6 +252,50 @@ export default function ReportsPage() {
                         <div className="flex items-center gap-3 shrink-0">
                           <span className="text-xs text-[var(--muted)]">{it.qty} qty</span>
                           <span className="font-black text-[var(--price)]">{formatRs(it.revenue)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Payment Method & Hourly Breakdowns */}
+            <div className="grid lg:grid-cols-2 gap-4">
+              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4">
+                <h2 className="text-base font-black text-[var(--text)] mb-3">Payment Method Breakdown</h2>
+                {data.breakdowns.byPayment.length === 0 ? (
+                  <EmptyState title="Koi payment data nahi" />
+                ) : (
+                  <div className="space-y-2.5 text-sm tabular-nums">
+                    {data.breakdowns.byPayment.map((row) => (
+                      <div
+                        key={row.method}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-[var(--citem-bg)] border border-[var(--border)] px-3.5 py-2.5"
+                      >
+                        <div>
+                          <div className="font-black text-[var(--text)] uppercase">{row.method}</div>
+                          <div className="text-[11px] text-[var(--muted)]">{row.count} bills/orders</div>
+                        </div>
+                        <div className="font-black text-[var(--price)]">{formatRs(row.total)}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-4">
+                <h2 className="text-base font-black text-[var(--text)] mb-3">Hourly Sales (PKT)</h2>
+                {data.breakdowns.byHour.length === 0 ? (
+                  <EmptyState title="Koi hourly sale data nahi" />
+                ) : (
+                  <div className="divide-y divide-[var(--border)] max-h-56 overflow-y-auto pr-1 text-sm tabular-nums">
+                    {data.breakdowns.byHour.map((row) => (
+                      <div key={row.hour} className="py-2 flex items-center justify-between gap-2">
+                        <span className="font-bold text-[var(--text)]">{row.hour}</span>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="text-xs text-[var(--muted)]">{row.orders} orders</span>
+                          <span className="font-black text-[var(--price)]">{formatRs(row.sales)}</span>
                         </div>
                       </div>
                     ))}

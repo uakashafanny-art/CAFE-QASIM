@@ -30,7 +30,10 @@ export function MenuSection({
   const [activeCategory, setActiveCategory] = useState<string>('Sab');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  const tabs = useMemo(() => ['Sab', ...categories.map((c) => c.name)], [categories]);
+  const tabs = useMemo(
+    () => Array.from(new Set(['Sab', ...categories.map((c) => c.name.trim()).filter(Boolean)])),
+    [categories]
+  );
   const activeCategoryObj = useMemo(
     () => categories.find((c) => c.name === activeCategory) ?? null,
     [categories, activeCategory]
@@ -44,7 +47,7 @@ export function MenuSection({
       if (!q) return true;
       return (
         item.name.toLowerCase().includes(q) ||
-        (item.description ?? '').toLowerCase().includes(q)
+        (item.category_name ?? '').toLowerCase().includes(q)
       );
     });
   }, [items, activeCategory, searchQuery]);
@@ -72,8 +75,8 @@ export function MenuSection({
         };
 
   return (
-    <section id="menu" className="pt-[22px] pb-[6px] px-[14px] max-w-[980px] mx-auto scroll-mt-[110px]">
-      <h2 className="font-display text-[26px] font-black text-[var(--text)] mb-1">
+    <section id="menu" className="pt-[24px] pb-[10px] px-4 sm:px-5 max-w-[1280px] mx-auto scroll-mt-[110px]">
+      <h2 className="font-display text-[26px] sm:text-[30px] font-black text-[var(--text)] mb-1">
         Hamara <span className="text-[var(--accent-light)]">Menu</span>
       </h2>
       <p className="text-[var(--muted)] text-[14px] mb-[14px]">
@@ -84,7 +87,7 @@ export function MenuSection({
         type="search"
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        placeholder="🔍 Item dhoondein… maslan malai boti"
+        placeholder="Item naam ya category dhoondein… maslan malai boti"
         aria-label="Search menu items"
         className="w-full px-4 py-[14px] rounded-[14px] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] bg-[var(--input-bg)] text-[var(--text)] placeholder-[var(--placeholder)] shadow-[0_2px_8px_rgba(28,25,23,0.05)] text-base outline-none transition-colors mb-[14px]"
       />
@@ -112,7 +115,7 @@ export function MenuSection({
       </div>
 
       <CategoryBanner
-        key={activeCategory}
+        key={`banner-${activeCategory}`}
         categoryName={activeCategory}
         bannerType={bannerConfig.bannerType}
         videoUrl={bannerConfig.videoUrl}
@@ -123,8 +126,8 @@ export function MenuSection({
       />
 
       {loading ? (
-        <div className="grid grid-cols-2 min-[700px]:grid-cols-3 gap-[14px]">
-          {Array.from({ length: 6 }).map((_, idx) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }).map((_, idx) => (
             <SkeletonCard key={idx} />
           ))}
         </div>
@@ -136,14 +139,19 @@ export function MenuSection({
           description="Doosra naam likh kar dekhein ya Sab category chunein."
         />
       ) : (
-        <div className="grid grid-cols-2 min-[700px]:grid-cols-3 gap-[14px]" data-testid="menu-grid">
-          {filteredItems.map((item) => {
+        <div
+          key={`grid-${activeCategory}`}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+          data-testid="menu-grid"
+        >
+          {filteredItems.map((item, idx) => {
             const unavailable = !item.is_available;
             return (
               <article
                 key={item.id}
+                style={{ animationDelay: `${Math.min(idx, 7) * 35}ms` }}
                 className={`bg-[var(--card)] text-[var(--text)] shadow-[var(--card-shadow)] rounded-[18px] overflow-hidden flex flex-col transition-transform duration-[180ms] animate-card-up ${
-                  unavailable ? 'opacity-80' : 'active:scale-[0.97]'
+                  unavailable ? 'opacity-80' : 'active:scale-[0.98]'
                 }`}
               >
                 <button
@@ -151,11 +159,11 @@ export function MenuSection({
                   onClick={() => onOpenItem(item)}
                   className="text-left w-full cursor-pointer group focus:outline-none"
                 >
-                  <div className="relative overflow-hidden h-[132px] w-full">
+                  <div className="relative overflow-hidden h-[176px] sm:h-[154px] w-full">
                     <FoodImage
                       src={resolveMenuItemImage(item)}
                       alt={item.name}
-                      className={`w-full h-[132px] object-cover block transition-transform duration-[350ms] group-hover:scale-110 ${
+                      className={`w-full h-full object-cover block transition-transform duration-[350ms] group-hover:scale-105 ${
                         unavailable ? 'grayscale' : ''
                       }`}
                     />

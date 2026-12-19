@@ -74,6 +74,7 @@ export default function HomePage() {
       image_url: resolveDealImage(deal),
     });
     showToast(`${deal.name} cart mein add ho gaya`, 'success');
+    setCartOpen(true);
   };
 
   const handleModalAdd = (product: ModalProduct, qty: number) => {
@@ -98,7 +99,7 @@ export default function HomePage() {
       <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} />
       <main>
         <Hero settings={settings} />
-        <Marquee />
+        <Marquee settings={settings} />
         <MenuSection
           categories={menuData?.categories ?? []}
           items={menuData?.items ?? []}

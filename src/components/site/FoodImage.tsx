@@ -10,9 +10,11 @@ interface FoodImageProps {
 
 export function FoodImage({ src, alt, className = '', eager = false }: FoodImageProps) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     setFailed(false);
+    setLoaded(false);
   }, [src]);
 
   if (!src || failed) {
@@ -21,19 +23,29 @@ export function FoodImage({ src, alt, className = '', eager = false }: FoodImage
         className={`flex flex-col items-center justify-center bg-[var(--surface-2)] text-[var(--muted)] ${className}`}
         aria-label={alt}
       >
-        <UtensilsCrossed className="w-7 h-7 opacity-70" />
+        <UtensilsCrossed className="w-7 h-7 opacity-60" />
       </div>
     );
   }
 
   return (
-    <img
-      src={src}
-      alt={alt}
-      loading={eager ? 'eager' : 'lazy'}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className={className}
-    />
+    <div className={`relative w-full h-full bg-[var(--surface-2)] overflow-hidden`}>
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[var(--skeleton-bg)] animate-pulse"
+        />
+      )}
+      <img
+        src={src}
+        alt={alt}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onLoad={() => setLoaded(true)}
+        onError={() => setFailed(true)}
+        className={`${className} transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+      />
+    </div>
   );
 }

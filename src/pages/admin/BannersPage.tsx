@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { BannerRowCard, type BannerDraft } from '../../components/admin/BannerRowCard';
+import { HeroBannerCard } from '../../components/admin/HeroBannerCard';
 import { EmptyState, ErrorState } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -105,6 +106,9 @@ export default function BannersPage() {
           />
         ) : (
           <div className="space-y-4">
+            {/* Hero Banner Editor */}
+            <HeroBannerCard settings={settings} />
+
             {/* "Sab" Row */}
             <BannerRowCard
               rowKey="Sab"

@@ -19,11 +19,11 @@ export default function OrderSuccessPage() {
         </div>
 
         <h1 className="font-display text-2xl sm:text-3xl font-black text-[var(--text)]">
-          Shukriya! Order Confirm Ho Gaya
+          Order Mil Gaya, Cafe Confirm Karega
         </h1>
         <p className="text-[var(--soft)] text-sm sm:text-base mt-2 leading-relaxed">
-          Aap ka order number <span className="font-black text-[var(--price)] font-mono-num">#{orderNo}</span> hai.
-          Hum aap se jald rabta karenge.
+          Shukriya! Aap ka order number <span className="font-black text-[var(--price)] font-mono-num">#{orderNo}</span>{' '}
+          hamare paas pahunch gaya hai. Cafe jald confirm karke tayyari shuru karega.
         </p>
 
         {state?.total !== undefined && (

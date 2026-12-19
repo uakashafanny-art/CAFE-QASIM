@@ -112,6 +112,23 @@ export function BannerRowCard({
     }
   };
 
+  const handlePosterImageFile = async (file: File) => {
+    setUploadingMedia(true);
+    setUrlError(null);
+    try {
+      const posterUrl = await onUploadImage(file, `${rowKey}-poster`);
+      setDraft((prev) => ({
+        ...prev,
+        posterUrl,
+      }));
+      onNotify(`${label}: Real photo / poster update ho gayi — ab Save dabayein.`, 'success');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Photo upload nahi ho saki', 'error');
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
   const handleSaveClick = async () => {
     setUrlError(null);
     if (currentType === 'video') {
@@ -202,7 +219,7 @@ export function BannerRowCard({
             </div>
           ) : (
             <CategoryBanner
-              key={`preview-${rowKey}-${currentType}-${draft.videoUrl}-${draft.imageUrl}`}
+              key={`preview-${rowKey}-${currentType}-${draft.videoUrl}-${draft.imageUrl}-${draft.posterUrl}`}
               categoryName={rowKey}
               bannerType={currentType}
               videoUrl={draft.videoUrl || null}
@@ -246,19 +263,19 @@ export function BannerRowCard({
             </div>
           </div>
 
-          {/* Video Upload + Video Link Paste */}
+          {/* Video & Real Photo Upload + Links */}
           <div className="bg-[var(--bg)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-xs font-black text-[var(--text)]">Video Banner (MP4 / WebM, max 25 MB)</div>
+                <div className="text-xs font-black text-[var(--text)]">Video ya Real Photo Badlein (max 25 MB)</div>
                 <div className="text-[11px] text-[var(--muted)]">
-                  Upload ke baad pehle frame se poster khud ban jayega.
+                  Video upload se 1st frame poster khud banta hai, ya apni real photo alag se lagayein.
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <label className="inline-flex items-center gap-1.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white text-xs font-black px-3 py-2 rounded-xl cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
-                  {uploadingMedia ? 'Uploading...' : 'Video Upload Karein'}
+                  {uploadingMedia ? 'Uploading...' : 'Video Upload'}
                   <input
                     type="file"
                     accept="video/mp4,video/webm,.mp4,.webm"
@@ -274,7 +291,7 @@ export function BannerRowCard({
 
                 <label className="inline-flex items-center gap-1.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] text-xs font-black px-3 py-2 rounded-xl cursor-pointer hover:opacity-90">
                   <ImageIcon className="w-3.5 h-3.5 text-[var(--accent-strong)]" />
-                  {uploadingMedia ? 'Uploading...' : 'Image Upload Karein'}
+                  {uploadingMedia ? 'Uploading...' : 'Real Photo Upload'}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
@@ -282,6 +299,22 @@ export function BannerRowCard({
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) handleImageFile(file);
+                      e.target.value = '';
+                    }}
+                    className="hidden"
+                  />
+                </label>
+
+                <label className="inline-flex items-center gap-1.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--soft)] text-xs font-bold px-3 py-2 rounded-xl cursor-pointer hover:opacity-90">
+                  <ImageIcon className="w-3.5 h-3.5 text-[var(--muted)]" />
+                  Poster Photo
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                    disabled={uploadingMedia}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handlePosterImageFile(file);
                       e.target.value = '';
                     }}
                     className="hidden"
@@ -320,7 +353,7 @@ export function BannerRowCard({
 
               <div>
                 <label htmlFor={`image-url-${slugId}`} className="block text-[11px] font-bold text-[var(--muted)] mb-1">
-                  Image URL (agar Image mode chunein)
+                  Real Photo URL (Image mode ke liye)
                 </label>
                 <input
                   id={`image-url-${slugId}`}
@@ -335,10 +368,27 @@ export function BannerRowCard({
                     }));
                     setUrlError(null);
                   }}
-                  placeholder="https://.../banner.jpg"
+                  placeholder="https://.../real-photo.jpg"
                   className="w-full px-3 py-2 rounded-lg bg-[var(--input-bg)] border border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] text-xs outline-none"
                 />
               </div>
+            </div>
+
+            <div>
+              <label htmlFor={`poster-url-${slugId}`} className="block text-[11px] font-bold text-[var(--muted)] mb-1">
+                Video Poster / Fallback Photo URL (Optional — video load hone se pehle dikhti hai)
+              </label>
+              <input
+                id={`poster-url-${slugId}`}
+                type="text"
+                value={draft.posterUrl}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDraft((prev) => ({ ...prev, posterUrl: val }));
+                }}
+                placeholder="Khali chhorne par category ki photo ya video ka 1st frame dikhega"
+                className="w-full px-3 py-2 rounded-lg bg-[var(--input-bg)] border border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] text-xs outline-none"
+              />
             </div>
 
             {urlError && (
@@ -355,7 +405,7 @@ export function BannerRowCard({
                   className="w-20 h-12 object-cover rounded-lg border border-[var(--border)]"
                 />
                 <div className="text-[11px] text-[var(--muted)]">
-                  <span className="font-bold text-[var(--success)]">Auto Poster Ready</span> — 1st frame se save hoga.
+                  <span className="font-bold text-[var(--success)]">Poster Ready</span> — Save karne par video ke peeche dikhegi.
                 </div>
               </div>
             )}

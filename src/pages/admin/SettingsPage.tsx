@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Save } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Film, Lock, Save } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
+import { HeroBannerCard } from '../../components/admin/HeroBannerCard';
 import { ErrorState } from '../../components/ui/Primitives';
 import { useToast } from '../../context/ToastContext';
+import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
+import { getReadySupabase } from '../../lib/supabaseClient';
 import { settingsService } from '../../services/settingsService';
 
 export default function SettingsPage() {
@@ -22,6 +26,50 @@ export default function SettingsPage() {
   const [minOrder, setMinOrder] = useState('0');
   const [onlineEnabled, setOnlineEnabled] = useState(true);
   const [paperWidth, setPaperWidth] = useState<58 | 80>(80);
+
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordDone, setPasswordDone] = useState('');
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError('');
+    setPasswordDone('');
+
+    if (newPassword.length < 8) {
+      setPasswordError('Naya password kam az kam 8 huroof ka hona chahiye.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Dono passwords match nahi kar rahe.');
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      const client = await getReadySupabase();
+      if (!client) {
+        setPasswordError('Live Supabase auth connect nahi hai. Live site par login kar ke password badlein.');
+        return;
+      }
+      const { error: authError } = await client.auth.updateUser({ password: newPassword });
+      if (authError) {
+        setPasswordError(authError.message || 'Password update nahi ho saka.');
+        return;
+      }
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordDone('Password kamyabi se update ho gaya.');
+      showToast('Password update ho gaya', 'success');
+    } catch (err) {
+      setPasswordError(err instanceof Error ? err.message : 'Password update fail ho gaya.');
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
 
   useEffect(() => {
     if (!settings) return;
@@ -68,138 +116,250 @@ export default function SettingsPage() {
           onRetry={() => refetch()}
         />
       ) : (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            saveMutation.mutate();
-          }}
-          className="max-w-2xl bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 sm:p-6 space-y-4"
-        >
-          <div className="flex items-center justify-between gap-4 bg-[var(--citem-bg)] border border-[var(--border)] rounded-xl p-4">
-            <div>
-              <div className="font-black text-[var(--text)] text-sm">Website Par Online Orders</div>
-              <div className="text-xs text-[var(--muted)]">
-                Band karne par customer checkout nahi kar sakenge
+        <div className="space-y-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveMutation.mutate();
+            }}
+            className="max-w-2xl bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-4 bg-[var(--citem-bg)] border border-[var(--border)] rounded-xl p-4">
+              <div>
+                <div className="font-black text-[var(--text)] text-sm">Website Par Online Orders</div>
+                <div className="text-xs text-[var(--muted)]">
+                  Band karne par customer checkout nahi kar sakenge
+                </div>
+              </div>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={onlineEnabled}
+                  onChange={(e) => setOnlineEnabled(e.target.checked)}
+                  className="accent-[var(--success)] w-5 h-5"
+                />
+                <span className={`text-xs font-black ${onlineEnabled ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
+                  {onlineEnabled ? 'ON' : 'OFF'}
+                </span>
+              </label>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-[var(--soft)] mb-1">Cafe Name</label>
+                <input
+                  type="text"
+                  value={cafeName}
+                  onChange={(e) => setCafeName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[var(--soft)] mb-1">Timings Text</label>
+                <input
+                  type="text"
+                  value={timingsText}
+                  onChange={(e) => setTimingsText(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
+                />
               </div>
             </div>
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={onlineEnabled}
-                onChange={(e) => setOnlineEnabled(e.target.checked)}
-                className="accent-[var(--success)] w-5 h-5"
-              />
-              <span className={`text-xs font-black ${onlineEnabled ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
-                {onlineEnabled ? 'ON' : 'OFF'}
-              </span>
-            </label>
-          </div>
 
-          <div className="grid sm:grid-cols-2 gap-3.5">
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-[var(--soft)] mb-1">Phone 1</label>
+                <input
+                  type="text"
+                  value={phone1}
+                  onChange={(e) => setPhone1(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[var(--soft)] mb-1">Phone 2</label>
+                <input
+                  type="text"
+                  value={phone2}
+                  onChange={(e) => setPhone2(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
+                />
+              </div>
+            </div>
+
             <div>
-              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Cafe Name</label>
+              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Address</label>
               <input
                 type="text"
-                value={cafeName}
-                onChange={(e) => setCafeName(e.target.value)}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
               />
             </div>
+
+            <div className="grid sm:grid-cols-3 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-[var(--soft)] mb-1">Delivery Fee (Rs)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={deliveryFee}
+                  onChange={(e) => setDeliveryFee(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm tabular-nums outline-none focus:border-[var(--accent)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[var(--soft)] mb-1">Minimum Order (Rs)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={minOrder}
+                  onChange={(e) => setMinOrder(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm tabular-nums outline-none focus:border-[var(--accent)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[var(--soft)] mb-1">Receipt Paper Width</label>
+                <select
+                  value={paperWidth}
+                  onChange={(e) => setPaperWidth(Number(e.target.value) as 58 | 80)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm font-bold outline-none focus:border-[var(--accent)]"
+                >
+                  <option value={80}>80mm (48 chars)</option>
+                  <option value={58}>58mm (32 chars)</option>
+                </select>
+              </div>
+            </div>
+
             <div>
-              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Timings Text</label>
+              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Receipt Footer Message</label>
               <input
                 type="text"
-                value={timingsText}
-                onChange={(e) => setTimingsText(e.target.value)}
+                value={receiptFooter}
+                onChange={(e) => setReceiptFooter(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
               />
             </div>
+
+            <button
+              type="submit"
+              disabled={saveMutation.isPending}
+              className="inline-flex items-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-sm px-6 py-3 rounded-full cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saveMutation.isPending ? 'Saving...' : 'Settings Save Karein'}</span>
+            </button>
+          </form>
+
+          {/* Hero Banner Image, Message & Marquee Editor */}
+          <HeroBannerCard settings={settings ?? SEED_SETTINGS} />
+
+          {/* Shortcut to Category Videos & Real Photos */}
+          <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#f97316]/15 text-[var(--accent-strong)] flex items-center justify-center shrink-0">
+                <Film className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-black text-[var(--text)]">
+                  Category Videos &amp; Real Photos (Nashta, Salan, Karahi, BBQ…)
+                </h2>
+                <p className="text-xs text-[var(--muted)] mt-0.5">
+                  Har category ke liye apni video (.mp4/.webm), real photo ya poster photo upload aur preview karein.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/admin/banners"
+              className="inline-flex items-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-xs sm:text-sm px-5 py-2.5 rounded-full shrink-0"
+            >
+              <span>Banners Manage Karein</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Phone 1</label>
-              <input
-                type="text"
-                value={phone1}
-                onChange={(e) => setPhone1(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Phone 2</label>
-              <input
-                type="text"
-                value={phone2}
-                onChange={(e) => setPhone2(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-[var(--soft)] mb-1">Address</label>
-            <input
-              type="text"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
-            />
-          </div>
-
-          <div className="grid sm:grid-cols-3 gap-3.5">
-            <div>
-              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Delivery Fee (Rs)</label>
-              <input
-                type="number"
-                min="0"
-                value={deliveryFee}
-                onChange={(e) => setDeliveryFee(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm tabular-nums outline-none focus:border-[var(--accent)]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Minimum Order (Rs)</label>
-              <input
-                type="number"
-                min="0"
-                value={minOrder}
-                onChange={(e) => setMinOrder(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm tabular-nums outline-none focus:border-[var(--accent)]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-[var(--soft)] mb-1">Receipt Paper Width</label>
-              <select
-                value={paperWidth}
-                onChange={(e) => setPaperWidth(Number(e.target.value) as 58 | 80)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm font-bold outline-none focus:border-[var(--accent)]"
-              >
-                <option value={80}>80mm (48 chars)</option>
-                <option value={58}>58mm (32 chars)</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-[var(--soft)] mb-1">Receipt Footer Message</label>
-            <input
-              type="text"
-              value={receiptFooter}
-              onChange={(e) => setReceiptFooter(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={saveMutation.isPending}
-            className="inline-flex items-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-sm px-6 py-3 rounded-full cursor-pointer"
+          {/* Security: Change Owner Password */}
+          <form
+            onSubmit={handlePasswordChange}
+            className="max-w-2xl bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 sm:p-6 space-y-4"
           >
-            <Save className="w-4 h-4" />
-            <span>{saveMutation.isPending ? 'Saving...' : 'Settings Save Karein'}</span>
-          </button>
-        </form>
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[var(--surface-2)] text-[var(--accent-strong)] flex items-center justify-center shrink-0">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-black text-[var(--text)]">
+                  Security — Password Tabdeel Karein
+                </h2>
+                <p className="text-xs text-[var(--muted)] mt-0.5">
+                  Kam az kam 8 huroof ka mazboot password rakhein. Password kahin log ya store nahi kiya jata.
+                </p>
+              </div>
+            </div>
+
+            {passwordError && (
+              <div className="rounded-xl bg-[var(--danger-soft)] border border-[var(--danger-border)] text-[var(--danger-text)] text-xs font-bold px-3.5 py-2.5">
+                {passwordError}
+              </div>
+            )}
+            {passwordDone && (
+              <div className="rounded-xl bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] text-xs font-bold px-3.5 py-2.5">
+                {passwordDone}
+              </div>
+            )}
+
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <div>
+                <label htmlFor="new-owner-password" className="block text-xs font-bold text-[var(--soft)] mb-1">
+                  Naya Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="new-owner-password"
+                    type={showPasswords ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    minLength={8}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Kam az kam 8 huroof"
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPasswords((v) => !v)}
+                    aria-label={showPasswords ? 'Password chhupayein' : 'Password dikhayein'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
+                  >
+                    {showPasswords ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label htmlFor="confirm-owner-password" className="block text-xs font-bold text-[var(--soft)] mb-1">
+                  Dobara Likhein
+                </label>
+                <input
+                  id="confirm-owner-password"
+                  type={showPasswords ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Naya password dobara"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] text-sm outline-none focus:border-[var(--accent)]"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={passwordSaving}
+              className="inline-flex items-center gap-2 bg-[var(--surface-2)] hover:opacity-90 border border-[var(--border)] text-[var(--text)] disabled:opacity-50 font-black text-xs sm:text-sm px-5 py-2.5 rounded-full cursor-pointer"
+            >
+              <Lock className="w-4 h-4 text-[var(--accent-strong)]" />
+              <span>{passwordSaving ? 'Updating...' : 'Password Update Karein'}</span>
+            </button>
+          </form>
+        </div>
       )}
     </AdminLayout>
   );

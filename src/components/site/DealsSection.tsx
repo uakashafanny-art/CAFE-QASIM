@@ -26,30 +26,31 @@ export function DealsSection({
   }
 
   return (
-    <section id="deals" className="pt-[22px] pb-[6px] px-[14px] max-w-[980px] mx-auto scroll-mt-[110px]">
-      <h2 className="font-display text-[26px] font-black text-[var(--text)] mb-1">
+    <section id="deals" className="pt-[24px] pb-[10px] px-4 sm:px-5 max-w-[1280px] mx-auto scroll-mt-[110px]">
+      <h2 className="font-display text-[26px] sm:text-[30px] font-black text-[var(--text)] mb-1">
         Khaas <span className="text-[var(--accent-light)]">Deals</span>
       </h2>
       <p className="text-[var(--muted)] text-[14px] mb-[14px]">
-        Deal par tap karein ya seedha cart mein add karein.
+        Deal add karte hi seedha cart mein khulegi.
       </p>
 
       {loading ? (
-        <div className="grid sm:grid-cols-2 gap-3.5">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <SkeletonCard />
           <SkeletonCard />
           <SkeletonCard />
         </div>
       ) : error ? (
         <ErrorState message={error} onRetry={onRetry} />
       ) : (
-        <div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {deals.map((deal) => {
             const unavailable = !deal.is_available;
             return (
               <div
                 key={deal.id}
                 style={{ backgroundImage: 'var(--deal-bg)' }}
-                className={`flex gap-[13px] items-center rounded-[18px] p-3 mb-[13px] text-[var(--text)] shadow-[var(--deal-shadow)] animate-card-up ${
+                className={`flex gap-[13px] items-center rounded-[18px] p-3.5 text-[var(--text)] shadow-[var(--deal-shadow)] animate-card-up ${
                   unavailable ? 'opacity-75' : ''
                 }`}
               >
@@ -72,7 +73,7 @@ export function DealsSection({
                     onClick={() => onOpenDeal(deal)}
                     className="text-left w-full cursor-pointer"
                   >
-                    <h3 className="text-[18px] font-bold text-[var(--text)] leading-tight">{deal.name}</h3>
+                    <h3 className="text-[17px] font-bold text-[var(--text)] leading-tight">{deal.name}</h3>
                     <p className="text-[var(--deal-desc)] text-[13px] mt-[3px] mb-2 line-clamp-2">
                       {deal.description}
                     </p>

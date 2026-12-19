@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Phone, Printer, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MessageCircle, Phone, Printer, RotateCcw, XCircle } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
@@ -14,6 +14,12 @@ import { getNextOnlineStatus } from '../../lib/calculations';
 import { formatPktDateTime, formatRs } from '../../lib/format';
 import { ordersService } from '../../services/ordersService';
 import type { OrderStatus } from '../../types/db';
+
+function buildCustomerWaUrl(phone: string, text: string): string {
+  const digits = phone.replace(/[^0-9]/g, '');
+  const intl = digits.startsWith('0') ? `92${digits.slice(1)}` : digits;
+  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+}
 
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,7 +38,22 @@ export default function OrderDetailPage() {
     queryKey: ['order-detail', id],
     queryFn: () => ordersService.getById(id!),
     enabled: Boolean(id),
+    refetchInterval: 20000,
   });
+
+  const isCompletedOrDelivered = order?.status === 'completed' || order?.status === 'delivered';
+  const isVoided =
+    order?.status === 'cancelled' &&
+    Boolean(order.cancel_reason?.startsWith('[VOID/REFUND]'));
+
+  const refreshAll = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['order-detail', id] }),
+      queryClient.invalidateQueries({ queryKey: ['orders'] }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard-today'] }),
+      queryClient.invalidateQueries({ queryKey: ['reports'] }),
+    ]);
+  };
 
   const statusMutation = useMutation({
     mutationFn: (nextStatus: OrderStatus) =>
@@ -42,9 +63,8 @@ export default function OrderDetailPage() {
         undefined,
         user ? { id: user.id, full_name: user.full_name } : undefined
       ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['order-detail', id] });
-      queryClient.invalidateQueries({ queryKey: ['orders'] });
+    onSuccess: async () => {
+      await refreshAll();
       showToast('Status update ho gaya', 'success');
     },
     onError: (err) => {
@@ -52,23 +72,26 @@ export default function OrderDetailPage() {
     },
   });
 
-  const cancelMutation = useMutation({
-    mutationFn: () =>
-      ordersService.cancelOrder(
-        order!.id,
-        cancelReason,
-        user ? { id: user.id, full_name: user.full_name } : undefined
-      ),
-    onSuccess: () => {
+  const cancelOrVoidMutation = useMutation({
+    mutationFn: async () => {
+      const staff = user ? { id: user.id, full_name: user.full_name } : undefined;
+      if (isCompletedOrDelivered) {
+        await ordersService.voidOrder(order!.id, cancelReason, staff);
+      } else {
+        await ordersService.cancelOrder(order!.id, cancelReason, staff);
+      }
+    },
+    onSuccess: async () => {
       setCancelOpen(false);
       setCancelReason('');
-      queryClient.invalidateQueries({ queryKey: ['order-detail', id] });
-      queryClient.invalidateQueries({ queryKey: ['orders'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-today'] });
-      showToast('Order cancel ho gaya', 'info');
+      await refreshAll();
+      showToast(
+        isCompletedOrDelivered ? 'Bill void/refund ho gaya aur reports update ho gayin' : 'Order cancel ho gaya',
+        'info'
+      );
     },
     onError: (err) => {
-      showToast(err instanceof Error ? err.message : 'Cancel fail ho gaya', 'error');
+      showToast(err instanceof Error ? err.message : 'Action fail ho gaya', 'error');
     },
   });
 
@@ -83,6 +106,27 @@ export default function OrderDetailPage() {
   };
 
   const nextStatus = order && order.source === 'online' ? getNextOnlineStatus(order.status) : null;
+
+  const waMessages = order && order.customer_phone
+    ? [
+        {
+          label: 'Confirm',
+          text: `Assalamualaikum ${order.customer_name ?? ''}! ${settings.cafe_name} se aap ka Order #${order.order_no} (${formatRs(order.total)}) confirm ho gaya hai.`,
+        },
+        {
+          label: 'Preparing',
+          text: `Aap ka Order #${order.order_no} kitchen mein tayyar ho raha hai — ${settings.cafe_name}.`,
+        },
+        {
+          label: 'Dispatched',
+          text: `Aap ka Order #${order.order_no} rider ke saath nikal chuka hai! Total COD: ${formatRs(order.total)}.`,
+        },
+        {
+          label: 'Delivered',
+          text: `Shukriya ${order.customer_name ?? ''}! Order #${order.order_no} deliver ho gaya hai. Phir tashreef layein — ${settings.cafe_name}.`,
+        },
+      ]
+    : [];
 
   return (
     <AdminLayout title={order ? `Order #${order.order_no}` : 'Order Detail'}>
@@ -115,6 +159,11 @@ export default function OrderDetailPage() {
                         #{order.order_no}
                       </h2>
                       <StatusBadge status={order.status} />
+                      {isVoided && (
+                        <span className="text-[11px] font-black uppercase bg-[var(--danger-soft)] text-[var(--danger-text)] border border-[var(--danger-border)] px-2.5 py-0.5 rounded-full">
+                          Void / Refund
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-[var(--muted)] mt-1">
                       {order.source === 'counter' ? 'Counter POS' : 'Online COD'} ·{' '}
@@ -128,7 +177,7 @@ export default function OrderDetailPage() {
                         type="button"
                         disabled={statusMutation.isPending}
                         onClick={() => statusMutation.mutate(nextStatus)}
-                        className="inline-flex items-center gap-1.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-xs px-4 py-2.5 rounded-full cursor-pointer"
+                        className="inline-flex items-center gap-1.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-xs px-4 py-2.5 rounded-full cursor-pointer disabled:opacity-50"
                       >
                         <span>Next: {nextStatus.replace(/_/g, ' ')}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -150,22 +199,38 @@ export default function OrderDetailPage() {
                         onClick={() => setCancelOpen(true)}
                         className="inline-flex items-center gap-1.5 bg-[var(--danger-soft)] border border-[var(--danger-border)] hover:opacity-90 text-[var(--danger-text)] font-bold text-xs px-4 py-2.5 rounded-full cursor-pointer"
                       >
-                        <XCircle className="w-4 h-4" />
-                        <span>Cancel Order</span>
+                        {isCompletedOrDelivered ? (
+                          <>
+                            <RotateCcw className="w-4 h-4" />
+                            <span>Void / Refund Bill</span>
+                          </>
+                        ) : (
+                          <>
+                            <XCircle className="w-4 h-4" />
+                            <span>Cancel Order</span>
+                          </>
+                        )}
                       </button>
                     )}
                   </div>
                 </div>
 
-                {order.status === 'cancelled' && order.cancel_reason && (
-                  <div className="bg-[var(--danger-soft)] border border-[var(--danger-border)] rounded-xl p-3 text-xs text-[var(--danger-text)]">
-                    <span className="font-black">Cancel Reason: </span>
-                    {order.cancel_reason}
+                {order.status === 'cancelled' && (
+                  <div className="bg-[var(--danger-soft)] border border-[var(--danger-border)] rounded-xl p-3.5 text-xs text-[var(--danger-text)] space-y-1">
+                    <div>
+                      <span className="font-black">
+                        {isVoided ? 'Void / Refund Record (Original bill audit ke liye mehfooz hai): ' : 'Cancel Reason: '}
+                      </span>
+                      {order.cancel_reason || 'Wajah darj nahi'}
+                    </div>
+                    {order.cancelled_at && (
+                      <div className="opacity-85">Time: {formatPktDateTime(order.cancelled_at)}</div>
+                    )}
                   </div>
                 )}
 
                 {order.source === 'online' && (
-                  <div className="bg-[var(--bg)] border border-[var(--border)] rounded-xl p-4 text-sm space-y-1">
+                  <div className="bg-[var(--bg)] border border-[var(--border)] rounded-xl p-4 text-sm space-y-2">
                     <div className="font-bold text-[var(--text)]">{order.customer_name}</div>
                     {order.customer_phone && (
                       <a
@@ -178,7 +243,29 @@ export default function OrderDetailPage() {
                     )}
                     <div className="text-xs text-[var(--muted)]">{order.customer_address}</div>
                     {order.note && (
-                      <div className="text-xs text-[var(--warning-text)] pt-1">Note: {order.note}</div>
+                      <div className="text-xs text-[var(--warning-text)] pt-0.5">Note: {order.note}</div>
+                    )}
+
+                    {waMessages.length > 0 && order.customer_phone && (
+                      <div className="pt-2 border-t border-[var(--border)]">
+                        <div className="text-[11px] font-bold text-[var(--muted)] mb-1.5">
+                          WhatsApp Status Update Bhejen:
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {waMessages.map((msg) => (
+                            <a
+                              key={msg.label}
+                              href={buildCustomerWaUrl(order.customer_phone!, msg.text)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] hover:opacity-85 font-bold text-[11px] px-2.5 py-1 rounded-full"
+                            >
+                              <MessageCircle className="w-3 h-3" />
+                              <span>{msg.label}</span>
+                            </a>
+                          ))}
+                        </div>
+                      </div>
                     )}
                   </div>
                 )}
@@ -226,7 +313,7 @@ export default function OrderDetailPage() {
             </div>
 
             <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5">
-              <h3 className="text-base font-black text-[var(--text)] mb-3">Status History</h3>
+              <h3 className="text-base font-black text-[var(--text)] mb-3">Status &amp; Audit History</h3>
               {!order.history || order.history.length === 0 ? (
                 <p className="text-xs text-[var(--muted)]">Koi status history nahi.</p>
               ) : (
@@ -259,24 +346,32 @@ export default function OrderDetailPage() {
 
       <ConfirmDialog
         open={cancelOpen}
-        title="Order Cancel Karein?"
-        message="Order delete nahi hoga, cancelled mark hoga aur sales mein shamil nahi hoga. Wajah likhna zaroori hai."
-        confirmLabel="Cancel Order"
-        loading={cancelMutation.isPending}
+        title={isCompletedOrDelivered ? 'Bill Void / Refund Karein?' : 'Order Cancel Karein?'}
+        message={
+          isCompletedOrDelivered
+            ? 'Original bill audit ke liye mehfooz rahega, lekin totals, dashboard aur reports se nikal diya jayega. Wajah likhna lazmi hai.'
+            : 'Order delete nahi hoga, cancelled mark hoga aur sales mein shamil nahi hoga. Wajah likhna zaroori hai.'
+        }
+        confirmLabel={isCompletedOrDelivered ? 'Void / Refund Bill' : 'Cancel Order'}
+        loading={cancelOrVoidMutation.isPending}
         onCancel={() => setCancelOpen(false)}
         onConfirm={() => {
           if (!cancelReason.trim()) {
-            showToast('Cancel karne ki wajah likhein', 'error');
+            showToast('Wajah (reason) likhna lazmi hai', 'error');
             return;
           }
-          cancelMutation.mutate();
+          cancelOrVoidMutation.mutate();
         }}
       >
         <input
           type="text"
           value={cancelReason}
           onChange={(e) => setCancelReason(e.target.value)}
-          placeholder="Wajah likhein... maslan: Customer ne cancel kiya"
+          placeholder={
+            isCompletedOrDelivered
+              ? 'Maslan: Test bill #14 / Galat bill entry / Customer refund'
+              : 'Wajah likhein... maslan: Customer ne cancel kiya'
+          }
           className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--input-bg)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--placeholder)] text-sm outline-none focus:border-[var(--danger)]"
         />
       </ConfirmDialog>

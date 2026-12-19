@@ -7,6 +7,7 @@ import {
 import type { Profile } from '../types/db';
 
 const AUTH_TIMEOUT_MS = 8000;
+const PROFILE_CACHE_KEY = 'cq_owner_profile_cache_v1';
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'blocked';
 
@@ -25,6 +26,30 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   retry: () => void;
+}
+
+function readCachedProfile(): Profile | null {
+  try {
+    const raw = window.sessionStorage.getItem(PROFILE_CACHE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as Profile;
+    if (p && p.id && p.role === 'owner' && p.is_active) return p;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedProfile(profile: Profile | null): void {
+  try {
+    if (!profile) {
+      window.sessionStorage.removeItem(PROFILE_CACHE_KEY);
+    } else {
+      window.sessionStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(profile));
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -63,8 +88,9 @@ class AccessBlockedError extends Error {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [status, setStatus] = useState<AuthStatus>('loading');
-  const [user, setUser] = useState<Profile | null>(null);
+  const initialCached = readCachedProfile();
+  const [status, setStatus] = useState<AuthStatus>(initialCached ? 'signedIn' : 'loading');
+  const [user, setUser] = useState<Profile | null>(initialCached);
   const [blockedReason, setBlockedReason] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [supabaseReady, setSupabaseReady] = useState<boolean>(() => isSupabaseCurrentlyReady());
@@ -143,6 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!identity) {
         if (!mountedRef.current) return;
         setUser(null);
+        writeCachedProfile(null);
         setBlockedReason(null);
         setAuthError(null);
         setStatus('signedOut');
@@ -178,12 +205,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
           return profile;
         });
+        writeCachedProfile(profile);
         setStatus('signedIn');
       } catch (err) {
         if (!mountedRef.current || seq !== requestSeqRef.current) return;
         const msg = err instanceof Error ? err.message : 'Admin load nahi hua — dobara koshish karein.';
 
         setUser(null);
+        writeCachedProfile(null);
         if (err instanceof AccessBlockedError) {
           setAuthError(null);
           setBlockedReason(msg);
@@ -334,6 +363,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setBlockedReason(null);
     setAuthError(null);
     setUser(null);
+    writeCachedProfile(null);
     setStatus('signedOut');
 
     const client = await getReadySupabase().catch(() => null);

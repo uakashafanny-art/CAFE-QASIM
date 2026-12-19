@@ -40,6 +40,10 @@ export const SEED_SETTINGS: Settings = {
   all_banner_poster_url: null,
   all_banner_image_url: null,
   all_banner_caption: null,
+  hero_image_url: null,
+  hero_subtitle: null,
+  hero_chips: null,
+  marquee_text: null,
 };
 
 export const SEED_CATEGORIES: Category[] = [

@@ -232,37 +232,79 @@ html[data-theme="dark"] {
   50% { transform: scale(1.06); }
 }
 
+@keyframes badgePop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.38); }
+  100% { transform: scale(1); }
+}
+
+@keyframes livePing {
+  0% { transform: scale(1); opacity: 0.75; }
+  75%, 100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes drawerSlideRight {
+  from { transform: translateX(48px); opacity: 0.5; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes heroWordIn {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
 .animate-hero-zoom {
-  animation: heroZoom 9s ease-in-out infinite alternate;
+  animation: heroZoom 10s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 .animate-fade-up {
-  animation: fadeUp 0.9s ease both;
+  animation: fadeUp 0.7s ease both;
 }
 
 .animate-fade-up-delay {
-  animation: fadeUp 1s 0.15s ease both;
+  animation: fadeUp 0.8s 0.12s ease both;
 }
 
 .animate-card-up {
-  animation: cardUp 0.55s ease both;
+  animation: cardUp 0.45s ease both;
 }
 
 .animate-marquee {
   display: inline-block;
-  animation: marqueeScroll 16s linear infinite;
+  animation: marqueeScroll 22s linear infinite;
+  will-change: transform;
 }
 
 .animate-steam {
-  animation: steamRise 2.2s ease-in-out infinite;
+  animation: steamRise 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 .animate-sheet-up {
-  animation: sheetSlideUp 0.32s ease both;
+  animation: sheetSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (min-width: 640px) {
+  .animate-drawer-responsive {
+    animation: drawerSlideRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }
 
 .animate-fab-pulse {
-  animation: fabPulse 1.5s infinite;
+  animation: fabPulse 1.8s infinite;
+}
+
+.animate-badge-pop {
+  animation: badgePop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-live-ping {
+  animation: livePing 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-hero-word {
+  animation: heroWordIn 0.4s ease both;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -364,7 +406,11 @@ html[data-theme="dark"] {
   .animate-marquee,
   .animate-steam,
   .animate-sheet-up,
-  .animate-fab-pulse {
+  .animate-drawer-responsive,
+  .animate-fab-pulse,
+  .animate-badge-pop,
+  .animate-live-ping,
+  .animate-hero-word {
     animation: none !important;
   }
   .scene video,

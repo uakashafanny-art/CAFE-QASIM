@@ -1,6 +1,6 @@
 import { getReadySupabase } from '../lib/supabaseClient';
 import { getPktToday } from '../lib/format';
-import { calculatePosTotals, getNextOnlineStatus } from '../lib/calculations';
+import { calculatePosTotals, getNextOnlineStatus, normalizeOrderMoney } from '../lib/calculations';
 import { unwrapSingleRpc } from '../lib/rpcNormalize';
 import { normalizePkPhone, validateCheckoutInput } from '../lib/validators';
 import type {
@@ -88,8 +88,9 @@ export const ordersService = {
         });
 
         const subtotal = orderItems.reduce((s, it) => s + it.line_total, 0);
-        if (subtotal < db.settings.min_order) {
-          throw new Error(`Minimum order Rs ${db.settings.min_order} hona zaroori hai.`);
+        const minOrder = db.settings.min_order > 0 ? db.settings.min_order : 200;
+        if (subtotal < minOrder) {
+          throw new Error(`Minimum order Rs ${minOrder} hona zaroori hai.`);
         }
 
         const deliveryFee = db.settings.delivery_fee;
@@ -191,7 +192,17 @@ export const ordersService = {
       p_phone: normalized,
     });
     if (error) throw new Error(error.message);
-    return unwrapSingleRpc<TrackOrderResponse>(data);
+    const raw = unwrapSingleRpc<TrackOrderResponse>(data);
+    if (!raw) return null;
+    const rawDelivery = Number(raw.delivery_fee ?? 0) || 0;
+    const itemsSum = (raw.items ?? []).reduce((s, it) => s + (Number(it.line_total ?? Number(it.rate ?? 0) * Number(it.qty ?? 0)) || 0), 0);
+    const rawTotal = Number(raw.total ?? 0) || 0;
+    const deliveryFee = rawDelivery > 0 ? rawDelivery : rawTotal > itemsSum ? rawTotal - itemsSum : 0;
+    return {
+      ...raw,
+      delivery_fee: deliveryFee,
+      total: Math.max(rawTotal, itemsSum + deliveryFee),
+    };
   },
 
   async createCounterOrder(
@@ -386,10 +397,12 @@ export const ordersService = {
     const { data, error, count } = await query.range(from, to);
     if (error) throw new Error(error.message);
 
-    const orders: Order[] = (data ?? []).map((row: Record<string, unknown>) => ({
-      ...(row as unknown as Order),
-      items: Array.isArray(row.order_items) ? (row.order_items as OrderItem[]) : [],
-    }));
+    const orders: Order[] = (data ?? []).map((row: Record<string, unknown>) =>
+      normalizeOrderMoney({
+        ...(row as unknown as Order),
+        items: Array.isArray(row.order_items) ? (row.order_items as OrderItem[]) : [],
+      }) as Order
+    );
 
     return { orders, totalCount: count ?? orders.length };
   },
@@ -418,11 +431,11 @@ export const ordersService = {
           (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
         )
       : [];
-    return {
+    return normalizeOrderMoney({
       ...(row as unknown as Order),
       items: Array.isArray(row.order_items) ? (row.order_items as OrderItem[]) : [],
       history: rawHistory,
-    };
+    }) as Order;
   },
 
   async updateStatus(
@@ -472,12 +485,29 @@ export const ordersService = {
       return;
     }
 
+    // Snapshot stored money fields before RPC so a buggy trigger/RPC can never drop delivery_fee or total.
+    const before = await this.getById(orderId);
     const { error } = await client.rpc('update_order_status', {
       p_order_id: orderId,
       p_new_status: newStatus,
       p_note: note ?? null,
     });
     if (error) throw new Error(error.message);
+
+    if (before && (before.delivery_fee > 0 || before.total > before.subtotal - before.discount)) {
+      const after = await this.getById(orderId);
+      if (after && (after.delivery_fee < before.delivery_fee || after.total < before.total)) {
+        await client
+          .from('orders')
+          .update({
+            subtotal: before.subtotal,
+            discount: before.discount,
+            delivery_fee: before.delivery_fee,
+            total: before.total,
+          })
+          .eq('id', orderId);
+      }
+    }
   },
 
   async cancelOrder(
@@ -532,5 +562,98 @@ export const ordersService = {
       p_reason: reason.trim(),
     });
     if (error) throw new Error(error.message);
+  },
+
+  async voidOrder(
+    orderId: string,
+    reason: string,
+    staffUser?: { id: string; full_name: string }
+  ): Promise<void> {
+    const cleanReason = reason.trim();
+    if (!cleanReason) {
+      throw new Error('Void / Refund karne ki wajah (reason) likhna lazmi hai.');
+    }
+    const taggedReason = `[VOID/REFUND] ${cleanReason}`;
+
+    const client = await getReadySupabase();
+    if (!client) {
+      updateMockDb((db) => {
+        let nextId = db.nextId;
+        const orders = db.orders.map((o) => {
+          if (o.id !== orderId) return o;
+          if (o.status === 'cancelled') return o;
+          const nowIso = new Date().toISOString();
+          nextId += 1;
+          return {
+            ...o,
+            status: 'cancelled' as OrderStatus,
+            payment_status: 'cancelled' as const,
+            cancel_reason: taggedReason,
+            cancelled_by: staffUser?.id ?? 'owner-1',
+            cancelled_at: nowIso,
+            updated_by: staffUser?.id ?? 'owner-1',
+            updated_at: nowIso,
+            history: [
+              ...(o.history ?? []),
+              {
+                id: nextId,
+                order_id: o.id,
+                from_status: o.status,
+                to_status: 'cancelled' as OrderStatus,
+                changed_by: staffUser?.id ?? 'owner-1',
+                changed_by_name: staffUser?.full_name ?? 'Owner',
+                note: taggedReason,
+                created_at: nowIso,
+              },
+            ],
+          };
+        });
+        return { ...db, nextId, orders };
+      });
+      return;
+    }
+
+    const before = await this.getById(orderId);
+    const nowIso = new Date().toISOString();
+
+    // Try cancel_order RPC first; if it rejects completed/delivered bills, perform direct audited void update.
+    const { error: rpcErr } = await client.rpc('cancel_order', {
+      p_order_id: orderId,
+      p_reason: taggedReason,
+    });
+
+    if (rpcErr) {
+      const { error: updErr } = await client
+        .from('orders')
+        .update({
+          status: 'cancelled',
+          payment_status: 'cancelled',
+          cancel_reason: taggedReason,
+          cancelled_by: staffUser?.id ?? null,
+          cancelled_at: nowIso,
+          updated_by: staffUser?.id ?? null,
+          updated_at: nowIso,
+          ...(before
+            ? {
+                subtotal: before.subtotal,
+                discount: before.discount,
+                delivery_fee: before.delivery_fee,
+                total: before.total,
+              }
+            : {}),
+        })
+        .eq('id', orderId);
+      if (updErr) throw new Error(updErr.message);
+
+      // Keep audit trail in order_status_history (best-effort if RLS allows insert)
+      await client.from('order_status_history').insert({
+        order_id: orderId,
+        from_status: before?.status ?? null,
+        to_status: 'cancelled',
+        changed_by: staffUser?.id ?? null,
+        changed_by_name: staffUser?.full_name ?? 'Owner',
+        note: taggedReason,
+      });
+    }
   },
 };

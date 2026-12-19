@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cafe Qasim — Sadiqabad | Online Order, Menu & POS</title>
-    <meta name="description" content="Cafe Qasim, Mazhar Farid Colony, Sadiqabad. Nashta, Salan, Chicken Karahi, BBQ, Fast Food aur Chai. Online Cash on Delivery aur Counter POS." />
+    <title>Cafe Qasim — Sadiqabad | Fresh Desi Food & Online Order</title>
+    <meta name="description" content="Cafe Qasim, Mazhar Farid Colony, Sadiqabad. Nashta, Salan, Chicken Karahi, BBQ, Fast Food aur Chai. Taza khana aur tez Cash on Delivery." />
     <meta property="og:title" content="Cafe Qasim — Sadiqabad" />
-    <meta property="og:description" content="Garam Garam Paratha, Chicken Karahi, BBQ aur Fresh Chai — Online Order (Cash on Delivery) aur Counter Billing." />
+    <meta property="og:description" content="Garam Garam Paratha, Chicken Karahi, BBQ aur Fresh Chai — Sadiqabad mein taza khana aur Cash on Delivery." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,6 +18,12 @@
           var th = localStorage.getItem('cq-theme') === 'dark' ? 'dark' : 'light';
           document.documentElement.setAttribute('data-theme', th);
           document.documentElement.style.colorScheme = th;
+          if (location.pathname.indexOf('/admin') === 0) {
+            var m = document.createElement('meta');
+            m.name = 'robots';
+            m.content = 'noindex, nofollow';
+            document.head.appendChild(m);
+          }
         } catch (e) {
           document.documentElement.setAttribute('data-theme', 'light');
         }

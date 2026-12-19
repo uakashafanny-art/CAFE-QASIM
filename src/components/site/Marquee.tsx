@@ -1,6 +1,12 @@
-export function Marquee() {
-  const stripText =
-    'FAMILY DEAL Rs 1,999  •  BBQ PLATTER DEAL Rs 2,499  •  STUDENT DEAL Rs 599  •  KASHMIRI CHAI Rs 200  •  CASH ON DELIVERY SADIQABAD  •  ';
+import { resolveMarqueeText } from '../../lib/heroConfig';
+import type { Settings } from '../../types/db';
+
+interface MarqueeProps {
+  settings?: Partial<Settings> | null;
+}
+
+export function Marquee({ settings }: MarqueeProps) {
+  const stripText = resolveMarqueeText(settings);
   return (
     <div className="bg-[var(--accent-strong)] text-white overflow-hidden whitespace-nowrap py-[9px] font-extrabold text-sm">
       <div className="animate-marquee">

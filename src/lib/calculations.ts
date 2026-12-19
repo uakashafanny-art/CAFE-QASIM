@@ -201,3 +201,94 @@ export function buildReportsCsv(params: {
   }
   return lines.join('\n');
 }
+
+/**
+ * Normalizes numeric order money fields so delivery_fee and total
+ * are NEVER dropped or coerced to NaN across list, detail, receipt, or status updates.
+ */
+export function normalizeOrderMoney<T extends Partial<Order>>(row: T): T & {
+  subtotal: number;
+  discount: number;
+  delivery_fee: number;
+  total: number;
+  amount_received: number | null;
+  change_given: number | null;
+} {
+  const num = (v: unknown): number => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+  };
+
+  const items = Array.isArray(row.items) ? row.items : [];
+  const itemsSum = items.reduce((s, it) => s + num(it.line_total ?? num(it.rate_snapshot) * num(it.quantity)), 0);
+  const rawSubtotal = num(row.subtotal);
+  const subtotal = rawSubtotal > 0 ? rawSubtotal : itemsSum;
+  const discount = num(row.discount);
+  const rawDelivery = num(row.delivery_fee);
+  const rawTotal = num(row.total);
+
+  // If rawDelivery is missing/0 but stored total exceeds (subtotal - discount), recover delivery_fee
+  const inferredDelivery =
+    rawDelivery > 0
+      ? rawDelivery
+      : rawTotal > Math.max(0, subtotal - discount)
+        ? rawTotal - Math.max(0, subtotal - discount)
+        : 0;
+
+  // Never let a stale update drop delivery_fee from total
+  const expectedTotal = Math.max(0, subtotal - discount + inferredDelivery);
+  const total = Math.max(rawTotal, expectedTotal);
+
+  return {
+    ...row,
+    subtotal,
+    discount,
+    delivery_fee: inferredDelivery,
+    total,
+    amount_received:
+      row.amount_received === null || row.amount_received === undefined
+        ? null
+        : num(row.amount_received),
+    change_given:
+      row.change_given === null || row.change_given === undefined
+        ? null
+        : Math.round(Number(row.change_given) || 0),
+  };
+}
+
+export function computePaymentBreakdown(orders: Order[]): Array<{ method: string; count: number; total: number }> {
+  const map = new Map<string, { method: string; count: number; total: number }>();
+  for (const o of orders) {
+    if (o.status === 'cancelled') continue;
+    if (o.source === 'online' && o.status !== 'delivered') continue;
+    const method = (o.payment_method || 'cash').toLowerCase();
+    const cur = map.get(method) ?? { method, count: 0, total: 0 };
+    cur.count += 1;
+    cur.total += Number(o.total) || 0;
+    map.set(method, cur);
+  }
+  return Array.from(map.values()).sort((a, b) => b.total - a.total);
+}
+
+export function computeHourlyBreakdown(orders: Order[]): Array<{ hour: string; sales: number; orders: number }> {
+  const map = new Map<number, { hour: string; sales: number; orders: number }>();
+  for (const o of orders) {
+    if (o.status === 'cancelled') continue;
+    if (o.source === 'online' && o.status !== 'delivered') continue;
+    const d = new Date(o.created_at);
+    if (Number.isNaN(d.getTime())) continue;
+    const pktHour = Number(
+      new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Karachi' }).format(d)
+    );
+    const key = Number.isFinite(pktHour) ? pktHour % 24 : 0;
+    const label = `${String(key).padStart(2, '0')}:00`;
+    const cur = map.get(key) ?? { hour: label, sales: 0, orders: 0 };
+    cur.sales += Number(o.total) || 0;
+    cur.orders += 1;
+    map.set(key, cur);
+  }
+  return Array.from(map.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([, v]) => v);
+}
+

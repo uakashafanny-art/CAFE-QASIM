@@ -19,6 +19,7 @@ export default function CheckoutPage() {
   const { showToast } = useToast();
 
   const [cartOpen, setCartOpen] = useState(false);
+  const [orderType, setOrderType] = useState<'delivery' | 'takeaway' | 'table'>('delivery');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
@@ -31,19 +32,25 @@ export default function CheckoutPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const deliveryFee = items.length > 0 ? settings.delivery_fee : 0;
+  const minOrder = settings.min_order > 0 ? settings.min_order : 200;
+  const deliveryFee = items.length > 0 && orderType === 'delivery' ? settings.delivery_fee : 0;
   const total = subtotal + deliveryFee;
-  const belowMinOrder = settings.min_order > 0 && subtotal < settings.min_order;
+  const belowMinOrder = subtotal < minOrder;
+  const remaining = Math.max(0, minOrder - subtotal);
   const ordersClosed = !settings.online_orders_enabled;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
 
+    const effectiveAddress =
+      orderType === 'takeaway' ? 'Takeaway — Cafe Counter Pickup' : address.trim();
+
     const validation = validateCheckoutInput({
       customer_name: name,
       customer_phone: phone,
-      customer_address: address,
+      customer_address: effectiveAddress,
+      order_type: orderType,
     });
 
     if (!validation.valid) {
@@ -57,17 +64,22 @@ export default function CheckoutPage() {
       return;
     }
     if (belowMinOrder) {
-      setSubmitError(`Minimum order ${formatRs(settings.min_order)} hona zaroori hai.`);
+      setSubmitError(`Minimum order ${formatRs(minOrder)} hona zaroori hai. Mazeed ${formatRs(remaining)} ke items add karein.`);
       return;
     }
+
+    const typePrefix =
+      orderType === 'takeaway' ? '[TAKEAWAY]' : orderType === 'table' ? '[DINE-IN TABLE]' : '';
+    const mergedNote = [typePrefix, note.trim()].filter(Boolean).join(' ') || undefined;
 
     setSubmitting(true);
     try {
       const res = await ordersService.placeOnlineOrder({
         customer_name: name.trim(),
         customer_phone: phone.trim(),
-        customer_address: address.trim(),
-        note: note.trim() || undefined,
+        customer_address:
+          orderType === 'table' ? `Table: ${address.trim()}` : effectiveAddress,
+        note: mergedNote,
         items: items.map((it) => ({
           type: it.type,
           id: it.id,
@@ -75,7 +87,7 @@ export default function CheckoutPage() {
         })),
       });
       clearCart();
-      showToast(`Order #${res.order_no} place ho gaya!`, 'success');
+      showToast(`Order #${res.order_no} cafe ko bhej diya gaya!`, 'success');
       navigate(`/order-success/${res.order_no}`, {
         state: { total: res.total, phone: phone.trim() },
       });
@@ -91,7 +103,7 @@ export default function CheckoutPage() {
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-16 transition-colors">
       <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} showSectionNav={false} />
 
-      <main className="max-w-[780px] mx-auto px-4 pt-6">
+      <main className="max-w-[900px] mx-auto px-4 pt-6">
         <Link
           to="/"
           className="inline-flex items-center gap-2 text-sm font-bold text-[var(--muted)] hover:text-[var(--accent-strong)] mb-4"
@@ -104,7 +116,7 @@ export default function CheckoutPage() {
           Order <span className="text-[var(--accent-light)]">Checkout</span>
         </h1>
         <p className="text-[var(--muted)] text-sm mt-1">
-          Apna naam, phone aur pata likhein — sirf Cash on Delivery.
+          Min Order {formatRs(minOrder)} • Delivery 30–45 min (Sadiqabad) • Sirf Cash on Delivery.
         </p>
 
         {items.length === 0 ? (
@@ -135,8 +147,8 @@ export default function CheckoutPage() {
               )}
 
               {belowMinOrder && (
-                <div className="bg-[var(--warning-soft)] border border-[var(--warning-border)] rounded-2xl p-4 text-sm text-[var(--warning-text)]">
-                  Minimum order {formatRs(settings.min_order)} zaroori hai. Abhi subtotal {formatRs(subtotal)} hai.
+                <div className="bg-[var(--warning-soft)] border border-[var(--warning-border)] rounded-2xl p-4 text-sm text-[var(--warning-text)] font-bold">
+                  Minimum order {formatRs(minOrder)} zaroori hai. Abhi subtotal {formatRs(subtotal)} hai — mazeed {formatRs(remaining)} ke items add karein.
                 </div>
               )}
 
@@ -150,6 +162,32 @@ export default function CheckoutPage() {
               )}
 
               <div className="bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-2xl p-5 space-y-4">
+                <div>
+                  <span className="block text-sm font-bold text-[var(--soft)] mb-1.5">Order Type</span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        ['delivery', 'Delivery'],
+                        ['takeaway', 'Takeaway'],
+                        ['table', 'Table'],
+                      ] as const
+                    ).map(([typeKey, label]) => (
+                      <button
+                        key={typeKey}
+                        type="button"
+                        onClick={() => setOrderType(typeKey)}
+                        className={`py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border cursor-pointer transition-colors ${
+                          orderType === typeKey
+                            ? 'bg-[var(--accent-strong)] text-white border-[var(--accent-strong)]'
+                            : 'bg-[var(--input-bg)] text-[var(--soft)] border-[var(--border)]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <div>
                   <label htmlFor="checkout-name" className="block text-sm font-bold text-[var(--soft)] mb-1.5">
                     Aap Ka Naam *
@@ -169,14 +207,14 @@ export default function CheckoutPage() {
 
                 <div>
                   <label htmlFor="checkout-phone" className="block text-sm font-bold text-[var(--soft)] mb-1.5">
-                    Mobile Number *
+                    Asal Mobile Number (03xx xxxxxxx) *
                   </label>
                   <input
                     id="checkout-phone"
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="03001234567"
+                    placeholder="03xx xxxxxxx"
                     className="w-full px-4 py-3 rounded-[14px] bg-[var(--input-bg)] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-base outline-none tabular-nums"
                   />
                   {fieldErrors.customer_phone && (
@@ -184,22 +222,35 @@ export default function CheckoutPage() {
                   )}
                 </div>
 
-                <div>
-                  <label htmlFor="checkout-address" className="block text-sm font-bold text-[var(--soft)] mb-1.5">
-                    Mukammal Pata (Address) *
-                  </label>
-                  <textarea
-                    id="checkout-address"
-                    rows={3}
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Ghar number, gali, muhalla / colony, Sadiqabad"
-                    className="w-full px-4 py-3 rounded-[14px] bg-[var(--input-bg)] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-base outline-none"
-                  />
-                  {fieldErrors.customer_address && (
-                    <p className="text-xs font-bold text-[var(--danger-text)] mt-1">{fieldErrors.customer_address}</p>
-                  )}
-                </div>
+                {orderType !== 'takeaway' && (
+                  <div>
+                    <label htmlFor="checkout-address" className="block text-sm font-bold text-[var(--soft)] mb-1.5">
+                      {orderType === 'table' ? 'Table Number *' : 'Mukammal Pata (Address) *'}
+                    </label>
+                    {orderType === 'table' ? (
+                      <input
+                        id="checkout-address"
+                        type="text"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="Maslan: Table 4"
+                        className="w-full px-4 py-3 rounded-[14px] bg-[var(--input-bg)] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-base outline-none"
+                      />
+                    ) : (
+                      <textarea
+                        id="checkout-address"
+                        rows={3}
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="Ghar number, gali, muhalla / colony, Sadiqabad"
+                        className="w-full px-4 py-3 rounded-[14px] bg-[var(--input-bg)] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-base outline-none"
+                      />
+                    )}
+                    {fieldErrors.customer_address && (
+                      <p className="text-xs font-bold text-[var(--danger-text)] mt-1">{fieldErrors.customer_address}</p>
+                    )}
+                  </div>
+                )}
 
                 <div>
                   <label htmlFor="checkout-note" className="block text-sm font-bold text-[var(--soft)] mb-1.5">
@@ -210,7 +261,7 @@ export default function CheckoutPage() {
                     type="text"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="Maslan: Mirch halki rakhein, raita saath bhejen"
+                    placeholder="Maslan: kam mirch, raita saath bhejen"
                     className="w-full px-4 py-3 rounded-[14px] bg-[var(--input-bg)] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] text-[var(--text)] placeholder-[var(--placeholder)] text-base outline-none"
                   />
                 </div>
@@ -228,7 +279,11 @@ export default function CheckoutPage() {
                   disabled={submitting || ordersClosed || belowMinOrder}
                   className="w-full bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-base py-4 rounded-[15px] transition-colors cursor-pointer disabled:cursor-not-allowed"
                 >
-                  {submitting ? 'Order Place Ho Raha Hai...' : `Order Place Karein — ${formatRs(total)}`}
+                  {submitting
+                    ? 'Order Bheja Ja Raha Hai...'
+                    : belowMinOrder
+                      ? `Min Order ${formatRs(minOrder)} Zaroori Hai`
+                      : `Order Place Karein — ${formatRs(total)}`}
                 </button>
               </div>
             </form>
