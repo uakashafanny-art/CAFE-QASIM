@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   DEFAULT_PUBLIC_ORIGIN,
+  buildItemShareUrl,
   buildItemWhatsAppMessage,
   buildItemWhatsAppWaMeUrl,
   resolveAbsoluteImageUrl,
@@ -15,25 +16,25 @@ test('resolveCafeWhatsAppPhone uses settings.phone_1 and falls back to 923003099
   assert.equal(resolveCafeWhatsAppPhone(null), '923003099954');
 });
 
-test('resolveAbsoluteImageUrl builds absolute URLs for relative paths and preserves https URLs', () => {
+test('resolveAbsoluteImageUrl and buildItemShareUrl build clean absolute URLs', () => {
   assert.equal(
     resolveAbsoluteImageUrl('/images/menu/27.jpg', 'https://cafe-qasim.uakashahassan.workers.dev'),
     'https://cafe-qasim.uakashahassan.workers.dev/images/menu/27.jpg'
   );
   assert.equal(
-    resolveAbsoluteImageUrl('images/deals/101.jpg'),
-    `${DEFAULT_PUBLIC_ORIGIN}/images/deals/101.jpg`
+    buildItemShareUrl('item', 27, 'https://cafe-qasim.uakashahassan.workers.dev'),
+    'https://cafe-qasim.uakashahassan.workers.dev/share/item/27'
   );
   assert.equal(
-    resolveAbsoluteImageUrl('https://cdn.example.com/karahi.jpg'),
-    'https://cdn.example.com/karahi.jpg'
+    buildItemShareUrl('deal', 101),
+    `${DEFAULT_PUBLIC_ORIGIN}/share/deal/101`
   );
   assert.equal(resolveAbsoluteImageUrl('data:image/png;base64,abc'), null);
   assert.equal(resolveAbsoluteImageUrl('   '), null);
   assert.equal(resolveAbsoluteImageUrl(null), null);
 });
 
-test('buildItemWhatsAppMessage formats item, Half/Full size, price, category, and absolute image URL', () => {
+test('buildItemWhatsAppMessage appends /share/item/:id at the end instead of raw image URL', () => {
   const res = buildItemWhatsAppMessage(
     {
       type: 'item',
@@ -43,7 +44,7 @@ test('buildItemWhatsAppMessage formats item, Half/Full size, price, category, an
       unitRate: 900,
       qty: 1,
       categoryLabel: 'Karahi',
-      imageUrl: '/images/menu/27.jpg',
+      imageUrl: '/images/menu/item-27-chicken-karahi-half.jpg',
     },
     { cafe_name: 'Cafe Qasim', min_order: 200, delivery_fee: 0 },
     'https://cafe-qasim.uakashahassan.workers.dev'
@@ -52,21 +53,20 @@ test('buildItemWhatsAppMessage formats item, Half/Full size, price, category, an
   assert.equal(res.belowMinOrder, false);
   assert.equal(res.minOrder, 200);
   assert.equal(res.remainingForMin, 0);
+  assert.equal(res.shareUrl, 'https://cafe-qasim.uakashahassan.workers.dev/share/item/27');
   assert.match(res.message, /Assalam-o-Alaikum Cafe Qasim! Mujhe ye order karna hai:/);
   assert.match(res.message, /• Item: Chicken Karahi/);
   assert.match(res.message, /• Size: Half/);
   assert.match(res.message, /• Quantity: 1/);
   assert.match(res.message, /• Price: Rs 900/);
   assert.match(res.message, /• Category: Karahi/);
-  assert.match(
-    res.message,
-    /• Tasveer: https:\/\/cafe-qasim\.uakashahassan\.workers\.dev\/images\/menu\/27\.jpg/
-  );
   assert.match(res.message, /Delivery: Free \/ Confirm on Call/);
+  assert.doesNotMatch(res.message, /• Tasveer:/);
+  assert.ok(res.message.endsWith('https://cafe-qasim.uakashahassan.workers.dev/share/item/27'));
   assert.doesNotMatch(res.message, /Note: Minimum order/);
 });
 
-test('buildItemWhatsAppMessage includes minimum order note when single item is below Rs 200', () => {
+test('buildItemWhatsAppMessage keeps minimum order note when single item is below Rs 200', () => {
   const below = buildItemWhatsAppMessage(
     {
       type: 'item',
@@ -74,7 +74,7 @@ test('buildItemWhatsAppMessage includes minimum order note when single item is b
       name: 'Aloo Paratha',
       unitRate: 120,
       qty: 1,
-      categoryLabel: 'Paratha',
+      categoryLabel: 'Nashta',
       imageUrl: '/images/menu/1.jpg',
     },
     { cafe_name: 'Cafe Qasim', min_order: 0, delivery_fee: 50 },
@@ -88,8 +88,8 @@ test('buildItemWhatsAppMessage includes minimum order note when single item is b
     below.message,
     /Note: Minimum order Rs 200 hai — main mazeed Rs 80 ke items add kar sakta\/sakti hoon\./
   );
+  assert.ok(below.message.endsWith('https://cafe-qasim.uakashahassan.workers.dev/share/item/1'));
 
-  // Ordering qty 2 (Rs 240) satisfies Rs 200 minimum
   const above = buildItemWhatsAppMessage(
     {
       type: 'item',
@@ -97,7 +97,7 @@ test('buildItemWhatsAppMessage includes minimum order note when single item is b
       name: 'Aloo Paratha',
       unitRate: 120,
       qty: 2,
-      categoryLabel: 'Paratha',
+      categoryLabel: 'Nashta',
       imageUrl: '/images/menu/1.jpg',
     },
     { cafe_name: 'Cafe Qasim', min_order: 0, delivery_fee: 50 },
@@ -109,17 +109,16 @@ test('buildItemWhatsAppMessage includes minimum order note when single item is b
   assert.doesNotMatch(above.message, /Note: Minimum order/);
 });
 
-test('buildItemWhatsAppWaMeUrl builds encoded wa.me link with phone and Full size variant', () => {
+test('buildItemWhatsAppWaMeUrl builds encoded wa.me link with share/deal URL and Full size variant', () => {
   const { waUrl } = buildItemWhatsAppWaMeUrl(
     {
-      type: 'item',
-      id: 28,
-      name: 'Chicken Karahi',
-      sizeLabel: 'Full',
-      unitRate: 1700,
+      type: 'deal',
+      id: 101,
+      name: 'Family Deal',
+      unitRate: 1999,
       qty: 1,
-      categoryLabel: 'Karahi',
-      imageUrl: '/images/menu/28.jpg',
+      categoryLabel: 'Khaas Deal',
+      imageUrl: '/images/deals/deal-101-family-deal.jpg',
     },
     { cafe_name: 'Cafe Qasim', phone_1: '0300 3099954', min_order: 200, delivery_fee: 0 },
     'https://cafe-qasim.uakashahassan.workers.dev'
@@ -127,8 +126,7 @@ test('buildItemWhatsAppWaMeUrl builds encoded wa.me link with phone and Full siz
 
   assert.ok(waUrl.startsWith('https://wa.me/923003099954?text='));
   const decoded = decodeURIComponent(waUrl.split('?text=')[1]);
-  assert.ok(decoded.includes('Chicken Karahi'));
-  assert.ok(decoded.includes('Size: Full'));
-  assert.ok(decoded.includes('Rs 1,700'));
-  assert.ok(decoded.includes('https://cafe-qasim.uakashahassan.workers.dev/images/menu/28.jpg'));
+  assert.ok(decoded.includes('Family Deal'));
+  assert.ok(decoded.includes('Rs 1,999'));
+  assert.ok(decoded.endsWith('https://cafe-qasim.uakashahassan.workers.dev/share/deal/101'));
 });

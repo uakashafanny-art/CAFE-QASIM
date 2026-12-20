@@ -24,6 +24,25 @@ export function resolveCafeWhatsAppPhone(
   return normalizeWaPhone(raw);
 }
 
+export function resolveShareBaseOrigin(baseOrigin?: string): string {
+  const origin =
+    baseOrigin?.trim() ||
+    (typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : DEFAULT_PUBLIC_ORIGIN);
+  return origin.replace(/\/+$/, '');
+}
+
+export function buildItemShareUrl(
+  type: 'item' | 'deal',
+  id: number,
+  baseOrigin?: string
+): string {
+  const origin = resolveShareBaseOrigin(baseOrigin);
+  const cleanId = Math.max(1, Math.round(Number(id) || 1));
+  return `${origin}/share/${type === 'deal' ? 'deal' : 'item'}/${cleanId}`;
+}
+
 export function resolveAbsoluteImageUrl(
   rawUrl?: string | null,
   baseOrigin?: string
@@ -33,12 +52,7 @@ export function resolveAbsoluteImageUrl(
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return null;
 
-  const origin =
-    baseOrigin?.trim() ||
-    (typeof window !== 'undefined' && window.location?.origin
-      ? window.location.origin
-      : DEFAULT_PUBLIC_ORIGIN);
-  const cleanOrigin = origin.replace(/\/+$/, '');
+  const cleanOrigin = resolveShareBaseOrigin(baseOrigin);
   const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   return `${cleanOrigin}${cleanPath}`;
 }
@@ -54,6 +68,7 @@ export function buildItemWhatsAppMessage(
   remainingForMin: number;
   subtotal: number;
   absoluteImageUrl: string | null;
+  shareUrl: string;
 } {
   const cafeName = settings?.cafe_name?.trim() || 'Cafe Qasim';
   const qty = Math.max(1, Math.round(Number(input.qty) || 1));
@@ -63,6 +78,7 @@ export function buildItemWhatsAppMessage(
   const remainingForMin = Math.max(0, rules.minOrder - subtotal);
   const belowMinOrder = remainingForMin > 0;
   const absoluteImageUrl = resolveAbsoluteImageUrl(input.imageUrl, baseOrigin);
+  const shareUrl = buildItemShareUrl(input.type, input.id, baseOrigin);
 
   const lines: string[] = [
     `Assalam-o-Alaikum ${cafeName}! Mujhe ye order karna hai:`,
@@ -82,9 +98,6 @@ export function buildItemWhatsAppMessage(
   lines.push(
     `• Category: ${input.categoryLabel?.trim() || (input.type === 'deal' ? 'Khaas Deal' : 'Menu')}`
   );
-  if (absoluteImageUrl) {
-    lines.push(`• Tasveer: ${absoluteImageUrl}`);
-  }
 
   lines.push('');
   lines.push(`Delivery: ${rules.deliveryFeeLabel}`);
@@ -95,6 +108,8 @@ export function buildItemWhatsAppMessage(
       )} ke items add kar sakta/sakti hoon.`
     );
   }
+  lines.push('');
+  lines.push(shareUrl);
 
   return {
     message: lines.join('\n'),
@@ -103,6 +118,7 @@ export function buildItemWhatsAppMessage(
     remainingForMin,
     subtotal,
     absoluteImageUrl,
+    shareUrl,
   };
 }
 
@@ -117,6 +133,7 @@ export function buildItemWhatsAppWaMeUrl(
   minOrder: number;
   remainingForMin: number;
   absoluteImageUrl: string | null;
+  shareUrl: string;
 } {
   const phone = resolveCafeWhatsAppPhone(settings);
   const built = buildItemWhatsAppMessage(input, settings, baseOrigin);
@@ -127,5 +144,6 @@ export function buildItemWhatsAppWaMeUrl(
     minOrder: built.minOrder,
     remainingForMin: built.remainingForMin,
     absoluteImageUrl: built.absoluteImageUrl,
+    shareUrl: built.shareUrl,
   };
 }

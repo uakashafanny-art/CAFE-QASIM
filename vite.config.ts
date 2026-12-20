@@ -2,13 +2,81 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig, loadEnv, type Connect, type ViteDevServer, type PreviewServer } from 'vite';
+import {
+  DEFAULT_PUBLIC_ORIGIN,
+  buildShareHtml,
+  fetchAllSupabaseCatalog,
+  handleShareRequest,
+  parseSharePath,
+} from './public/_worker.js';
 
-export default defineConfig(() => {
+function attachShareMiddleware(
+  middlewares: Connect.Server,
+  env: Record<string, string>
+): void {
+  middlewares.use(async (req, res, next) => {
+    try {
+      const reqUrl = req.url || '/';
+      const parsedUrl = new URL(reqUrl, 'http://localhost');
+      if (!parseSharePath(parsedUrl.pathname)) {
+        next();
+        return;
+      }
+
+      const host = String(req.headers.host || 'localhost:3000');
+      const protoHeader = req.headers['x-forwarded-proto'];
+      const proto = typeof protoHeader === 'string' && protoHeader.trim()
+        ? protoHeader.split(',')[0].trim()
+        : host.startsWith('localhost') || host.startsWith('127.0.0.1')
+          ? 'http'
+          : 'https';
+
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(req.headers)) {
+        if (typeof v === 'string') headers.set(k, v);
+        else if (Array.isArray(v)) headers.set(k, v.join(', '));
+      }
+
+      const webReq = new Request(`${proto}://${host}${reqUrl}`, {
+        method: req.method || 'GET',
+        headers,
+      });
+
+      const webRes = await handleShareRequest(webReq, env);
+      if (!webRes) {
+        next();
+        return;
+      }
+
+      res.statusCode = webRes.status;
+      webRes.headers.forEach((value, key) => {
+        res.setHeader(key, value);
+      });
+      const body = await webRes.text();
+      res.end(body);
+    } catch (err) {
+      next(err);
+    }
+  });
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+
   return {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'share-og-middleware',
+        configureServer(server: ViteDevServer) {
+          attachShareMiddleware(server.middlewares, env);
+        },
+        configurePreviewServer(server: PreviewServer) {
+          attachShareMiddleware(server.middlewares, env);
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -23,7 +91,41 @@ export default defineConfig(() => {
           const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+            fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
+          }
+        },
+      },
+      {
+        name: 'generate-og-share-pages',
+        apply: 'build',
+        async closeBundle(error?: Error): Promise<void> {
+          if (error) return;
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          if (!fs.existsSync(distDir)) return;
+
+          const catalog = await fetchAllSupabaseCatalog(env);
+          const origin =
+            (env.VITE_PUBLIC_ORIGIN || '').trim().replace(/\/+$/, '') || DEFAULT_PUBLIC_ORIGIN;
+
+          const writeShareHtml = (type: 'item' | 'deal', entity: (typeof catalog.items)[number]) => {
+            const outDir = path.resolve(distDir, 'share', type, String(entity.id));
+            fs.mkdirSync(outDir, { recursive: true });
+            const html = buildShareHtml({
+              type,
+              id: entity.id,
+              entity,
+              cafeName: catalog.cafeName,
+              origin,
+              includeJsRedirect: true,
+            });
+            fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
+          };
+
+          for (const item of catalog.items) {
+            writeShareHtml('item', item);
+          }
+          for (const deal of catalog.deals) {
+            writeShareHtml('deal', deal);
           }
         },
       },

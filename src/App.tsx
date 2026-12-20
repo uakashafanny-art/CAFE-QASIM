@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AdminErrorBoundary } from './components/admin/AdminErrorBoundary';
 import { ProtectedRoute } from './components/admin/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
@@ -94,6 +94,16 @@ function ScrollManager() {
   return null;
 }
 
+function ShareRouteRedirect({ type }: { type: 'item' | 'deal' }) {
+  const { id } = useParams<{ id: string }>();
+  const numericId = Number(id);
+  const to =
+    Number.isInteger(numericId) && numericId > 0
+      ? `/?${type}=${numericId}`
+      : `/#${type === 'deal' ? 'deals' : 'menu'}`;
+  return <Navigate to={to} replace />;
+}
+
 function AdminLoadingFallback() {
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col items-center justify-center gap-3 p-6">
@@ -124,6 +134,8 @@ export default function App() {
                     <Route path="/orders" element={<OrderHistoryPage />} />
                     <Route path="/order-history" element={<OrderHistoryPage />} />
                     <Route path="/rewards" element={<RewardsPage />} />
+                    <Route path="/share/item/:id" element={<ShareRouteRedirect type="item" />} />
+                    <Route path="/share/deal/:id" element={<ShareRouteRedirect type="deal" />} />
 
                     {/* Admin Auth */}
                     <Route path="/admin/login" element={<LoginPage />} />

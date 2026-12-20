@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { BestsellersStrip } from '../../components/site/BestsellersStrip';
 import { CartDrawer } from '../../components/site/CartDrawer';
 import { ContactSection } from '../../components/site/ContactSection';
@@ -31,6 +32,7 @@ export default function HomePage() {
   const { addItem, syncCatalog } = useCart();
   const { showToast } = useToast();
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [cartOpen, setCartOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ModalProduct | null>(null);
   const [lastOrder, setLastOrder] = useState<SavedOrderEntry[]>([]);
@@ -54,7 +56,7 @@ export default function HomePage() {
     [menuData?.items]
   );
 
-  const handleOpenMenuItem = (item: MenuItem) => {
+  const handleOpenMenuItem = useCallback((item: MenuItem) => {
     setSelectedProduct({
       type: 'item',
       id: item.id,
@@ -65,9 +67,9 @@ export default function HomePage() {
       image_url: resolveMenuItemImage(item),
       is_available: item.is_available,
     });
-  };
+  }, []);
 
-  const handleOpenDeal = (deal: Deal) => {
+  const handleOpenDeal = useCallback((deal: Deal) => {
     setSelectedProduct({
       type: 'deal',
       id: deal.id,
@@ -78,7 +80,43 @@ export default function HomePage() {
       image_url: resolveDealImage(deal),
       is_available: deal.is_available,
     });
-  };
+  }, []);
+
+  // Open shared item or deal modal when human lands from /share/item/:id or /share/deal/:id
+  useEffect(() => {
+    const itemParam = searchParams.get('item');
+    const dealParam = searchParams.get('deal');
+    if (itemParam && !menuLoading) {
+      const targetId = Number(itemParam);
+      const found = (menuData?.items ?? []).find((it) => it.id === targetId);
+      if (found) {
+        handleOpenMenuItem(found);
+      }
+      const next = new URLSearchParams(searchParams);
+      next.delete('item');
+      setSearchParams(next, { replace: true });
+      return;
+    }
+    if (dealParam && !dealsLoading) {
+      const targetId = Number(dealParam);
+      const found = (dealsData ?? []).find((d) => d.id === targetId);
+      if (found) {
+        handleOpenDeal(found);
+      }
+      const next = new URLSearchParams(searchParams);
+      next.delete('deal');
+      setSearchParams(next, { replace: true });
+    }
+  }, [
+    searchParams,
+    setSearchParams,
+    menuLoading,
+    dealsLoading,
+    menuData?.items,
+    dealsData,
+    handleOpenMenuItem,
+    handleOpenDeal,
+  ]);
 
   const handleQuickAddItem = (item: MenuItem) => {
     if (!item.is_available) return;
