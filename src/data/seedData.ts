@@ -19,7 +19,7 @@ export const CATEGORY_IMAGES: Record<string, string> = {
   Karahi: '/images/menu/item-27-chicken-karahi-half.jpg',
   BBQ: '/images/menu/item-42-bbq-platter.jpg',
   'Fast Food': '/images/menu/item-44-zinger-burger.jpg',
-  'Chai & Drinks': '/images/banners/chai-drinks-banner.jpg',
+  'Chai & Drinks': '/images/menu/item-51-kashmiri-chai.jpg',
 };
 
 export const SEED_SETTINGS: Settings = {
