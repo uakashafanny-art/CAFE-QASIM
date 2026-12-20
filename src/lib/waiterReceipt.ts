@@ -249,9 +249,11 @@ export function buildReceiptCanvasModel(order: Order, settings: Settings): Recei
   if (order.note?.trim()) metaLines.push(`Note: ${order.note.trim()}`);
 
   const paymentText =
-    order.payment_status === 'paid' || order.source === 'counter'
-      ? 'Cash (Paid)'
-      : 'Cash on Delivery (COD)';
+    order.payment_method && String(order.payment_method) !== 'cash'
+      ? String(order.payment_method).toUpperCase()
+      : order.payment_status === 'paid' || order.source === 'counter'
+        ? 'Cash (Paid)'
+        : 'Cash on Delivery (COD)';
 
   const subParts = [settings.address?.trim()].filter(Boolean);
   const phoneLine = [settings.phone_1?.trim(), settings.phone_2?.trim()].filter(Boolean).join(' • ');
@@ -274,7 +276,7 @@ export function buildReceiptCanvasModel(order: Order, settings: Settings): Recei
     })),
     subtotalText: formatRs(order.subtotal),
     discountText: order.discount > 0 ? `-${formatRs(order.discount)}` : null,
-    discountLabel: order.discount > 0 && /\\[LOYALTY:/i.test(order.note ?? '') ? 'Loyalty Discount' : 'Discount',
+    discountLabel: order.discount > 0 && /\[LOYALTY:/i.test(order.note ?? '') ? 'Loyalty Discount' : 'Discount',
     deliveryText: formatRs(order.delivery_fee || 0),
     totalText: formatRs(totalAmount),
     paymentText,
