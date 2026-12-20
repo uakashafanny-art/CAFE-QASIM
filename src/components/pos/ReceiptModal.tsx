@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bluetooth, CheckCircle2, Download, MessageCircle, Phone, Printer, X } from 'lucide-react';
+import { Bluetooth, CheckCircle2, Download, MessageCircle, Phone, Printer, Share2, X } from 'lucide-react';
 import { usePrinter } from '../../context/PrinterContext';
 import { useToast } from '../../context/ToastContext';
 import { buildCustomerOrderWhatsAppUrl } from '../../lib/customerPhoneWa';
@@ -28,6 +28,7 @@ export function ReceiptModal({
   const { showToast } = useToast();
   const [printing, setPrinting] = useState(false);
   const [downloadingPng, setDownloadingPng] = useState(false);
+  const [sharingPng, setSharingPng] = useState(false);
   const [copyType, setCopyType] = useState<'customer' | 'kitchen'>('customer');
   const [paperWidth, setPaperWidth] = useState<58 | 80>(settings.paper_width_mm === 58 ? 58 : 80);
 
@@ -80,6 +81,34 @@ export function ReceiptModal({
       showToast(err instanceof Error ? err.message : 'Receipt PNG banana fail ho gaya', 'error');
     } finally {
       setDownloadingPng(false);
+    }
+  };
+
+  const handleSharePng = async () => {
+    if (sharingPng) return;
+    setSharingPng(true);
+    try {
+      const blob = await (await import('../../lib/waiterReceipt')).renderReceiptPngBlob(order, effectiveSettings);
+      const file = new File([blob], `cafe-qasim-receipt-${order.order_no}.png`, { type: 'image/png' });
+      const shareData: ShareData = {
+        files: [file],
+        title: `${effectiveSettings.cafe_name || 'Cafe Qasim'} — Order #${order.order_no}`,
+        text: `Order #${order.order_no} receipt — ${formatRs(order.total)}`,
+      };
+
+      if (typeof navigator.share !== 'function' || (typeof navigator.canShare === 'function' && !navigator.canShare({ files: [file] }))) {
+        showToast('Is browser mein image share supported nahi; PNG download ki ja rahi hai.', 'info');
+        await downloadReceiptPng(order, effectiveSettings);
+        return;
+      }
+
+      await navigator.share(shareData);
+      showToast('Receipt image share sheet mein attach kar di gayi.', 'success');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      showToast(err instanceof Error ? err.message : 'Receipt image share nahi ho saki.', 'error');
+    } finally {
+      setSharingPng(false);
     }
   };
 
@@ -244,6 +273,17 @@ export function ReceiptModal({
             </div>
 
             <div className="flex items-stretch gap-2 mt-2.5">
+              <button
+                type="button"
+                onClick={() => void handleSharePng()}
+                disabled={sharingPng}
+                data-testid="receipt-modal-share-image-btn"
+                title="Receipt image share karein"
+                className="min-h-[46px] px-3.5 inline-flex items-center justify-center gap-1.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-xs rounded-xl cursor-pointer hover:opacity-90 disabled:opacity-50 shrink-0"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>{sharingPng ? '...' : 'Share Image'}</span>
+              </button>
               <a
                 href={waiterWaUrl}
                 target="_blank"
