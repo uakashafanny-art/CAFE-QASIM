@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { DEFAULT_WA_PHONE } from './customerHelpers';
 import {
+  buildCustomerDirectReceiptWhatsAppUrl,
+  buildCustomerReceiptText,
   buildReceiptCanvasModel,
   buildWaiterReceiptText,
   buildWaiterWhatsAppUrl,
   detectOrderTypeLabel,
   resolveWaiterWhatsAppPhone,
+  shareReceiptFileViaWebShare,
 } from './waiterReceipt';
 import type { Order, Settings } from '../types/db';
 
@@ -33,7 +36,7 @@ const sampleOrder: Order = {
   payment_method: 'cash',
   payment_status: 'pending',
   customer_name: 'Ali Raza',
-  customer_phone: '03001234567',
+  customer_phone: '0300-1234567',
   customer_address: 'Table: 4',
   note: '[DINE-IN TABLE] Kam mirch',
   subtotal: 950,
@@ -76,7 +79,7 @@ const sampleOrder: Order = {
   ],
 };
 
-describe('waiterReceipt', () => {
+describe('waiterReceipt & customer receipt sharing', () => {
   it('prioritizes waiter_whatsapp_phone, falls back to phone_1, then DEFAULT_WA_PHONE', () => {
     assert.equal(
       resolveWaiterWhatsAppPhone({ waiter_whatsapp_phone: '0301 5556677', phone_1: '0300 3099954' }),
@@ -123,16 +126,18 @@ describe('waiterReceipt', () => {
     );
   });
 
-  it('builds waiter WhatsApp text and wa.me URL cleanly with PKT time and receipt link', () => {
+  it('builds waiter WhatsApp text and wa.me URL cleanly with status, PKT time and receipt link', () => {
     const text = buildWaiterReceiptText(
       sampleOrder,
       baseSettings,
       'https://cafe-qasim.uakashahassan.workers.dev'
     );
     assert.match(text, /Cafe Qasim — Order #1042/);
+    assert.match(text, /Status: Confirmed \/ Preparing/);
     assert.match(text, /Type: Table 4/);
     assert.match(text, /Chicken Karahi Half × 1/);
     assert.match(text, /Special Chai × 1/);
+    assert.match(text, /Subtotal: Rs 950/);
     assert.match(text, /Discount: -Rs 50/);
     assert.match(text, /Total: Rs 900/);
     assert.match(
@@ -154,17 +159,142 @@ describe('waiterReceipt', () => {
     assert.ok(decoded.includes('Receipt Link:'));
   });
 
-  it('builds canvas receipt model with formatted PKT time and totals', () => {
+  it('normalises customer phone (03xx -> 923xx) and builds customer direct WhatsApp URL with full detail + track link', () => {
+    const text = buildCustomerReceiptText(
+      sampleOrder,
+      baseSettings,
+      'https://cafe-qasim.uakashahassan.workers.dev'
+    );
+    assert.match(text, /Assalam-o-Alaikum Ali Raza!/);
+    assert.match(text, /Order #1042/);
+    assert.match(text, /Status: Confirmed \/ Preparing/);
+    assert.match(text, /Time \(PKT\):/);
+    assert.match(text, /Chicken Karahi Half × 1 = Rs 850/);
+    assert.match(text, /Subtotal: Rs 950/);
+    assert.match(text, /Delivery Fee: Free \(Rs 0\)/);
+    assert.match(text, /Total: Rs 900/);
+    assert.match(
+      text,
+      /Order \/ Receipt Link: https:\/\/cafe-qasim\.uakashahassan\.workers\.dev\/track\?orderNo=1042&phone=0300-1234567/
+    );
+
+    const directUrl = buildCustomerDirectReceiptWhatsAppUrl(
+      sampleOrder,
+      baseSettings,
+      'https://cafe-qasim.uakashahassan.workers.dev'
+    );
+    assert.ok(directUrl && directUrl.startsWith('https://wa.me/923001234567?text='));
+
+    const missingPhoneUrl = buildCustomerDirectReceiptWhatsAppUrl(
+      { ...sampleOrder, customer_phone: '' },
+      baseSettings
+    );
+    assert.equal(missingPhoneUrl, null);
+  });
+
+  it('builds complete canvas receipt model with status, PKT time, subtotal, delivery, total, and payment', () => {
     const model = buildReceiptCanvasModel(sampleOrder, baseSettings);
     assert.equal(model.title, 'CAFE QASIM');
+    assert.match(model.subtitle, /Mazhar Farid Colony/);
     assert.equal(model.orderNoLine, 'ORDER #1042');
     assert.equal(model.orderTypeLabel, 'Table 4');
+    assert.equal(model.statusText, 'Confirmed / Preparing');
     assert.equal(model.items.length, 2);
     assert.equal(model.subtotalText, 'Rs 950');
     assert.equal(model.discountText, '-Rs 50');
-    assert.equal(model.deliveryText, null);
+    assert.equal(model.deliveryText, 'Free (Rs 0)');
     assert.equal(model.totalText, 'Rs 900');
     assert.equal(model.paymentText, 'Cash on Delivery (COD)');
     assert.equal(model.footer, 'Shukriya!');
   });
+
+  it('shares PNG receipt file via Web Share API when navigator.canShare supports files', async () => {
+    let capturedData: ShareData | null = null;
+    const fakeBlob = new Blob(['fake-png-bytes'], { type: 'image/png' });
+
+    const outcome = await shareReceiptFileViaWebShare({
+      order: sampleOrder,
+      settings: baseSettings,
+      recipient: 'customer',
+      baseOrigin: 'https://cafe-qasim.uakashahassan.workers.dev',
+      renderPngFn: async () => fakeBlob,
+      navigatorLike: {
+        canShare: (data) => Boolean(data.files && data.files.length === 1),
+        share: async (data) => {
+          capturedData = data;
+        },
+      },
+    });
+
+    assert.equal(outcome.status, 'shared');
+    assert.equal(outcome.filename, 'cafe-qasim-receipt-1042.png');
+    assert.ok(capturedData);
+    const shared = capturedData as ShareData;
+    assert.equal(shared.files?.length, 1);
+    assert.equal(shared.files?.[0]?.name, 'cafe-qasim-receipt-1042.png');
+    assert.equal(shared.files?.[0]?.type, 'image/png');
+    assert.match(shared.text ?? '', /Order #1042/);
+    assert.match(shared.text ?? '', /Chicken Karahi Half/);
+    assert.match(shared.text ?? '', /Total: Rs 900/);
+    assert.match(shared.text ?? '', /Status: Confirmed \/ Preparing/);
+    assert.match(shared.text ?? '', /Time \(PKT\):/);
+  });
+
+  it('treats user AbortError cancellation cleanly without error', async () => {
+    const fakeBlob = new Blob(['fake-png-bytes'], { type: 'image/png' });
+
+    const outcome = await shareReceiptFileViaWebShare({
+      order: sampleOrder,
+      settings: baseSettings,
+      recipient: 'waiter',
+      renderPngFn: async () => fakeBlob,
+      navigatorLike: {
+        canShare: () => true,
+        share: async () => {
+          const err = new Error('Share cancelled by user');
+          err.name = 'AbortError';
+          throw err;
+        },
+      },
+    });
+
+    assert.deepEqual(outcome, {
+      status: 'cancelled',
+      filename: 'cafe-qasim-receipt-1042.png',
+    });
+  });
+
+  it('returns unsupported with Roman Urdu guidance pointing to Direct WhatsApp when file share is unavailable (never auto-downloading)', async () => {
+    const fakeBlob = new Blob(['fake-png-bytes'], { type: 'image/png' });
+
+    const noShareApi = await shareReceiptFileViaWebShare({
+      order: sampleOrder,
+      settings: baseSettings,
+      recipient: 'customer',
+      renderPngFn: async () => fakeBlob,
+      navigatorLike: {},
+    });
+    assert.equal(noShareApi.status, 'unsupported');
+    if (noShareApi.status === 'unsupported') {
+      assert.match(noShareApi.reason, /Customer ko Direct WhatsApp/);
+    }
+
+    const canShareFalse = await shareReceiptFileViaWebShare({
+      order: sampleOrder,
+      settings: baseSettings,
+      recipient: 'waiter',
+      renderPngFn: async () => fakeBlob,
+      navigatorLike: {
+        canShare: () => false,
+        share: async () => {
+          throw new Error('Should not be called');
+        },
+      },
+    });
+    assert.equal(canShareFalse.status, 'unsupported');
+    if (canShareFalse.status === 'unsupported') {
+      assert.match(canShareFalse.reason, /Waiter ko Direct WhatsApp/);
+    }
+  });
 });
+

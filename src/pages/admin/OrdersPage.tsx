@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, ChevronLeft, ChevronRight, MessageCircle, Phone, Printer, Search } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
+import { AdminOrderWhatsAppActions } from '../../components/admin/AdminOrderWhatsAppActions';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { EmptyState, ErrorState, StatusBadge } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
@@ -373,6 +374,16 @@ export default function OrdersPage() {
                       >
                         Detail Dekhein →
                       </Link>
+                    </div>
+
+                    <div className="mt-3 pt-3 border-t border-[var(--border)]">
+                      <AdminOrderWhatsAppActions
+                        order={ord}
+                        settings={settings}
+                        audience="both"
+                        compact
+                        testIdPrefix={`orders-card-${ord.order_no}-wa`}
+                      />
                     </div>
                   </div>
                 );

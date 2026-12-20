@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
+import { AdminOrderWhatsAppActions } from '../../components/admin/AdminOrderWhatsAppActions';
 import { ErrorState } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
 import { usePrinter } from '../../context/PrinterContext';
@@ -20,7 +21,6 @@ import { useDeals, useMenu, useSettings } from '../../hooks/useMenu';
 import { calculatePosTotals } from '../../lib/calculations';
 import { buildCustomerOrderWhatsAppUrl } from '../../lib/customerPhoneWa';
 import { formatRs } from '../../lib/format';
-import { buildWaiterWhatsAppUrl } from '../../lib/waiterReceipt';
 import { ReceiptPrintView } from '../../printing/ReceiptPrintView';
 import { ordersService } from '../../services/ordersService';
 import type { Order } from '../../types/db';
@@ -325,9 +325,6 @@ export default function PosPage() {
     }
   };
 
-  const completedWaiterWaUrl = completedOrder
-    ? buildWaiterWhatsAppUrl(completedOrder, settings)
-    : null;
   const completedCustomerWaUrl = completedOrder
     ? buildCustomerOrderWhatsAppUrl({
         phone: completedOrder.customer_phone,
@@ -540,93 +537,92 @@ export default function PosPage() {
         >
           <section
             aria-label="Counter Bill Panel"
-            className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-[var(--pos-shadow)] max-h-[calc(100dvh-4.5rem)] pb-[env(safe-area-inset-bottom)]"
+            className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-[var(--pos-shadow)] max-h-[calc(100dvh-4.5rem)] overflow-y-auto pb-[env(safe-area-inset-bottom)]"
           >
             {completedOrder ? (
-              <div className="p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pos-success-in">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-full bg-[var(--success-soft)] border border-[var(--success-border)] flex items-center justify-center shrink-0">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      aria-hidden="true"
-                      className="w-6 h-6 text-[var(--success)]"
-                    >
-                      <path
-                        d="M5 12.5l4.5 4.5L19 7.5"
-                        stroke="currentColor"
-                        strokeWidth="2.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="pos-check-draw"
-                      />
-                    </svg>
+              <div className="p-3.5 sm:p-4 space-y-3 pos-success-in">
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-full bg-[var(--success-soft)] border border-[var(--success-border)] flex items-center justify-center shrink-0">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        aria-hidden="true"
+                        className="w-6 h-6 text-[var(--success)]"
+                      >
+                        <path
+                          d="M5 12.5l4.5 4.5L19 7.5"
+                          stroke="currentColor"
+                          strokeWidth="2.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="pos-check-draw"
+                        />
+                      </svg>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-base sm:text-lg font-black text-[var(--text)]">
+                        Bill #{completedOrder.order_no} save ho gaya
+                      </div>
+                      <div className="text-xs sm:text-sm text-[var(--muted)] tabular-nums">
+                        Total:{' '}
+                        <span className="font-black text-[var(--price)]">
+                          {formatRs(completedOrder.total)}
+                        </span>
+                        {completedOrder.customer_phone && (
+                          <>
+                            {' · '}
+                            {completedCustomerWaUrl ? (
+                              <a
+                                href={completedCustomerWaUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                data-testid="admin-customer-wa-link"
+                                className="inline-flex items-center gap-1 font-bold text-[var(--success-text)] hover:underline"
+                              >
+                                <MessageCircle className="w-3 h-3 shrink-0" />
+                                <span>{completedOrder.customer_phone}</span>
+                              </a>
+                            ) : (
+                              <span className="font-bold text-[var(--soft)]">
+                                {completedOrder.customer_phone}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-base sm:text-lg font-black text-[var(--text)]">
-                      Bill #{completedOrder.order_no} save ho gaya
-                    </div>
-                    <div className="text-xs sm:text-sm text-[var(--muted)] tabular-nums">
-                      Total:{' '}
-                      <span className="font-black text-[var(--price)]">
-                        {formatRs(completedOrder.total)}
-                      </span>
-                      {completedOrder.customer_phone && (
-                        <>
-                          {' · '}
-                          {completedCustomerWaUrl ? (
-                            <a
-                              href={completedCustomerWaUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              data-testid="admin-customer-wa-link"
-                              className="inline-flex items-center gap-1 font-bold text-[var(--success-text)] hover:underline"
-                            >
-                              <MessageCircle className="w-3 h-3 shrink-0" />
-                              <span>{completedOrder.customer_phone}</span>
-                            </a>
-                          ) : (
-                            <span className="font-bold text-[var(--soft)]">
-                              {completedOrder.customer_phone}
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleReprint}
+                      disabled={reprinting}
+                      className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-[48px] px-4 sm:px-5 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-sm cursor-pointer active:scale-95 transition-transform disabled:opacity-50 whitespace-nowrap"
+                    >
+                      <Printer className="w-4 h-4 text-[var(--accent-strong)] shrink-0" />
+                      <span>{reprinting ? 'Printing...' : 'Dobara Print'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetForNewBill}
+                      className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-[48px] px-5 sm:px-6 rounded-full bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm shadow-lg cursor-pointer active:scale-95 transition-transform whitespace-nowrap"
+                    >
+                      <RotateCcw className="w-4 h-4 shrink-0" />
+                      <span>Naya Bill</span>
+                    </button>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleReprint}
-                    disabled={reprinting}
-                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-[48px] px-4 sm:px-5 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-sm cursor-pointer active:scale-95 transition-transform disabled:opacity-50 whitespace-nowrap"
-                  >
-                    <Printer className="w-4 h-4 text-[var(--accent-strong)] shrink-0" />
-                    <span>{reprinting ? 'Printing...' : 'Dobara Print'}</span>
-                  </button>
-                  {completedWaiterWaUrl && (
-                    <a
-                      href={completedWaiterWaUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => showToast('Waiter WhatsApp chat direct khul rahi hai.', 'success')}
-                      data-testid="pos-waiter-wa-btn"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-4 sm:px-5 rounded-full bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] font-black text-xs sm:text-sm cursor-pointer active:scale-95 transition-transform whitespace-nowrap"
-                    >
-                      <MessageCircle className="w-4 h-4 shrink-0" />
-                      <span>Waiter ko WhatsApp par Receipt Bhejein</span>
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    onClick={resetForNewBill}
-                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-[48px] px-5 sm:px-6 rounded-full bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm shadow-lg cursor-pointer active:scale-95 transition-transform whitespace-nowrap"
-                  >
-                    <RotateCcw className="w-4 h-4 shrink-0" />
-                    <span>Naya Bill</span>
-                  </button>
+                <div className="pt-3 border-t border-[var(--border)]">
+                  <AdminOrderWhatsAppActions
+                    order={completedOrder}
+                    settings={settings}
+                    audience="both"
+                    compact
+                    testIdPrefix="pos-wa"
+                  />
                 </div>
               </div>
             ) : (

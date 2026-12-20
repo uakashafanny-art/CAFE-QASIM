@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Bluetooth, CheckCircle2, Download, MessageCircle, Phone, Printer, X } from 'lucide-react';
+import { Bluetooth, CheckCircle2, MessageCircle, Phone, Printer, X } from 'lucide-react';
+import { AdminOrderWhatsAppActions } from '../admin/AdminOrderWhatsAppActions';
 import { usePrinter } from '../../context/PrinterContext';
 import { useToast } from '../../context/ToastContext';
 import { buildCustomerOrderWhatsAppUrl } from '../../lib/customerPhoneWa';
-import { buildWaiterWhatsAppUrl, downloadReceiptPng } from '../../lib/waiterReceipt';
 import { ReceiptPrintView } from '../../printing/ReceiptPrintView';
 import type { Order, Settings } from '../../types/db';
 
@@ -27,7 +27,6 @@ export function ReceiptModal({
   const { connected, printOrder } = usePrinter();
   const { showToast } = useToast();
   const [printing, setPrinting] = useState(false);
-  const [downloadingPng, setDownloadingPng] = useState(false);
   const [copyType, setCopyType] = useState<'customer' | 'kitchen'>('customer');
   const [paperWidth, setPaperWidth] = useState<58 | 80>(settings.paper_width_mm === 58 ? 58 : 80);
 
@@ -39,7 +38,6 @@ export function ReceiptModal({
 
   const isCustomer = mode === 'customer';
   const effectiveSettings: Settings = { ...settings, paper_width_mm: paperWidth };
-  const waiterWaUrl = buildWaiterWhatsAppUrl(order, effectiveSettings);
   const customerWaUrl = buildCustomerOrderWhatsAppUrl({
     phone: order.customer_phone,
     customerName: order.customer_name,
@@ -67,19 +65,6 @@ export function ReceiptModal({
       showToast(err instanceof Error ? err.message : 'Print failed', 'error');
     } finally {
       setPrinting(false);
-    }
-  };
-
-  const handleDownloadPng = async () => {
-    if (downloadingPng) return;
-    setDownloadingPng(true);
-    try {
-      await downloadReceiptPng(order, effectiveSettings);
-      showToast('Receipt PNG download ho gayi.', 'success');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Receipt PNG banana fail ho gaya', 'error');
-    } finally {
-      setDownloadingPng(false);
     }
   };
 
@@ -243,29 +228,14 @@ export function ReceiptModal({
               </button>
             </div>
 
-            <div className="flex items-stretch gap-2 mt-2.5">
-              <a
-                href={waiterWaUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => showToast('Waiter WhatsApp chat direct khul rahi hai.', 'success')}
-                data-testid="receipt-modal-waiter-wa-btn"
-                className="flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] hover:opacity-90 font-black text-xs sm:text-sm py-2.5 px-4 rounded-xl cursor-pointer"
-              >
-                <MessageCircle className="w-4 h-4 shrink-0" />
-                <span>Waiter ko WhatsApp par Receipt Bhejein</span>
-              </a>
-              <button
-                type="button"
-                onClick={() => void handleDownloadPng()}
-                disabled={downloadingPng}
-                title="Receipt PNG Download Karein"
-                aria-label="Receipt PNG Download Karein"
-                className="min-h-[46px] px-3.5 inline-flex items-center justify-center gap-1.5 bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] font-bold text-xs rounded-xl cursor-pointer hover:opacity-90 disabled:opacity-50 shrink-0"
-              >
-                <Download className="w-4 h-4" />
-                <span>{downloadingPng ? '...' : 'PNG'}</span>
-              </button>
+            <div className="mt-3 pt-3 border-t border-[var(--border)]">
+              <AdminOrderWhatsAppActions
+                order={order}
+                settings={effectiveSettings}
+                audience="both"
+                compact
+                testIdPrefix="receipt-modal-wa"
+              />
             </div>
 
             {onNewBill ? (

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, FlaskConical, MessageCircle, Phone, Printer, RotateCcw, XCircle } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
+import { AdminOrderWhatsAppActions } from '../../components/admin/AdminOrderWhatsAppActions';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { ConfirmDialog, ErrorState, StatusBadge } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
@@ -18,7 +19,6 @@ import {
 } from '../../lib/customerPhoneWa';
 import { formatPktDateTime, formatRs } from '../../lib/format';
 import { isTestOrder } from '../../lib/testOrder';
-import { buildWaiterWhatsAppUrl } from '../../lib/waiterReceipt';
 import { ordersService } from '../../services/ordersService';
 import type { OrderStatus } from '../../types/db';
 
@@ -123,7 +123,6 @@ export default function OrderDetailPage() {
   };
 
   const nextStatus = order && order.source === 'online' ? getNextOnlineStatus(order.status) : null;
-  const waiterWaUrl = order ? buildWaiterWhatsAppUrl(order, settings) : null;
   const customerWaDirectUrl = order
     ? buildCustomerOrderWhatsAppUrl({
         phone: order.customer_phone,
@@ -228,20 +227,6 @@ export default function OrderDetailPage() {
                       <Printer className="w-4 h-4" />
                       <span>Receipt Print Karein</span>
                     </button>
-
-                    {waiterWaUrl && (
-                      <a
-                        href={waiterWaUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => showToast('Waiter WhatsApp chat direct khul rahi hai.', 'success')}
-                        data-testid="admin-order-waiter-wa-btn"
-                        className="min-h-[44px] inline-flex items-center gap-1.5 bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] font-bold text-xs px-4 py-2.5 rounded-full cursor-pointer hover:opacity-90"
-                      >
-                        <MessageCircle className="w-4 h-4" />
-                        <span>Waiter ko WhatsApp par Receipt Bhejein</span>
-                      </a>
-                    )}
 
                     <button
                       type="button"
@@ -363,6 +348,13 @@ export default function OrderDetailPage() {
                     )}
                   </div>
                 )}
+
+                <AdminOrderWhatsAppActions
+                  order={order}
+                  settings={settings}
+                  audience="both"
+                  testIdPrefix="order-detail-wa"
+                />
 
                 <div>
                   <h3 className="text-sm font-black text-[var(--text)] mb-2">Items</h3>

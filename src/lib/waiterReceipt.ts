@@ -1,6 +1,22 @@
 import { DEFAULT_WA_PHONE, normalizeWaPhone } from './customerHelpers';
+import { formatCustomerWaDigits } from './customerPhoneWa';
 import { formatPktDateTime, formatRs } from './format';
 import type { Order, Settings } from '../types/db';
+
+const RECEIPT_STATUS_LABELS: Record<string, string> = {
+  new: 'New (Confirmation pending)',
+  preparing: 'Confirmed / Preparing',
+  ready: 'Ready',
+  out_for_delivery: 'Out for Delivery',
+  delivered: 'Delivered',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+
+export function getReceiptStatusLabel(status?: string | null): string {
+  if (!status) return 'New';
+  return RECEIPT_STATUS_LABELS[status] ?? String(status);
+}
 
 /**
  * Resolves the WhatsApp destination digits for waiter receipts.
@@ -48,18 +64,38 @@ export function detectOrderTypeLabel(order: Pick<Order, 'source' | 'note' | 'cus
 
 const DEFAULT_PUBLIC_ORIGIN = 'https://cafe-qasim.uakashahassan.workers.dev';
 
+function resolveOrigin(baseOrigin?: string): string {
+  const origin =
+    baseOrigin?.trim() ||
+    (typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : DEFAULT_PUBLIC_ORIGIN);
+  return origin.replace(/\/+$/, '');
+}
+
 export function resolveOrderReceiptLink(
   order: Pick<Order, 'id' | 'order_no'>,
   baseOrigin?: string
 ): string | null {
   const orderId = typeof order.id === 'string' ? order.id.trim() : '';
   if (!orderId || orderId.startsWith('local-')) return null;
-  const origin =
-    baseOrigin?.trim() ||
-    (typeof window !== 'undefined' && window.location?.origin
-      ? window.location.origin
-      : DEFAULT_PUBLIC_ORIGIN);
-  return `${origin.replace(/\/+$/, '')}/admin/orders/${encodeURIComponent(orderId)}`;
+  return `${resolveOrigin(baseOrigin)}/admin/orders/${encodeURIComponent(orderId)}`;
+}
+
+export function resolveCustomerTrackLink(
+  order: Pick<Order, 'order_no' | 'customer_phone'>,
+  baseOrigin?: string
+): string {
+  const origin = resolveOrigin(baseOrigin);
+  const params = new URLSearchParams();
+  if (order.order_no > 0) {
+    params.set('orderNo', String(order.order_no));
+  }
+  if (order.customer_phone?.trim()) {
+    params.set('phone', order.customer_phone.trim());
+  }
+  const qs = params.toString();
+  return qs ? `${origin}/track?${qs}` : `${origin}/track`;
 }
 
 export function buildWaiterReceiptText(
@@ -68,8 +104,10 @@ export function buildWaiterReceiptText(
   baseOrigin?: string
 ): string {
   const orderType = detectOrderTypeLabel(order);
+  const statusLabel = getReceiptStatusLabel(order.status);
   const lines: string[] = [
     `*${settings.cafe_name || 'Cafe Qasim'} — Order #${order.order_no}*`,
+    `Status: ${statusLabel}`,
     `Type: ${orderType}`,
     `Time: ${formatPktDateTime(order.created_at)}`,
   ];
@@ -91,6 +129,7 @@ export function buildWaiterReceiptText(
   }
 
   lines.push('');
+  lines.push(`Subtotal: ${formatRs(order.subtotal)}`);
   if (order.discount > 0) {
     lines.push(`Discount: -${formatRs(order.discount)}`);
   }
@@ -111,6 +150,53 @@ export function buildWaiterReceiptText(
   return lines.join('\n');
 }
 
+export function buildCustomerReceiptText(
+  order: Order,
+  settings: Pick<Settings, 'cafe_name'>,
+  baseOrigin?: string
+): string {
+  const cafeName = settings.cafe_name?.trim() || 'Cafe Qasim';
+  const name = order.customer_name?.trim() || '';
+  const greeting = name ? `Assalam-o-Alaikum ${name}!` : 'Assalam-o-Alaikum!';
+  const orderType = detectOrderTypeLabel(order);
+  const statusLabel = getReceiptStatusLabel(order.status);
+
+  const lines: string[] = [
+    `${greeting} *${cafeName}* se aap ke *Order #${order.order_no}* ki receipt detail:`,
+    `Status: ${statusLabel}`,
+    `Order Type: ${orderType}`,
+    `Time (PKT): ${formatPktDateTime(order.created_at)}`,
+  ];
+
+  if (order.customer_phone?.trim()) {
+    lines.push(`Phone: ${order.customer_phone.trim()}`);
+  }
+  if (order.customer_address?.trim() && order.source === 'online') {
+    lines.push(`Address: ${order.customer_address.trim()}`);
+  }
+
+  lines.push('');
+  lines.push('*Items:*');
+  for (const it of order.items ?? []) {
+    lines.push(`• ${it.name_snapshot} × ${it.quantity} = ${formatRs(it.line_total)}`);
+  }
+
+  lines.push('');
+  lines.push(`Subtotal: ${formatRs(order.subtotal)}`);
+  if (order.discount > 0) {
+    lines.push(`Discount / Loyalty: -${formatRs(order.discount)}`);
+  }
+  lines.push(
+    `Delivery Fee: ${order.delivery_fee > 0 ? formatRs(order.delivery_fee) : 'Free (Rs 0)'}`
+  );
+  lines.push(`*Total: ${formatRs(order.total)}*`);
+  lines.push(
+    `Order / Receipt Link: ${resolveCustomerTrackLink(order, baseOrigin)}`
+  );
+
+  return lines.join('\n');
+}
+
 export function buildWaiterWhatsAppUrl(
   order: Order,
   settings: Pick<Settings, 'cafe_name' | 'waiter_whatsapp_phone' | 'phone_1'>,
@@ -121,16 +207,29 @@ export function buildWaiterWhatsAppUrl(
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
+export function buildCustomerDirectReceiptWhatsAppUrl(
+  order: Order,
+  settings: Pick<Settings, 'cafe_name'>,
+  baseOrigin?: string
+): string | null {
+  const digits = formatCustomerWaDigits(order.customer_phone);
+  if (!digits) return null;
+  const text = buildCustomerReceiptText(order, settings, baseOrigin);
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+
 export interface ReceiptCanvasModel {
   title: string;
+  subtitle: string;
   orderNoLine: string;
   orderTypeLabel: string;
+  statusText: string;
   dateTimePkt: string;
   metaLines: string[];
   items: Array<{ name: string; qty: number; rateText: string; totalText: string }>;
   subtotalText: string;
   discountText: string | null;
-  deliveryText: string | null;
+  deliveryText: string;
   totalText: string;
   paymentText: string;
   footer: string;
@@ -138,7 +237,8 @@ export interface ReceiptCanvasModel {
 
 export function buildReceiptCanvasModel(order: Order, settings: Settings): ReceiptCanvasModel {
   const orderTypeLabel = detectOrderTypeLabel(order);
-  const metaLines: string[] = [];
+  const statusText = getReceiptStatusLabel(order.status);
+  const metaLines: string[] = [`Status: ${statusText}`];
   if (order.customer_name?.trim()) metaLines.push(`Customer: ${order.customer_name.trim()}`);
   if (order.customer_phone?.trim()) metaLines.push(`Phone: ${order.customer_phone.trim()}`);
   if (order.customer_address?.trim() && order.source === 'online') {
@@ -147,12 +247,18 @@ export function buildReceiptCanvasModel(order: Order, settings: Settings): Recei
   if (order.note?.trim()) metaLines.push(`Note: ${order.note.trim()}`);
 
   const paymentText =
-    order.source === 'online' ? 'Cash on Delivery (COD)' : 'Cash (Paid)';
+    order.payment_status === 'paid' || order.source === 'counter'
+      ? 'Cash (Paid)'
+      : 'Cash on Delivery (COD)';
+
+  const subParts = [settings.address?.trim(), settings.phone_1?.trim()].filter(Boolean);
 
   return {
     title: (settings.cafe_name || 'Cafe Qasim').toUpperCase(),
+    subtitle: subParts.join(' • ') || 'Sadiqabad — Official Order Receipt',
     orderNoLine: `ORDER #${order.order_no}`,
     orderTypeLabel,
+    statusText,
     dateTimePkt: formatPktDateTime(order.created_at),
     metaLines,
     items: (order.items ?? []).map((it) => ({
@@ -163,7 +269,7 @@ export function buildReceiptCanvasModel(order: Order, settings: Settings): Recei
     })),
     subtotalText: formatRs(order.subtotal),
     discountText: order.discount > 0 ? `-${formatRs(order.discount)}` : null,
-    deliveryText: order.delivery_fee > 0 ? formatRs(order.delivery_fee) : null,
+    deliveryText: order.delivery_fee > 0 ? formatRs(order.delivery_fee) : 'Free (Rs 0)',
     totalText: formatRs(order.total),
     paymentText,
     footer: settings.receipt_footer?.trim() || 'Shukriya! Cafe Qasim',
@@ -191,6 +297,7 @@ function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, maxWidth: n
 export async function renderReceiptPngBlob(order: Order, settings: Settings): Promise<Blob> {
   const model = buildReceiptCanvasModel(order, settings);
   const width = 620;
+  const pixelScale = 2; // High-resolution 1240px crisp PNG
   const padX = 36;
   const innerW = width - padX * 2;
 
@@ -198,47 +305,56 @@ export async function renderReceiptPngBlob(order: Order, settings: Settings): Pr
   const mctx = measureCanvas.getContext('2d');
   if (!mctx) throw new Error('Canvas unavailable in this browser.');
 
-  // Measure dynamic height
-  let estHeight = 250; // header + badge + spacing
+  // Measure dynamic logical height
+  let estHeight = 270;
+  mctx.font = '600 14px system-ui, -apple-system, sans-serif';
+  estHeight += wrapCanvasText(mctx, model.subtitle, innerW).length * 20;
+
   mctx.font = '600 18px system-ui, -apple-system, sans-serif';
   for (const ml of model.metaLines) {
     estHeight += wrapCanvasText(mctx, ml, innerW).length * 25;
   }
-  estHeight += 54; // items heading
+  estHeight += 54;
   for (const it of model.items) {
     mctx.font = '700 20px system-ui, -apple-system, sans-serif';
-    estHeight += wrapCanvasText(mctx, `${it.name} (×${it.qty})`, innerW - 140).length * 26 + 26;
+    estHeight += wrapCanvasText(mctx, it.name, innerW - 140).length * 26 + 28;
   }
-  estHeight += 150; // totals
+  estHeight += 186;
   if (model.discountText) estHeight += 28;
-  if (model.deliveryText) estHeight += 28;
-  estHeight += 90; // footer
+  estHeight += 96;
 
+  const logicalH = Math.max(500, estHeight);
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = Math.max(480, estHeight);
+  canvas.width = width * pixelScale;
+  canvas.height = logicalH * pixelScale;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas context unavailable.');
 
+  ctx.scale(pixelScale, pixelScale);
+
   // Crisp thermal white background
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, width, logicalH);
 
   // Subtle top brand bar
   ctx.fillStyle = '#ea580c';
   ctx.fillRect(0, 0, width, 10);
 
-  let y = 50;
+  let y = 48;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#1c1917';
   ctx.font = '900 32px system-ui, -apple-system, sans-serif';
   ctx.fillText(model.title, width / 2, y);
-  y += 26;
+  y += 24;
 
   ctx.fillStyle = '#57534e';
-  ctx.font = '600 15px system-ui, -apple-system, sans-serif';
-  ctx.fillText('WAITER / ORDER RECEIPT', width / 2, y);
-  y += 22;
+  ctx.font = '600 14px system-ui, -apple-system, sans-serif';
+  const subLines = wrapCanvasText(ctx, model.subtitle, innerW);
+  for (const line of subLines) {
+    ctx.fillText(line, width / 2, y);
+    y += 19;
+  }
+  y += 6;
 
   const drawDashedLine = (yy: number) => {
     ctx.save();
@@ -261,7 +377,7 @@ export async function renderReceiptPngBlob(order: Order, settings: Settings): Pr
   ctx.font = '900 28px ui-monospace, SFMono-Regular, monospace';
   ctx.fillText(model.orderNoLine, padX, y);
 
-  ctx.font = '800 18px system-ui, -apple-system, sans-serif';
+  ctx.font = '800 17px system-ui, -apple-system, sans-serif';
   const badgeW = Math.max(120, ctx.measureText(model.orderTypeLabel).width + 32);
   ctx.fillStyle = '#fff1e6';
   ctx.strokeStyle = '#ea580c';
@@ -278,7 +394,7 @@ export async function renderReceiptPngBlob(order: Order, settings: Settings): Pr
   ctx.textAlign = 'left';
   ctx.fillStyle = '#57534e';
   ctx.font = '600 17px system-ui, -apple-system, sans-serif';
-  ctx.fillText(model.dateTimePkt, padX, y);
+  ctx.fillText(`Time (PKT): ${model.dateTimePkt}`, padX, y);
   y += 26;
 
   for (const ml of model.metaLines) {
@@ -348,7 +464,7 @@ export async function renderReceiptPngBlob(order: Order, settings: Settings): Pr
 
   drawSummaryRow('Subtotal', model.subtotalText);
   if (model.discountText) drawSummaryRow('Discount / Loyalty', model.discountText, false, '#b91c1c');
-  if (model.deliveryText) drawSummaryRow('Delivery Fee', model.deliveryText);
+  drawSummaryRow('Delivery Fee', model.deliveryText);
 
   y += 4;
   ctx.fillStyle = '#1c1917';
@@ -364,16 +480,26 @@ export async function renderReceiptPngBlob(order: Order, settings: Settings): Pr
   ctx.font = '600 16px system-ui, -apple-system, sans-serif';
   ctx.fillText(model.footer, width / 2, y);
 
-  // Trim exact canvas height if shorter than estimate
-  const finalH = Math.min(canvas.height, y + 36);
+  // Trim exact canvas height if shorter than estimate (keep high-res 2x output)
+  const finalLogicalH = Math.min(logicalH, y + 36);
   const out = document.createElement('canvas');
-  out.width = width;
-  out.height = finalH;
+  out.width = width * pixelScale;
+  out.height = finalLogicalH * pixelScale;
   const octx = out.getContext('2d');
   if (!octx) throw new Error('Canvas output context unavailable.');
   octx.fillStyle = '#ffffff';
-  octx.fillRect(0, 0, width, finalH);
-  octx.drawImage(canvas, 0, 0);
+  octx.fillRect(0, 0, out.width, out.height);
+  octx.drawImage(
+    canvas,
+    0,
+    0,
+    width * pixelScale,
+    finalLogicalH * pixelScale,
+    0,
+    0,
+    width * pixelScale,
+    finalLogicalH * pixelScale
+  );
 
   return new Promise<Blob>((resolve, reject) => {
     out.toBlob((blob) => {
@@ -381,6 +507,97 @@ export async function renderReceiptPngBlob(order: Order, settings: Settings): Pr
       else resolve(blob);
     }, 'image/png');
   });
+}
+
+export interface NavigatorShareLike {
+  share?: (data: ShareData) => Promise<void>;
+  canShare?: (data: ShareData) => boolean;
+}
+
+export type ReceiptShareOutcome =
+  | { status: 'shared'; filename: string }
+  | { status: 'cancelled'; filename: string }
+  | { status: 'unsupported'; reason: string };
+
+export interface ShareReceiptFileOptions {
+  order: Order;
+  settings: Settings;
+  recipient: 'customer' | 'waiter';
+  baseOrigin?: string;
+  navigatorLike?: NavigatorShareLike | null;
+  renderPngFn?: (order: Order, settings: Settings) => Promise<Blob>;
+}
+
+function isShareAbortError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const name = (err as { name?: unknown }).name;
+  return typeof name === 'string' && (name === 'AbortError' || /abort|cancel/i.test(name));
+}
+
+export async function shareReceiptFileViaWebShare({
+  order,
+  settings,
+  recipient,
+  baseOrigin,
+  navigatorLike,
+  renderPngFn = renderReceiptPngBlob,
+}: ShareReceiptFileOptions): Promise<ReceiptShareOutcome> {
+  const nav: NavigatorShareLike | null =
+    navigatorLike !== undefined
+      ? navigatorLike
+      : typeof navigator !== 'undefined'
+        ? (navigator as unknown as NavigatorShareLike)
+        : null;
+
+  const directBtnLabel =
+    recipient === 'waiter' ? 'Waiter ko Direct WhatsApp' : 'Customer ko Direct WhatsApp';
+
+  if (!nav || typeof nav.share !== 'function' || typeof nav.canShare !== 'function') {
+    return {
+      status: 'unsupported',
+      reason: `Yeh browser/device direct receipt file attach (Web Share) support nahi karta. Neeche wala "${directBtnLabel}" button use karein.`,
+    };
+  }
+
+  const filename = `cafe-qasim-receipt-${order.order_no}.png`;
+  const blob = await renderPngFn(order, settings);
+  const file = new File([blob], filename, { type: 'image/png' });
+
+  let canShareFiles = false;
+  try {
+    canShareFiles = nav.canShare({ files: [file] });
+  } catch {
+    canShareFiles = false;
+  }
+
+  if (!canShareFiles) {
+    return {
+      status: 'unsupported',
+      reason: `Is device/browser par WhatsApp image file share support nahi hai. Neeche wala "${directBtnLabel}" button use karein.`,
+    };
+  }
+
+  const text =
+    recipient === 'waiter'
+      ? buildWaiterReceiptText(order, settings, baseOrigin)
+      : buildCustomerReceiptText(order, settings, baseOrigin);
+
+  try {
+    await nav.share({
+      title: `${settings.cafe_name || 'Cafe Qasim'} — Order #${order.order_no} Receipt`,
+      text,
+      files: [file],
+    });
+    return { status: 'shared', filename };
+  } catch (err) {
+    if (isShareAbortError(err)) {
+      return { status: 'cancelled', filename };
+    }
+    return {
+      status: 'unsupported',
+      reason: `File share sheet is browser par mukammal nahi ho saki. "${directBtnLabel}" button use karein.`,
+    };
+  }
 }
 
 export interface DirectWaiterWhatsAppResult {
@@ -407,19 +624,3 @@ export function openWaiterWhatsAppDirect(
 
   return { method: 'wa_me', phone, whatsappUrl };
 }
-
-export async function downloadReceiptPng(order: Order, settings: Settings): Promise<string> {
-  const filename = `cafe-qasim-receipt-${order.order_no}.png`;
-  const blob = await renderReceiptPngBlob(order, settings);
-  const objectUrl = URL.createObjectURL(blob);
-  const dlLink = document.createElement('a');
-  dlLink.href = objectUrl;
-  dlLink.download = filename;
-  dlLink.style.display = 'none';
-  document.body.appendChild(dlLink);
-  dlLink.click();
-  document.body.removeChild(dlLink);
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
-  return filename;
-}
-
