@@ -107,6 +107,13 @@ export default function CheckoutPage() {
   const estimatedPointsEarned = calculatePointsEarned(Math.max(0, subtotal - loyaltyDiscount), loyaltyConfig);
   const ordersClosed = !settings.online_orders_enabled;
 
+  const whatsappValidation = validateCheckoutInput({
+    customer_name: name,
+    customer_phone: phone,
+    customer_address: orderType === 'takeaway' ? 'Takeaway — Cafe Pickup' : address,
+    order_type: orderType,
+  });
+
   useEffect(() => {
     document.title = 'Checkout — Cafe Qasim';
   }, []);
@@ -528,10 +535,15 @@ export default function CheckoutPage() {
                           : `Order Place Karein (Cash on Delivery) — ${formatRs(total)}`}
                 </button>
 
-                {belowMinOrder ? (
+                {belowMinOrder || !whatsappValidation.valid ? (
                   <button
                     type="button"
                     onClick={() => {
+                      if (!whatsappValidation.valid) {
+                        setFieldErrors(whatsappValidation.errors);
+                        showToast('WhatsApp order ke liye naam, valid mobile aur address/table number mukammal karein.', 'error');
+                        return;
+                      }
                       showToast(
                         `Minimum order ${formatRs(minOrder)} hai, ${formatRs(remaining)} aur add karein.`,
                         'error'
@@ -542,7 +554,7 @@ export default function CheckoutPage() {
                     title={`Minimum order ${formatRs(minOrder)} hai, ${formatRs(remaining)} aur add karein.`}
                   >
                     <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>WhatsApp Order (Min {formatRs(minOrder)})</span>
+                    <span>{!whatsappValidation.valid ? 'WhatsApp Order — Details Required' : `WhatsApp Order (Min ${formatRs(minOrder)})`}</span>
                   </button>
                 ) : (
                   <a
@@ -561,10 +573,10 @@ export default function CheckoutPage() {
                           : orderType === 'table'
                             ? 'Dine-in Table'
                             : 'Delivery',
-                      customerName: name,
-                      customerPhone: phone,
+                      customerName: name.trim(),
+                      customerPhone: phone.trim(),
                       customerAddress:
-                        orderType === 'takeaway' ? 'Takeaway — Cafe Pickup' : address,
+                        orderType === 'takeaway' ? 'Takeaway — Cafe Pickup' : address.trim(),
                       note,
                     })}
                     target="_blank"
