@@ -470,8 +470,75 @@ export async function handleShareRequest(request, env = {}, options = {}) {
   });
 }
 
+
+export async function handleReceiptShareRequest(request) {
+  const url = new URL(request.url);
+  if (url.pathname !== '/share/receipt') return null;
+
+  const rawImageUrl = url.searchParams.get('image') || '';
+  let imageUrl;
+  try {
+    imageUrl = new URL(rawImageUrl);
+  } catch {
+    return new Response('Invalid receipt image URL', { status: 400 });
+  }
+
+  if (
+    imageUrl.protocol !== 'https:' ||
+    imageUrl.hostname !== 'hriglxyiekowbtylcvdq.supabase.co' ||
+    !imageUrl.pathname.startsWith('/storage/v1/object/sign/order-receipts/')
+  ) {
+    return new Response('Invalid receipt image URL', { status: 400 });
+  }
+
+  const userAgent = request.headers.get('user-agent') || '';
+  const isCrawler = isCrawlerUserAgent(userAgent) || url.searchParams.get('og') === '1';
+  if (!isCrawler) {
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: imageUrl.toString(),
+        'Cache-Control': 'no-store',
+      },
+    });
+  }
+
+  const pageUrl = url.toString();
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cafe Qasim — Receipt</title>
+<meta name="description" content="Cafe Qasim order receipt">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cafe Qasim — Receipt">
+<meta property="og:description" content="Order receipt from Cafe Qasim">
+<meta property="og:url" content="${escapeHtml(pageUrl)}">
+<meta property="og:image" content="${escapeHtml(imageUrl.toString())}">
+<meta property="og:image:secure_url" content="${escapeHtml(imageUrl.toString())}">
+<meta property="og:image:type" content="image/png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cafe Qasim — Receipt">
+<meta name="twitter:image" content="${escapeHtml(imageUrl.toString())}">
+</head>
+<body><img src="${escapeHtml(imageUrl.toString())}" alt="Cafe Qasim receipt"></body>
+</html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Share-Renderer': 'receipt-og',
+    },
+  });
+}
+
 export default {
   async fetch(request, env) {
+    const receiptShareRes = await handleReceiptShareRequest(request);
+    if (receiptShareRes) return receiptShareRes;
     const shareRes = await handleShareRequest(request, env);
     if (shareRes) return shareRes;
     if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function') {

@@ -145,8 +145,10 @@ export default function OrdersPage() {
       if (signedError) throw signedError;
       if (!signedData?.signedUrl) throw new Error('Receipt image ka secure link nahi bana.');
 
-      // URL only: WhatsApp can render the linked PNG preview without opening the share sheet.
-      chatWindow.location.href = `https://wa.me/${digits}?text=${encodeURIComponent(signedData.signedUrl)}`;
+      const shareUrl = new URL('/share/receipt', window.location.origin);
+      shareUrl.searchParams.set('image', signedData.signedUrl);
+      // Only the OG receipt URL is prefilled; no greeting or extra message is added.
+      chatWindow.location.href = `https://wa.me/${digits}?text=${encodeURIComponent(shareUrl.toString())}`;
     } catch (err) {
       chatWindow.close();
       showToast(err instanceof Error ? err.message : 'Receipt WhatsApp link nahi bana.', 'error');
