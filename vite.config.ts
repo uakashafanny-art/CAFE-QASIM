@@ -127,6 +127,15 @@ export default defineConfig(({ mode }) => {
           for (const deal of catalog.deals) {
             writeShareHtml('deal', deal);
           }
+
+          // Ensure .assetsignore is present in dist/ so Wrangler never uploads _worker.js as a public asset
+          const srcAssetsIgnore = path.resolve(import.meta.dirname, 'public/.assetsignore');
+          const distAssetsIgnore = path.resolve(distDir, '.assetsignore');
+          if (fs.existsSync(srcAssetsIgnore)) {
+            fs.copyFileSync(srcAssetsIgnore, distAssetsIgnore);
+          } else {
+            fs.writeFileSync(distAssetsIgnore, '_worker.js\n_routes.json\n_headers\n_redirects\n', 'utf8');
+          }
         },
       },
     ],

@@ -381,6 +381,23 @@ export function buildShareHtml({
 `;
 }
 
+async function tryFetchStaticShareHtml(type, id, requestUrl, env) {
+  if (!env || !env.ASSETS || typeof env.ASSETS.fetch !== 'function') return null;
+  try {
+    const assetUrl = new URL(`/share/${type}/${id}/index.html`, requestUrl);
+    const assetRes = await env.ASSETS.fetch(new Request(assetUrl.toString()));
+    if (!assetRes || !assetRes.ok) return null;
+    const html = await assetRes.text();
+    // Distinguish pre-generated product/deal OG page from SPA fallback index.html
+    if (!html.includes('<meta property="og:type" content="product"')) {
+      return null;
+    }
+    return html;
+  } catch {
+    return null;
+  }
+}
+
 export async function handleShareRequest(request, env = {}, options = {}) {
   const url = new URL(request.url);
   const parsed = parseSharePath(url.pathname);
@@ -394,10 +411,37 @@ export async function handleShareRequest(request, env = {}, options = {}) {
 
   const userAgent = request.headers.get('user-agent') || '';
   const forceOg = url.searchParams.get('og') === '1' || url.searchParams.get('preview') === '1';
+  const isCrawlerOrPreview = isCrawlerUserAgent(userAgent) || forceOg;
+
+  // If runtime Worker env lacks Supabase vars, check build-time pre-generated share HTML in ASSETS
+  const hasRuntimeSupabase = Boolean(getSupabaseEnv(env));
+  if (!hasRuntimeSupabase && env && env.ASSETS) {
+    const staticHtml = await tryFetchStaticShareHtml(parsed.type, parsed.id, request.url, env);
+    if (staticHtml) {
+      if (isCrawlerOrPreview) {
+        const jsFreeHtml = staticHtml.replace(/\s*<script>[\s\S]*?<\/script>/gi, '');
+        return new Response(jsFreeHtml, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'public, max-age=300',
+            'X-Share-Renderer': 'og-crawler-static-asset',
+          },
+        });
+      }
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: `${origin}/?${parsed.type}=${parsed.id}`,
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+  }
 
   const { cafeName, entity } = await resolveShareEntity(parsed.type, parsed.id, env);
 
-  if (isCrawlerUserAgent(userAgent) || forceOg) {
+  if (isCrawlerOrPreview) {
     const html = buildShareHtml({
       type: parsed.type,
       id: parsed.id,
@@ -436,3 +480,4 @@ export default {
     return new Response('Not found', { status: 404 });
   },
 };
+

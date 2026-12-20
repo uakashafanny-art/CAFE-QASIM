@@ -130,4 +130,70 @@ describe('Open Graph Share Worker (/share/item/:id & /share/deal/:id)', () => {
     assert.doesNotMatch(xssHtml, /<Script>/);
     assert.match(xssHtml, /&lt;Script&gt;/);
   });
+
+  it('serves JS-free prebuilt static share asset OG HTML when runtime env lacks Supabase keys and redirects humans', async () => {
+    const prebuiltHtml = buildShareHtml({
+      type: 'item',
+      id: 27,
+      entity: {
+        type: 'item',
+        id: 27,
+        name: 'Malai Boti',
+        categoryName: 'BBQ',
+        price: 650,
+        description: 'Creamy malai boti',
+        imagePath: '/images/menu/item-39-malai-boti.jpg',
+      },
+      origin: 'https://cafe-qasim.uakashahassan.workers.dev',
+      includeJsRedirect: true,
+    });
+
+    const envWithAssets = {
+      ASSETS: {
+        fetch: async () => new Response(prebuiltHtml, { status: 200 }),
+      },
+    };
+
+    const crawlerRes = await worker.fetch(
+      new Request('https://cafe-qasim.uakashahassan.workers.dev/share/item/27', {
+        headers: { 'user-agent': 'WhatsApp/2.24.1.78 A' },
+      }),
+      envWithAssets
+    );
+    assert.equal(crawlerRes.status, 200);
+    const crawlerHtml = await crawlerRes.text();
+    assert.doesNotMatch(crawlerHtml, /<script/i);
+    assert.match(crawlerHtml, /Malai Boti — Rs 650 \| Cafe Qasim/);
+    assert.match(crawlerHtml, /item-39-malai-boti\.jpg/);
+
+    const humanRes = await worker.fetch(
+      new Request('https://cafe-qasim.uakashahassan.workers.dev/share/item/27', {
+        headers: { 'user-agent': 'Mozilla/5.0 Chrome/124.0.0.0' },
+      }),
+      envWithAssets
+    );
+    assert.equal(humanRes.status, 302);
+    assert.equal(
+      humanRes.headers.get('location'),
+      'https://cafe-qasim.uakashahassan.workers.dev/?item=27'
+    );
+  });
+
+  it('keeps wrangler.jsonc entrypoint and public/.assetsignore configured so _worker.js is never uploaded as a public asset', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const rootDir = path.resolve(import.meta.dirname, '..', '..');
+
+    const wranglerRaw = fs.readFileSync(path.join(rootDir, 'wrangler.jsonc'), 'utf8');
+    const wranglerCfg = JSON.parse(wranglerRaw);
+    assert.equal(wranglerCfg.main, './dist/_worker.js');
+    assert.equal(wranglerCfg.assets.directory, './dist');
+    assert.equal(wranglerCfg.assets.binding, 'ASSETS');
+    assert.equal(wranglerCfg.assets.not_found_handling, 'single-page-application');
+    assert.deepEqual(wranglerCfg.assets.run_worker_first, ['/share/*']);
+
+    const assetsIgnore = fs.readFileSync(path.join(rootDir, 'public', '.assetsignore'), 'utf8');
+    assert.match(assetsIgnore, /(^|\r?\n)_worker\.js(\r?\n|$)/);
+  });
 });
+
