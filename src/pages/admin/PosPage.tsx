@@ -11,7 +11,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
-import { AdminOrderWhatsAppActions } from '../../components/admin/AdminOrderWhatsAppActions';
 import { ErrorState } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
 import { usePrinter } from '../../context/PrinterContext';
@@ -615,15 +614,6 @@ export default function PosPage() {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[var(--border)]">
-                  <AdminOrderWhatsAppActions
-                    order={completedOrder}
-                    settings={settings}
-                    audience="both"
-                    compact
-                    testIdPrefix="pos-wa"
-                  />
-                </div>
               </div>
             ) : (
               <>

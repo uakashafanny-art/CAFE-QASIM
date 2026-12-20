@@ -380,7 +380,6 @@ export default function OrdersPage() {
                       <AdminOrderWhatsAppActions
                         order={ord}
                         settings={settings}
-                        audience="both"
                         compact
                         testIdPrefix={`orders-card-${ord.order_no}-wa`}
                       />

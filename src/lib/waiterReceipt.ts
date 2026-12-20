@@ -550,7 +550,7 @@ export async function shareReceiptFileViaWebShare({
         : null;
 
   const directBtnLabel =
-    recipient === 'waiter' ? 'Waiter ko Direct WhatsApp' : 'Customer ko Direct WhatsApp';
+    recipient === 'waiter' ? 'Waiter WhatsApp' : 'Customer WhatsApp';
 
   if (!nav || typeof nav.share !== 'function' || typeof nav.canShare !== 'function') {
     return {

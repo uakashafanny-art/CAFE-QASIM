@@ -352,7 +352,6 @@ export default function OrderDetailPage() {
                 <AdminOrderWhatsAppActions
                   order={order}
                   settings={settings}
-                  audience="both"
                   testIdPrefix="order-detail-wa"
                 />
 

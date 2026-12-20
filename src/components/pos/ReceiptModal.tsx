@@ -228,15 +228,16 @@ export function ReceiptModal({
               </button>
             </div>
 
-            <div className="mt-3 pt-3 border-t border-[var(--border)]">
-              <AdminOrderWhatsAppActions
-                order={order}
-                settings={effectiveSettings}
-                audience="both"
-                compact
-                testIdPrefix="receipt-modal-wa"
-              />
-            </div>
+            {mode === 'admin' && order.source === 'online' && (
+              <div className="mt-3 pt-3 border-t border-[var(--border)]">
+                <AdminOrderWhatsAppActions
+                  order={order}
+                  settings={effectiveSettings}
+                  compact
+                  testIdPrefix="receipt-modal-wa"
+                />
+              </div>
+            )}
 
             {onNewBill ? (
               <button

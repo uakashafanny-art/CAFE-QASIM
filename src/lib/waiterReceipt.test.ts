@@ -276,7 +276,7 @@ describe('waiterReceipt & customer receipt sharing', () => {
     });
     assert.equal(noShareApi.status, 'unsupported');
     if (noShareApi.status === 'unsupported') {
-      assert.match(noShareApi.reason, /Customer ko Direct WhatsApp/);
+      assert.match(noShareApi.reason, /Customer WhatsApp/);
     }
 
     const canShareFalse = await shareReceiptFileViaWebShare({
@@ -293,7 +293,7 @@ describe('waiterReceipt & customer receipt sharing', () => {
     });
     assert.equal(canShareFalse.status, 'unsupported');
     if (canShareFalse.status === 'unsupported') {
-      assert.match(canShareFalse.reason, /Waiter ko Direct WhatsApp/);
+      assert.match(canShareFalse.reason, /Waiter WhatsApp/);
     }
   });
 });
