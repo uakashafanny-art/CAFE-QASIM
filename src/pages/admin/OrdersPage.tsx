@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, ChevronLeft, ChevronRight, Printer, Search } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, MessageCircle, Printer, Search } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
@@ -12,6 +12,9 @@ import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
 import { getNextOnlineStatus } from '../../lib/calculations';
 import { formatPktDateTime, formatRs, getPktToday } from '../../lib/format';
+import { formatCustomerWaDigits } from '../../lib/customerPhoneWa';
+import { renderReceiptPngBlob } from '../../lib/waiterReceipt';
+import { supabase } from '../../lib/supabaseClient';
 import { isTestOrder } from '../../lib/testOrder';
 import { ordersService } from '../../services/ordersService';
 import type { Order, OrderSource, OrderStatus } from '../../types/db';
@@ -44,6 +47,7 @@ export default function OrdersPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
+  const [sendingReceiptOrderId, setSendingReceiptOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     const s = searchParams.get('source');
@@ -104,6 +108,52 @@ export default function OrdersPage() {
       showToast(err instanceof Error ? err.message : 'Status update fail ho gaya', 'error');
     },
   });
+
+  const handleBillSend = async (order: Order) => {
+    const digits = formatCustomerWaDigits(order.customer_phone);
+    if (!digits) {
+      showToast('Customer ka valid WhatsApp number maujood nahi.', 'error');
+      return;
+    }
+    if (!supabase) {
+      showToast('WhatsApp receipt bhejne ke liye Supabase connection zaroori hai.', 'error');
+      return;
+    }
+
+    const chatWindow = window.open('about:blank', '_blank');
+    if (!chatWindow) {
+      showToast('Browser ne new tab block kar diya. Pop-ups allow karke dobara koshish karein.', 'error');
+      return;
+    }
+    chatWindow.opener = null;
+    setSendingReceiptOrderId(order.id);
+    try {
+      const png = await renderReceiptPngBlob(order, settings);
+      const filePath = `receipts/${order.id}.png`;
+      const { error: uploadError } = await supabase.storage
+        .from('order-receipts')
+        .upload(filePath, png, {
+          contentType: 'image/png',
+          cacheControl: '3600',
+          upsert: true,
+        });
+      if (uploadError) throw uploadError;
+
+      const { data: signedData, error: signedError } = await supabase.storage
+        .from('order-receipts')
+        .createSignedUrl(filePath, 60 * 60 * 24 * 7);
+      if (signedError) throw signedError;
+      if (!signedData?.signedUrl) throw new Error('Receipt image ka secure link nahi bana.');
+
+      // URL only: WhatsApp can render the linked PNG preview without opening the share sheet.
+      chatWindow.location.href = `https://wa.me/${digits}?text=${encodeURIComponent(signedData.signedUrl)}`;
+    } catch (err) {
+      chatWindow.close();
+      showToast(err instanceof Error ? err.message : 'Receipt WhatsApp link nahi bana.', 'error');
+    } finally {
+      setSendingReceiptOrderId(null);
+    }
+  };
 
   const orders = data?.orders ?? [];
   const totalCount = data?.totalCount ?? 0;
@@ -330,6 +380,17 @@ export default function OrdersPage() {
                           <Printer className="w-3.5 h-3.5" />
                           <span>Print</span>
                         </button>
+                        {ord.source === 'online' && ord.status !== 'new' && ord.status !== 'cancelled' && ord.customer_phone && (
+                          <button
+                            type="button"
+                            onClick={() => void handleBillSend(ord)}
+                            disabled={sendingReceiptOrderId === ord.id}
+                            className="inline-flex items-center gap-1.5 bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] font-black text-xs px-3.5 py-2 rounded-full cursor-pointer hover:opacity-90 disabled:opacity-50"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>{sendingReceiptOrderId === ord.id ? 'Preparing...' : 'Bill Send'}</span>
+                          </button>
+                        )}
                       </div>
 
                       <Link
