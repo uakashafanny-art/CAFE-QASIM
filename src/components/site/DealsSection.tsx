@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { resolveDealImage } from '../../data/seedData';
 import { formatRs } from '../../lib/format';
 import type { Deal, Settings } from '../../types/db';
@@ -24,12 +25,23 @@ export function DealsSection({
   onOpenDeal,
   onQuickAdd,
 }: DealsSectionProps) {
+  useEffect(() => {
+    if (typeof window === 'undefined' || deals.length === 0) return;
+    for (const deal of deals.slice(0, 6)) {
+      const src = resolveDealImage(deal);
+      if (src) {
+        const img = new window.Image();
+        img.src = src;
+      }
+    }
+  }, [deals]);
+
   if (!loading && !error && deals.length === 0) {
     return null;
   }
 
   return (
-    <section id="deals" className="pt-[24px] pb-[10px] px-4 sm:px-5 max-w-[1280px] mx-auto scroll-mt-[138px] sm:scroll-mt-[142px]">
+    <section id="deals" className="pt-[24px] pb-[10px] px-4 sm:px-5 max-w-[1280px] mx-auto scroll-mt-[152px]">
       <h2 className="font-display text-[26px] sm:text-[30px] font-black text-[var(--text)] mb-1">
         Khaas <span className="text-[var(--accent-light)]">Deals</span>
       </h2>
@@ -68,6 +80,7 @@ export function DealsSection({
                     alt={deal.name}
                     width={96}
                     height={96}
+                    eager
                     className={`w-24 h-24 object-cover block ${unavailable ? 'grayscale' : ''}`}
                   />
                 </button>
@@ -104,6 +117,7 @@ export function DealsSection({
                       variant="compact"
                       settings={settings}
                       unavailable={unavailable}
+                      onAddBelowMin={() => onQuickAdd(deal)}
                       product={{
                         type: 'deal',
                         id: deal.id,

@@ -1,5 +1,5 @@
 import { HERO_IMAGE } from '../data/seedData';
-import type { Settings } from '../types/db';
+import type { Deal, MenuItem, Settings } from '../types/db';
 
 export const DEFAULT_HERO_CHIPS: string[] = [
   'Chicken Karahi Half — Rs 900',
@@ -44,6 +44,52 @@ export function resolveMarqueeText(settings?: Partial<Settings> | null): string 
   return `${custom}  •  `;
 }
 
+function normalizeChipLookup(str: string): string {
+  return str
+    .toLowerCase()
+    .replace(/[()]/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+export function matchHeroChipTarget(
+  chipText: string,
+  items: MenuItem[],
+  deals: Deal[]
+): { type: 'item'; item: MenuItem } | { type: 'deal'; deal: Deal } | null {
+  const rawName = chipText
+    .split(/—|–|\s-\s|rs\s*\d/i)[0]
+    ?.trim();
+  if (!rawName) return null;
+
+  const queryNorm = normalizeChipLookup(rawName);
+  if (!queryNorm) return null;
+
+  const activeItems = items.filter((it) => it.is_active !== false);
+  const activeDeals = deals.filter((d) => d.is_active !== false);
+
+  // Exact normalized match on item first (so "BBQ Platter" opens BBQ Platter item, while "BBQ Platter Deal" opens Deal)
+  const exactItem = activeItems.find((it) => normalizeChipLookup(it.name) === queryNorm);
+  if (exactItem) return { type: 'item', item: exactItem };
+
+  const exactDeal = activeDeals.find((d) => normalizeChipLookup(d.name) === queryNorm);
+  if (exactDeal) return { type: 'deal', deal: exactDeal };
+
+  const partialItem = activeItems.find((it) => {
+    const n = normalizeChipLookup(it.name);
+    return n.includes(queryNorm) || queryNorm.includes(n);
+  });
+  if (partialItem) return { type: 'item', item: partialItem };
+
+  const partialDeal = activeDeals.find((d) => {
+    const n = normalizeChipLookup(d.name);
+    return n.includes(queryNorm) || queryNorm.includes(n);
+  });
+  if (partialDeal) return { type: 'deal', deal: partialDeal };
+
+  return null;
+}
+
 export function isHeroColumnMissingError(error: { code?: string; message?: string } | null | undefined): boolean {
   if (!error) return false;
   const msg = (error.message ?? '').toLowerCase();
@@ -56,3 +102,4 @@ export function isHeroColumnMissingError(error: { code?: string; message?: strin
     msg.includes('schema cache')
   );
 }
+

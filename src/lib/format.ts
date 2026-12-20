@@ -94,3 +94,18 @@ export function getPktDayRangeIso(pktDate: string): { startIso: string; endIso: 
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
   return { startIso: start.toISOString(), endIso: end.toISOString() };
 }
+
+export function formatCountLabel(count: number, singular: string, plural: string): string {
+  const n = Math.max(0, Math.round(Number(count) || 0));
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+export function formatSearchResultsCount(count: number): string {
+  const n = Math.max(0, Math.round(Number(count) || 0));
+  return n === 1 ? '1 result mila' : `${n} results mile`;
+}
+
+export function formatItemsCount(count: number, capitalized = false): string {
+  return formatCountLabel(count, capitalized ? 'Item' : 'item', capitalized ? 'Items' : 'items');
+}
+

@@ -52,6 +52,7 @@ export function buildWhatsAppOrderUrl(params: {
   customerPhone?: string;
   customerAddress?: string;
   orderType?: string;
+  paymentMethod?: string;
   note?: string;
 }): string {
   const waPhone = normalizeWaPhone(params.phone);
@@ -81,10 +82,11 @@ export function buildWhatsAppOrderUrl(params: {
   lines.push(`Total: ${formatPlainRs(params.total)}`);
 
   const details: string[] = [];
-  if (params.orderType?.trim()) details.push(`Type: ${params.orderType.trim()}`);
+  if (params.orderType?.trim()) details.push(`Order Type: ${params.orderType.trim()}`);
+  if (params.paymentMethod?.trim()) details.push(`Payment: ${params.paymentMethod.trim()}`);
   if (params.customerName?.trim()) details.push(`Naam: ${params.customerName.trim()}`);
-  if (params.customerPhone?.trim()) details.push(`Phone: ${params.customerPhone.trim()}`);
-  if (params.customerAddress?.trim()) details.push(`Pata: ${params.customerAddress.trim()}`);
+  if (params.customerPhone?.trim()) details.push(`Mobile: ${params.customerPhone.trim()}`);
+  if (params.customerAddress?.trim()) details.push(`Pata / Table: ${params.customerAddress.trim()}`);
   if (params.note?.trim()) details.push(`Hidayat: ${params.note.trim()}`);
 
   if (details.length > 0) {
@@ -289,6 +291,38 @@ export function groupMenuItemsByVariant(items: MenuItem[]): MenuCardGroup[] {
   }
 
   return result;
+}
+
+export interface ProductSizeVariantOption {
+  size: 'Half' | 'Full';
+  label: string;
+  item: MenuItem;
+}
+
+export function getVariantsForItem(item: MenuItem, allItems: MenuItem[]): ProductSizeVariantOption[] {
+  const parsed = parseSizeVariant(item.name);
+  if (!parsed || allItems.length === 0) return [];
+  const categoryKey = (item.category_name || String(item.category_id)).trim().toLowerCase();
+  const baseKey = parsed.baseName.toLowerCase();
+
+  let half: MenuItem | undefined;
+  let full: MenuItem | undefined;
+
+  for (const candidate of allItems) {
+    if (candidate.is_active === false) continue;
+    const candParsed = parseSizeVariant(candidate.name);
+    if (!candParsed) continue;
+    const candCatKey = (candidate.category_name || String(candidate.category_id)).trim().toLowerCase();
+    if (candCatKey !== categoryKey || candParsed.baseName.toLowerCase() !== baseKey) continue;
+    if (candParsed.size === 'Half' && !half) half = candidate;
+    if (candParsed.size === 'Full' && !full) full = candidate;
+  }
+
+  if (!half || !full) return [];
+  return [
+    { size: 'Half', label: 'Half', item: half },
+    { size: 'Full', label: 'Full', item: full },
+  ];
 }
 
 export function getBestsellerItems(items: MenuItem[]): MenuItem[] {

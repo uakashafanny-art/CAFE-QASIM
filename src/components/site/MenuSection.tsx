@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CATEGORY_IMAGES, HERO_IMAGE, resolveDealImage, resolveMenuItemImage } from '../../data/seedData';
 import { groupMenuItemsByVariant, type MenuCardGroup } from '../../lib/customerHelpers';
-import { formatRs } from '../../lib/format';
+import { formatRs, formatSearchResultsCount } from '../../lib/format';
 import type { Category, Deal, MenuItem, Settings } from '../../types/db';
 import { EmptyState, ErrorState, SkeletonCard } from '../ui/Primitives';
 import { CategoryBanner } from './CategoryBanner';
@@ -64,6 +64,7 @@ function MenuCard({
             alt={isVariantCard ? group.baseName : item.name}
             width={400}
             height={308}
+            eager={idx < 4}
             className={`w-full h-full object-cover block transition-transform duration-[350ms] group-hover:scale-105 ${
               unavailable ? 'grayscale' : ''
             }`}
@@ -139,6 +140,7 @@ function MenuCard({
         <WhatsAppItemButton
           settings={settings}
           unavailable={unavailable}
+          onAddBelowMin={() => onQuickAdd(item)}
           product={{
             type: 'item',
             id: item.id,
@@ -212,7 +214,7 @@ export function MenuSection({
 
   const fallbackCatImage = useMemo(() => {
     const match = items.find((i) => activeCategory === 'Sab' || i.category_name === activeCategory);
-    return (match ? resolveMenuItemImage(match) : null) || CATEGORY_IMAGES[activeCategory] || HERO_IMAGE;
+    return CATEGORY_IMAGES[activeCategory] || (match ? resolveMenuItemImage(match) : null) || HERO_IMAGE;
   }, [items, activeCategory]);
 
   const bannerConfig =
@@ -306,7 +308,7 @@ export function MenuSection({
           data-testid="search-results-banner"
         >
           <span className="font-bold text-[var(--text)] tabular-nums">
-            {groupedCards.length + matchingDeals.length} results poore menu mein se
+            {formatSearchResultsCount(groupedCards.length + matchingDeals.length)} poore menu mein se
             {activeCategory !== 'Sab' ? ' (saari categories)' : ''}
           </span>
           <button
@@ -402,6 +404,7 @@ export function MenuSection({
                 <WhatsAppItemButton
                   settings={settings}
                   unavailable={!deal.is_available}
+                  onAddBelowMin={() => onQuickAddDeal?.(deal)}
                   product={{
                     type: 'deal',
                     id: deal.id,

@@ -40,7 +40,7 @@ export function BestsellersStrip({ items, settings, onOpenItem, onQuickAdd }: Be
         role="list"
         aria-label="Bestseller items"
       >
-        {items.map((item) => {
+        {items.map((item, idx) => {
           const unavailable = !item.is_available;
           return (
             <article
@@ -61,6 +61,7 @@ export function BestsellersStrip({ items, settings, onOpenItem, onQuickAdd }: Be
                     alt={item.name}
                     width={432}
                     height={252}
+                    eager={idx < 3}
                     className={`w-full h-full object-cover block transition-transform duration-300 group-hover:scale-105 ${
                       unavailable ? 'grayscale' : ''
                     }`}
@@ -99,6 +100,7 @@ export function BestsellersStrip({ items, settings, onOpenItem, onQuickAdd }: Be
                       variant="compact"
                       settings={settings}
                       unavailable={unavailable}
+                      onAddBelowMin={() => onQuickAdd(item)}
                       product={{
                         type: 'item',
                         id: item.id,

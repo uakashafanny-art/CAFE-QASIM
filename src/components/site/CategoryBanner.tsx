@@ -23,6 +23,12 @@ function getIsSaveDataEnabled(): boolean {
   return Boolean(conn?.saveData);
 }
 
+function isLowResProxyThumbnail(url?: string | null): boolean {
+  const trimmed = url?.trim() ?? '';
+  if (!trimmed) return false;
+  return /encrypted-tbn\d*\.gstatic\.com/i.test(trimmed);
+}
+
 export function CategoryBanner({
   categoryName,
   bannerType,
@@ -50,8 +56,8 @@ export function CategoryBanner({
   const [saveData] = useState<boolean>(() => getIsSaveDataEnabled());
 
   const resolvedFallback =
-    fallbackImageUrl ||
     CATEGORY_IMAGES[categoryName] ||
+    fallbackImageUrl ||
     HERO_IMAGE;
 
   const activeVideoSrc =
@@ -141,7 +147,10 @@ export function CategoryBanner({
   };
 
   if (effectiveType === 'image') {
-    const imgSrc = !imageFailed && imageUrl?.trim() ? imageUrl.trim() : resolvedFallback;
+    const cleanImageUrl = imageUrl?.trim();
+    const usableCustom =
+      cleanImageUrl && !isLowResProxyThumbnail(cleanImageUrl) ? cleanImageUrl : '';
+    const imgSrc = !imageFailed && usableCustom ? usableCustom : resolvedFallback;
     return (
       <div ref={containerRef} className="scene" data-testid="category-banner">
         <img
@@ -149,7 +158,7 @@ export function CategoryBanner({
           alt={`${categoryName} banner`}
           width={1200}
           height={230}
-          loading="lazy"
+          loading="eager"
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImageFailed(true)}
