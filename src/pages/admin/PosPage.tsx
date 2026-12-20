@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
-  MessageCircle,
   Minus,
   Plus,
   Printer,
@@ -18,7 +17,6 @@ import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useDeals, useMenu, useSettings } from '../../hooks/useMenu';
 import { calculatePosTotals } from '../../lib/calculations';
-import { buildCustomerOrderWhatsAppUrl } from '../../lib/customerPhoneWa';
 import { formatRs } from '../../lib/format';
 import { ReceiptPrintView } from '../../printing/ReceiptPrintView';
 import { ordersService } from '../../services/ordersService';
@@ -324,16 +322,6 @@ export default function PosPage() {
     }
   };
 
-  const completedCustomerWaUrl = completedOrder
-    ? buildCustomerOrderWhatsAppUrl({
-        phone: completedOrder.customer_phone,
-        customerName: completedOrder.customer_name,
-        orderNo: completedOrder.order_no,
-        total: completedOrder.total,
-        status: completedOrder.status,
-        cafeName: settings.cafe_name,
-      })
-    : null;
 
   const totalQty = activeCart.reduce((s, l) => s + l.qty, 0);
 
@@ -568,27 +556,7 @@ export default function PosPage() {
                         <span className="font-black text-[var(--price)]">
                           {formatRs(completedOrder.total)}
                         </span>
-                        {completedOrder.customer_phone && (
-                          <>
-                            {' · '}
-                            {completedCustomerWaUrl ? (
-                              <a
-                                href={completedCustomerWaUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                data-testid="admin-customer-wa-link"
-                                className="inline-flex items-center gap-1 font-bold text-[var(--success-text)] hover:underline"
-                              >
-                                <MessageCircle className="w-3 h-3 shrink-0" />
-                                <span>{completedOrder.customer_phone}</span>
-                              </a>
-                            ) : (
-                              <span className="font-bold text-[var(--soft)]">
-                                {completedOrder.customer_phone}
-                              </span>
-                            )}
-                          </>
-                        )}
+                        
                       </div>
                     </div>
                   </div>

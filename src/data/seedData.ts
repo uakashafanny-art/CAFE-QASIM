@@ -26,7 +26,7 @@ export const SEED_SETTINGS: Settings = {
   id: 1,
   cafe_name: 'Cafe Qasim',
   phone_1: '+92 300 3099954',
-  phone_2: '+92 300 7641905',
+  phone_2: '+92 313 6444141',
   address: 'Mazhar Farid Colony, Sadiqabad',
   timings_text: 'Roz subah 4:00 — raat 12:00',
   receipt_footer: 'Shukriya! Phir tashreef layein',

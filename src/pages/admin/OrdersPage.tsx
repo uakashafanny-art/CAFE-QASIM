@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, ChevronLeft, ChevronRight, MessageCircle, Phone, Printer, Search } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Printer, Search } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
-import { AdminOrderWhatsAppActions } from '../../components/admin/AdminOrderWhatsAppActions';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { EmptyState, ErrorState, StatusBadge } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
@@ -12,7 +11,6 @@ import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
 import { getNextOnlineStatus } from '../../lib/calculations';
-import { buildCustomerOrderWhatsAppUrl } from '../../lib/customerPhoneWa';
 import { formatPktDateTime, formatRs, getPktToday } from '../../lib/format';
 import { isTestOrder } from '../../lib/testOrder';
 import { ordersService } from '../../services/ordersService';
@@ -299,45 +297,11 @@ export default function OrdersPage() {
                           {ord.customer_name && (
                             <span className="font-bold text-[var(--text)]">{ord.customer_name}</span>
                           )}
-                          {ord.customer_phone && (() => {
-                            const customerWaUrl = buildCustomerOrderWhatsAppUrl({
-                              phone: ord.customer_phone,
-                              customerName: ord.customer_name,
-                              orderNo: ord.order_no,
-                              total: ord.total,
-                              status: ord.status,
-                              cafeName: settings.cafe_name,
-                            });
-                            return customerWaUrl ? (
-                              <span className="inline-flex items-center gap-2 flex-wrap">
-                                <a
-                                  href={customerWaUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  data-testid="admin-customer-wa-link"
-                                  title="WhatsApp par direct message bhejein"
-                                  className="inline-flex items-center gap-1 text-[var(--success-text)] font-bold hover:underline"
-                                >
-                                  <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                                  <span>{ord.customer_phone}</span>
-                                </a>
-                                <a
-                                  href={`tel:${ord.customer_phone}`}
-                                  aria-label={`Call ${ord.customer_phone}`}
-                                  title="Call customer"
-                                  className="inline-flex items-center gap-1 text-[var(--accent-strong)] text-xs font-bold hover:underline"
-                                >
-                                  <Phone className="w-3 h-3 shrink-0" />
-                                  <span>Call</span>
-                                </a>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 text-[var(--muted)] font-bold">
-                                <Phone className="w-3.5 h-3.5 shrink-0" />
-                                <span>{ord.customer_phone}</span>
-                              </span>
-                            );
-                          })()}
+                          {ord.customer_phone && (
+                            <a href={`tel:${ord.customer_phone}`} className="font-bold text-[var(--soft)] hover:underline">
+                              {ord.customer_phone}
+                            </a>
+                          )}
                         </div>
                         {ord.customer_address && (
                           <div className="text-xs text-[var(--muted)]">{ord.customer_address}</div>
@@ -376,14 +340,6 @@ export default function OrdersPage() {
                       </Link>
                     </div>
 
-                    <div className="mt-3 pt-3 border-t border-[var(--border)]">
-                      <AdminOrderWhatsAppActions
-                        order={ord}
-                        settings={settings}
-                        compact
-                        testIdPrefix={`orders-card-${ord.order_no}-wa`}
-                      />
-                    </div>
                   </div>
                 );
               })}

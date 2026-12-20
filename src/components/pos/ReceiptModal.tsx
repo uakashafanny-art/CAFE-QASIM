@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Bluetooth, CheckCircle2, MessageCircle, Phone, Printer, X } from 'lucide-react';
-import { AdminOrderWhatsAppActions } from '../admin/AdminOrderWhatsAppActions';
+import { Bluetooth, CheckCircle2, Printer, X } from 'lucide-react';
 import { usePrinter } from '../../context/PrinterContext';
 import { useToast } from '../../context/ToastContext';
-import { buildCustomerOrderWhatsAppUrl } from '../../lib/customerPhoneWa';
 import { ReceiptPrintView } from '../../printing/ReceiptPrintView';
 import type { Order, Settings } from '../../types/db';
 
@@ -38,14 +36,6 @@ export function ReceiptModal({
 
   const isCustomer = mode === 'customer';
   const effectiveSettings: Settings = { ...settings, paper_width_mm: paperWidth };
-  const customerWaUrl = buildCustomerOrderWhatsAppUrl({
-    phone: order.customer_phone,
-    customerName: order.customer_name,
-    orderNo: order.order_no,
-    total: order.total,
-    status: order.status,
-    cafeName: effectiveSettings.cafe_name,
-  });
 
   const handleBluetoothPrint = async () => {
     setPrinting(true);
@@ -154,28 +144,6 @@ export function ReceiptModal({
           />
         </div>
 
-        {!isCustomer && order.customer_phone && (
-          <div className="mt-2.5 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-xs">
-            <span className="font-bold text-[var(--muted)]">Customer:</span>
-            {customerWaUrl ? (
-              <a
-                href={customerWaUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="admin-customer-wa-link"
-                className="inline-flex items-center gap-1.5 text-[var(--success-text)] font-black hover:underline"
-              >
-                <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>{order.customer_phone}</span>
-              </a>
-            ) : (
-              <span className="inline-flex items-center gap-1 font-bold text-[var(--soft)]">
-                <Phone className="w-3.5 h-3.5 shrink-0" />
-                <span>{order.customer_phone}</span>
-              </span>
-            )}
-          </div>
-        )}
 
         {!isCustomer && (
           <div className="mt-2.5 text-[11px] font-bold text-center text-[var(--muted)]">
@@ -228,16 +196,6 @@ export function ReceiptModal({
               </button>
             </div>
 
-            {mode === 'admin' && order.source === 'online' && (
-              <div className="mt-3 pt-3 border-t border-[var(--border)]">
-                <AdminOrderWhatsAppActions
-                  order={order}
-                  settings={effectiveSettings}
-                  compact
-                  testIdPrefix="receipt-modal-wa"
-                />
-              </div>
-            )}
 
             {onNewBill ? (
               <button

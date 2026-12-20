@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, FlaskConical, MessageCircle, Phone, Printer, RotateCcw, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FlaskConical, Printer, RotateCcw, XCircle } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
-import { AdminOrderWhatsAppActions } from '../../components/admin/AdminOrderWhatsAppActions';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { ConfirmDialog, ErrorState, StatusBadge } from '../../components/ui/Primitives';
 import { useAuth } from '../../context/AuthContext';
@@ -12,11 +11,6 @@ import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
 import { getNextOnlineStatus } from '../../lib/calculations';
-import {
-  buildCustomerCustomWhatsAppUrl,
-  buildCustomerOrderWhatsAppUrl,
-  formatCustomerWaDigits,
-} from '../../lib/customerPhoneWa';
 import { formatPktDateTime, formatRs } from '../../lib/format';
 import { isTestOrder } from '../../lib/testOrder';
 import { ordersService } from '../../services/ordersService';
@@ -123,39 +117,6 @@ export default function OrderDetailPage() {
   };
 
   const nextStatus = order && order.source === 'online' ? getNextOnlineStatus(order.status) : null;
-  const customerWaDirectUrl = order
-    ? buildCustomerOrderWhatsAppUrl({
-        phone: order.customer_phone,
-        customerName: order.customer_name,
-        orderNo: order.order_no,
-        total: order.total,
-        status: order.status,
-        cafeName: settings.cafe_name,
-      })
-    : null;
-  const hasValidCustomerPhone = Boolean(order && formatCustomerWaDigits(order.customer_phone));
-
-  const waMessages =
-    order && hasValidCustomerPhone && order.customer_phone
-      ? [
-          {
-            label: 'Confirm',
-            text: `Assalamualaikum ${order.customer_name ?? ''}! ${settings.cafe_name} se aap ka Order #${order.order_no} (${formatRs(order.total)}) confirm ho gaya hai.`,
-          },
-          {
-            label: 'Preparing',
-            text: `Aap ka Order #${order.order_no} kitchen mein tayyar ho raha hai — ${settings.cafe_name}.`,
-          },
-          {
-            label: 'Dispatched',
-            text: `Aap ka Order #${order.order_no} rider ke saath nikal chuka hai! Total COD: ${formatRs(order.total)}.`,
-          },
-          {
-            label: 'Delivered',
-            text: `Shukriya ${order.customer_name ?? ''}! Order #${order.order_no} deliver ho gaya hai. Phir tashreef layein — ${settings.cafe_name}.`,
-          },
-        ]
-      : [];
 
   return (
     <AdminLayout title={order ? `Order #${order.order_no}` : 'Order Detail'}>
@@ -284,35 +245,9 @@ export default function OrderDetailPage() {
                       <div className="font-bold text-[var(--text)]">{order.customer_name}</div>
                     )}
                     {order.customer_phone && (
-                      <div className="flex flex-wrap items-center gap-3">
-                        {customerWaDirectUrl ? (
-                          <>
-                            <a
-                              href={customerWaDirectUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              data-testid="admin-customer-wa-link"
-                              title="WhatsApp par direct message bhejein"
-                              className="inline-flex items-center gap-1.5 text-[var(--success-text)] font-bold hover:underline"
-                            >
-                              <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                              <span>{order.customer_phone}</span>
-                            </a>
-                            <a
-                              href={`tel:${order.customer_phone}`}
-                              className="inline-flex items-center gap-1 text-xs text-[var(--accent-strong)] font-bold hover:underline"
-                            >
-                              <Phone className="w-3 h-3 shrink-0" />
-                              <span>Call</span>
-                            </a>
-                          </>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-[var(--muted)] font-bold">
-                            <Phone className="w-3.5 h-3.5 shrink-0" />
-                            <span>{order.customer_phone}</span>
-                          </span>
-                        )}
-                      </div>
+                      <a href={`tel:${order.customer_phone}`} className="inline-flex items-center gap-1.5 text-xs text-[var(--accent-strong)] font-bold hover:underline">
+                        {order.customer_phone}
+                      </a>
                     )}
                     {order.customer_address && (
                       <div className="text-xs text-[var(--muted)]">{order.customer_address}</div>
@@ -321,39 +256,9 @@ export default function OrderDetailPage() {
                       <div className="text-xs text-[var(--warning-text)] pt-0.5">Note: {order.note}</div>
                     )}
 
-                    {waMessages.length > 0 && order.customer_phone && (
-                      <div className="pt-2 border-t border-[var(--border)]">
-                        <div className="text-[11px] font-bold text-[var(--muted)] mb-1.5">
-                          WhatsApp Status Update Bhejen:
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {waMessages.map((msg) => {
-                            const tplUrl = buildCustomerCustomWhatsAppUrl(order.customer_phone, msg.text);
-                            if (!tplUrl) return null;
-                            return (
-                              <a
-                                key={msg.label}
-                                href={tplUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] hover:opacity-85 font-bold text-[11px] px-2.5 py-1 rounded-full"
-                              >
-                                <MessageCircle className="w-3 h-3" />
-                                <span>{msg.label}</span>
-                              </a>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 )}
 
-                <AdminOrderWhatsAppActions
-                  order={order}
-                  settings={settings}
-                  testIdPrefix="order-detail-wa"
-                />
 
                 <div>
                   <h3 className="text-sm font-black text-[var(--text)] mb-2">Items</h3>

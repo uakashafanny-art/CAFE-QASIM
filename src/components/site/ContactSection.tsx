@@ -11,10 +11,6 @@ interface ContactSectionProps {
 }
 
 export function ContactSection({ settings }: ContactSectionProps) {
-  const waPhone = settings.phone_1.replace(/[^0-9]/g, '');
-  const waLink = `https://wa.me/${waPhone.startsWith('0') ? '92' + waPhone.slice(1) : waPhone}?text=${encodeURIComponent(
-    `Assalamualaikum ${settings.cafe_name}, mujhe maloomat chahiye.`
-  )}`;
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${settings.cafe_name}, ${settings.address}`
   )}`;
@@ -83,30 +79,24 @@ export function ContactSection({ settings }: ContactSectionProps) {
 
               <div className="flex items-start gap-2.5">
                 <Phone className="w-4 h-4 text-[var(--accent-strong)] shrink-0 mt-1.5" />
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  <b className="text-[var(--text)]">Phone: </b>
-                  <a href={`tel:${settings.phone_1.replace(/\s+/g, '')}`} className="text-[var(--soft)] hover:text-[var(--accent-strong)] font-bold">
-                    {settings.phone_1}
-                  </a>
-                  {settings.phone_2 && (
-                    <a href={`tel:${settings.phone_2.replace(/\s+/g, '')}`} className="text-[var(--soft)] hover:text-[var(--accent-strong)] font-bold">
-                      {settings.phone_2}
-                    </a>
-                  )}
+                <div className="min-w-0 flex-1 space-y-2">
+                  <b className="text-[var(--text)]">Phone &amp; WhatsApp:</b>
+                  {[settings.phone_1, settings.phone_2].filter(Boolean).map((phone) => {
+                    const digits = phone.replace(/[^0-9]/g, '');
+                    const waDigits = digits.startsWith('0') ? `92${digits.slice(1)}` : digits;
+                    return (
+                      <div key={phone} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="font-bold text-[var(--soft)] tabular-nums">{phone}</span>
+                        <a href={`tel:${phone.replace(/\s+/g, '')}`} className="text-[var(--accent-strong)] font-bold hover:underline">Call</a>
+                        <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer" className="text-[var(--success-text)] font-bold hover:underline">WhatsApp</a>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-3 gap-2.5">
-              <a
-                href={waLink}
-                target="_blank"
-                rel="noreferrer"
-                className="min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--success)] hover:bg-[var(--success-hover)] text-[var(--success-fg)] font-black py-3.5 px-4 rounded-[14px] text-sm transition-colors"
-              >
-                <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                WhatsApp
-              </a>
+            <div className="grid sm:grid-cols-2 gap-2.5">
               <a
                 href={`tel:${settings.phone_1.replace(/\s+/g, '')}`}
                 className="min-h-[48px] inline-flex items-center justify-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black py-3.5 px-4 rounded-[14px] text-sm transition-colors"
