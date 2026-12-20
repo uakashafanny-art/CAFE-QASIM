@@ -13,10 +13,7 @@ export function buildOrderReceiptBytes(
   const b = new EscPosBuilder();
   const model = buildReceiptCanvasModel(order, settings);
   const orderType = detectOrderTypeLabel(order);
-  const paymentLabel =
-    order.payment_method && String(order.payment_method) !== 'cash'
-      ? String(order.payment_method).toUpperCase()
-      : order.source === 'online' ? 'Cash on Delivery' : 'Cash (Paid)';
+  const paymentLabel = model.paymentText;
 
   b.init().align('center').bold(true).line('================================')
     .textSize('doubleBoth').line(model.title).textSize('normal').bold(false);
