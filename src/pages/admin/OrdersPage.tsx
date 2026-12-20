@@ -348,9 +348,7 @@ export default function OrdersPage() {
                             <span className="font-bold text-[var(--text)]">{ord.customer_name}</span>
                           )}
                           {ord.customer_phone && (
-                            <a href={`tel:${ord.customer_phone}`} className="font-bold text-[var(--soft)] hover:underline">
-                              {ord.customer_phone}
-                            </a>
+                            <span className="font-bold text-[var(--soft)]">{ord.customer_phone}</span>
                           )}
                         </div>
                         {ord.customer_address && (

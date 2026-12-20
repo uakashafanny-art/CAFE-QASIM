@@ -245,9 +245,7 @@ export default function OrderDetailPage() {
                       <div className="font-bold text-[var(--text)]">{order.customer_name}</div>
                     )}
                     {order.customer_phone && (
-                      <a href={`tel:${order.customer_phone}`} className="inline-flex items-center gap-1.5 text-xs text-[var(--accent-strong)] font-bold hover:underline">
-                        {order.customer_phone}
-                      </a>
+                      <span className="text-xs text-[var(--soft)] font-bold">{order.customer_phone}</span>
                     )}
                     {order.customer_address && (
                       <div className="text-xs text-[var(--muted)]">{order.customer_address}</div>
