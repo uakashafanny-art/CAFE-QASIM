@@ -229,7 +229,9 @@ export interface ReceiptCanvasModel {
   items: Array<{ name: string; qty: number; rateText: string; totalText: string }>;
   subtotalText: string;
   discountText: string | null;
+  discountLabel: string;
   deliveryText: string;
+  phoneLine: string;
   totalText: string;
   paymentText: string;
   footer: string;
@@ -251,11 +253,14 @@ export function buildReceiptCanvasModel(order: Order, settings: Settings): Recei
       ? 'Cash (Paid)'
       : 'Cash on Delivery (COD)';
 
-  const subParts = [settings.address?.trim(), settings.phone_1?.trim()].filter(Boolean);
+  const subParts = [settings.address?.trim()].filter(Boolean);
+  const phoneLine = [settings.phone_1?.trim(), settings.phone_2?.trim()].filter(Boolean).join(' • ');
+  const totalAmount = Math.max(0, Number(order.subtotal || 0) + Number(order.delivery_fee || 0) - Number(order.discount || 0));
 
   return {
     title: (settings.cafe_name || 'Cafe Qasim').toUpperCase(),
     subtitle: subParts.join(' • ') || 'Sadiqabad — Official Order Receipt',
+    phoneLine,
     orderNoLine: `ORDER #${order.order_no}`,
     orderTypeLabel,
     statusText,
@@ -269,8 +274,9 @@ export function buildReceiptCanvasModel(order: Order, settings: Settings): Recei
     })),
     subtotalText: formatRs(order.subtotal),
     discountText: order.discount > 0 ? `-${formatRs(order.discount)}` : null,
-    deliveryText: order.delivery_fee > 0 ? formatRs(order.delivery_fee) : 'Free (Rs 0)',
-    totalText: formatRs(order.total),
+    discountLabel: order.discount > 0 && /\\[LOYALTY:/i.test(order.note ?? '') ? 'Loyalty Discount' : 'Discount',
+    deliveryText: formatRs(order.delivery_fee || 0),
+    totalText: formatRs(totalAmount),
     paymentText,
     footer: settings.receipt_footer?.trim() || 'Shukriya! Cafe Qasim',
   };
@@ -319,7 +325,8 @@ export async function renderReceiptPngBlob(order: Order, settings: Settings): Pr
     mctx.font = '700 20px system-ui, -apple-system, sans-serif';
     estHeight += wrapCanvasText(mctx, it.name, innerW - 140).length * 26 + 28;
   }
-  estHeight += 186;
+  estHeight += 230;
+  if (model.phoneLine) estHeight += 20;
   if (model.discountText) estHeight += 28;
   estHeight += 96;
 
@@ -353,6 +360,11 @@ export async function renderReceiptPngBlob(order: Order, settings: Settings): Pr
   for (const line of subLines) {
     ctx.fillText(line, width / 2, y);
     y += 19;
+  }
+  if (model.phoneLine) {
+    ctx.font = '600 14px system-ui, -apple-system, sans-serif';
+    ctx.fillText(model.phoneLine, width / 2, y);
+    y += 20;
   }
   y += 6;
 
@@ -463,12 +475,12 @@ export async function renderReceiptPngBlob(order: Order, settings: Settings): Pr
   };
 
   drawSummaryRow('Subtotal', model.subtotalText);
-  if (model.discountText) drawSummaryRow('Discount / Loyalty', model.discountText, false, '#b91c1c');
   drawSummaryRow('Delivery Fee', model.deliveryText);
+  if (model.discountText) drawSummaryRow(model.discountLabel, model.discountText, false, '#b91c1c');
 
-  y += 4;
-  ctx.fillStyle = '#1c1917';
-  ctx.fillRect(padX, y - 16, innerW, 2);
+  y += 10;
+  ctx.fillStyle = '#fff1e6';
+  ctx.fillRect(padX, y - 25, innerW, 52);
   drawSummaryRow('TOTAL', model.totalText, true, '#c2410c');
   drawSummaryRow('Payment', model.paymentText, false, '#292524');
 
