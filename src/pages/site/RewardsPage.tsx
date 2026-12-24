@@ -3,6 +3,8 @@ import { ArrowLeft, Award, Gift, History, Search, ShoppingBag, Sparkles, Star } 
 import { Link, useSearchParams } from 'react-router-dom';
 import { CartDrawer } from '../../components/site/CartDrawer';
 import { FloatingCartButton } from '../../components/site/FloatingCartButton';
+import { MobileBottomNav } from '../../components/site/MobileBottomNav';
+import { SiteFooter } from '../../components/site/SiteFooter';
 import { TopBar } from '../../components/site/TopBar';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
@@ -73,12 +75,12 @@ export default function RewardsPage() {
   const pointsShort = Math.max(0, minRedeem - balance);
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-28 sm:pb-24 transition-colors">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-24 sm:pb-12 transition-colors">
       <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} />
 
       <main className="max-w-[780px] mx-auto px-4 pt-6">
         <Link
-          to="/"
+          to="/menu"
           className="inline-flex items-center gap-2 text-sm font-bold text-[var(--muted)] hover:text-[var(--accent-strong)] mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -246,7 +248,7 @@ export default function RewardsPage() {
 
               <div className="mt-4">
                 <Link
-                  to="/"
+                  to="/menu"
                   className="min-h-[44px] inline-flex items-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm px-5 py-2.5 rounded-full"
                 >
                   <ShoppingBag className="w-4 h-4" aria-hidden="true" />
@@ -300,7 +302,9 @@ export default function RewardsPage() {
         )}
       </main>
 
+      <SiteFooter settings={settings} />
       <FloatingCartButton onOpenCart={() => setCartOpen(true)} />
+      <MobileBottomNav />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} settings={settings} />
     </div>
   );

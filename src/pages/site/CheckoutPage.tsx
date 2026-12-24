@@ -3,6 +3,8 @@ import { ArrowLeft, Banknote, Gift, Loader2, MessageCircle, Phone, ShoppingBag }
 import { Link, useNavigate } from 'react-router-dom';
 import { TopBar } from '../../components/site/TopBar';
 import { CartDrawer } from '../../components/site/CartDrawer';
+import { MobileBottomNav } from '../../components/site/MobileBottomNav';
+import { SiteFooter } from '../../components/site/SiteFooter';
 import { OdometerNumber } from '../../components/ui/OdometerNumber';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
@@ -224,16 +226,16 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-16 transition-colors">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-24 sm:pb-12 transition-colors">
       <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} />
 
       <main className="max-w-[900px] mx-auto px-4 pt-6">
         <Link
-          to="/"
+          to="/cart"
           className="inline-flex items-center gap-2 text-sm font-bold text-[var(--muted)] hover:text-[var(--accent-strong)] mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
-          Menu par Wapas Jayein
+          Cart par Wapas Jayein
         </Link>
 
         <h1 className="font-display text-2xl sm:text-3xl font-black text-[var(--text)]">
@@ -265,7 +267,7 @@ export default function CheckoutPage() {
             <p className="text-lg font-extrabold text-[var(--text)]">Aap ka cart khali hai</p>
             <p className="text-sm text-[var(--muted)] mt-1">Order dene ke liye pehle menu se kuch add karein.</p>
             <Link
-              to="/"
+              to="/menu"
               className="inline-block mt-4 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-sm px-6 py-3 rounded-full"
             >
               Menu Dekhein
@@ -669,6 +671,8 @@ export default function CheckoutPage() {
         )}
       </main>
 
+      <SiteFooter settings={settings} />
+      <MobileBottomNav />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} settings={settings} />
     </div>
   );

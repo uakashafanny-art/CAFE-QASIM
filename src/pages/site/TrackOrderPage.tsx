@@ -15,6 +15,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { TopBar } from '../../components/site/TopBar';
 import { CartDrawer } from '../../components/site/CartDrawer';
 import { FloatingCartButton } from '../../components/site/FloatingCartButton';
+import { MobileBottomNav } from '../../components/site/MobileBottomNav';
+import { SiteFooter } from '../../components/site/SiteFooter';
 import { StatusBadge } from '../../components/ui/Primitives';
 import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
@@ -264,12 +266,12 @@ export default function TrackOrderPage() {
   const currentIdx = result ? TRACK_STEPS.findIndex((s) => s.key === result.status) : -1;
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-28 sm:pb-24 transition-colors">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-24 sm:pb-12 transition-colors">
       <TopBar cafeName={settings.cafe_name} onOpenCart={() => setCartOpen(true)} />
 
       <main className="max-w-[680px] mx-auto px-4 pt-6">
         <Link
-          to="/"
+          to="/menu"
           className="inline-flex items-center gap-2 text-sm font-bold text-[var(--muted)] hover:text-[var(--accent-strong)] mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -511,7 +513,9 @@ export default function TrackOrderPage() {
         </div>
       </main>
 
+      <SiteFooter settings={settings} />
       <FloatingCartButton onOpenCart={() => setCartOpen(true)} />
+      <MobileBottomNav />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} settings={settings} />
     </div>
   );

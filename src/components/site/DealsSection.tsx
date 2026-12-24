@@ -13,6 +13,7 @@ interface DealsSectionProps {
   settings?: Settings;
   loading: boolean;
   error: string | null;
+  headingAs?: 'h1' | 'h2';
   onRetry: () => void;
   onOpenDeal: (deal: Deal) => void;
   onQuickAdd: (deal: Deal) => void;
@@ -110,6 +111,7 @@ export function DealsSection({
   settings,
   loading,
   error,
+  headingAs = 'h2',
   onRetry,
   onOpenDeal,
   onQuickAdd,
@@ -129,11 +131,13 @@ export function DealsSection({
     return null;
   }
 
+  const HeadingTag = headingAs;
+
   return (
     <section id="deals" className="pt-[24px] pb-[10px] px-4 sm:px-5 max-w-[1280px] mx-auto scroll-mt-[152px]">
-      <h2 className="font-display text-[26px] sm:text-[30px] font-black text-[var(--text)] mb-1">
+      <HeadingTag className="font-display text-[26px] sm:text-[30px] font-black text-[var(--text)] mb-1">
         Khaas <span className="text-[var(--accent-light)]">Deals</span>
-      </h2>
+      </HeadingTag>
       <p className="text-[var(--muted)] text-[14px] mb-[14px]">
         Deal add karte hi seedha cart mein khulegi.
       </p>

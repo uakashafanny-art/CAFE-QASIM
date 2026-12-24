@@ -505,13 +505,25 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
           </>
         )}
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-full min-h-[44px] text-[var(--muted)] hover:text-[var(--text)] p-[11px] text-[15px] font-bold cursor-pointer mt-1"
-        >
-          Band karein ✕
-        </button>
+        <div className="flex items-center justify-between gap-2 mt-1">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              navigate('/cart');
+            }}
+            className="flex-1 min-h-[44px] text-[var(--accent-strong)] hover:opacity-85 p-[11px] text-sm font-extrabold cursor-pointer text-center"
+          >
+            Poora Cart Page Kholein →
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 min-h-[44px] text-[var(--muted)] hover:text-[var(--text)] p-[11px] text-sm font-bold cursor-pointer text-center"
+          >
+            Band karein ✕
+          </button>
+        </div>
       </div>
     </div>
   );

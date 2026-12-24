@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AdminErrorBoundary } from './components/admin/AdminErrorBoundary';
 import { ProtectedRoute } from './components/admin/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
@@ -9,9 +9,13 @@ import { CartProvider } from './context/CartContext';
 import { PrinterProvider } from './context/PrinterContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
+import CartPage from './pages/site/CartPage';
+import CheckoutPage from './pages/site/CheckoutPage';
+import ContactPage from './pages/site/ContactPage';
+import DealsPage from './pages/site/DealsPage';
 import HomePage from './pages/site/HomePage';
+import MenuPage from './pages/site/MenuPage';
 
-const CheckoutPage = lazy(() => import('./pages/site/CheckoutPage'));
 const OrderSuccessPage = lazy(() => import('./pages/site/OrderSuccessPage'));
 const TrackOrderPage = lazy(() => import('./pages/site/TrackOrderPage'));
 const OrderHistoryPage = lazy(() => import('./pages/site/OrderHistoryPage'));
@@ -57,11 +61,28 @@ function scrollToSectionById(targetId: string, behavior: ScrollBehavior = 'smoot
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
   const prevPathRef = useRef<string | null>(null);
 
   useEffect(() => {
     const pathChanged = prevPathRef.current !== null && prevPathRef.current !== pathname;
     prevPathRef.current = pathname;
+
+    if (pathname === '/' && hash) {
+      const normalizedHash = hash.replace(/^#/, '').toLowerCase();
+      if (normalizedHash === 'menu' || normalizedHash.startsWith('menu-')) {
+        navigate('/menu', { replace: true });
+        return;
+      }
+      if (normalizedHash === 'deals') {
+        navigate('/deals', { replace: true });
+        return;
+      }
+      if (normalizedHash === 'contact') {
+        navigate('/contact', { replace: true });
+        return;
+      }
+    }
 
     if (hash) {
       if (pathChanged) {
@@ -89,7 +110,7 @@ function ScrollManager() {
     if (pathChanged) {
       window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     }
-  }, [pathname, hash]);
+  }, [pathname, hash, navigate]);
 
   return null;
 }
@@ -100,7 +121,9 @@ function ShareRouteRedirect({ type }: { type: 'item' | 'deal' }) {
   const to =
     Number.isInteger(numericId) && numericId > 0
       ? `/?${type}=${numericId}`
-      : `/#${type === 'deal' ? 'deals' : 'menu'}`;
+      : type === 'deal'
+        ? '/deals'
+        : '/menu';
   return <Navigate to={to} replace />;
 }
 
@@ -128,6 +151,11 @@ export default function App() {
                     <Routes>
                     {/* Public Customer Routes */}
                     <Route path="/" element={<HomePage />} />
+                    <Route path="/menu" element={<MenuPage />} />
+                    <Route path="/menu/:categorySlug" element={<MenuPage />} />
+                    <Route path="/deals" element={<DealsPage />} />
+                    <Route path="/cart" element={<CartPage />} />
+                    <Route path="/contact" element={<ContactPage />} />
                     <Route path="/checkout" element={<CheckoutPage />} />
                     <Route path="/order-success/:orderNo" element={<OrderSuccessPage />} />
                     <Route path="/track" element={<TrackOrderPage />} />

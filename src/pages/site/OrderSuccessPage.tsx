@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Phone, Printer, Search } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
+import { MobileBottomNav } from '../../components/site/MobileBottomNav';
 import { SEED_SETTINGS } from '../../data/seedData';
 import { useSettings } from '../../hooks/useMenu';
 import { formatRs } from '../../lib/format';
@@ -45,7 +46,7 @@ export default function OrderSuccessPage() {
   }, [state?.orderEntry, orderNo]);
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex items-center justify-center p-4 transition-colors">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex items-center justify-center p-4 pb-24 sm:p-4 transition-colors">
       <div className="w-full max-w-md bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 sm:p-8 text-center shadow-2xl cq-handoff-in">
         <div
           className="w-16 h-16 rounded-full bg-[var(--success-soft)] text-[var(--success)] flex items-center justify-center mx-auto mb-4"
@@ -155,13 +156,15 @@ export default function OrderSuccessPage() {
           </a>
 
           <Link
-            to="/"
+            to="/menu"
             className="block text-sm font-bold text-[var(--muted)] hover:text-[var(--text)] pt-2 underline underline-offset-4"
           >
             Menu par Wapas Jayein
           </Link>
         </div>
       </div>
+
+      <MobileBottomNav />
 
       <ReceiptModal
         order={receiptOpen ? printableOrder : null}

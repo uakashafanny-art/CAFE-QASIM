@@ -12,6 +12,7 @@ import type { Settings } from '../../types/db';
 
 interface HeroProps {
   settings: Settings;
+  onSelectChip?: (chipText: string) => void;
 }
 
 const ROTATING_WORDS = ['Garam', 'Taaza', 'Desi'];
@@ -53,7 +54,7 @@ function useHeadlineDecode(targetText: string): string {
   return display;
 }
 
-export function Hero({ settings }: HeroProps) {
+export function Hero({ settings, onSelectChip }: HeroProps) {
   const parts = settings.cafe_name.trim().split(/\s+/);
   const firstWord = parts[0] ?? 'CAFE';
   const restWords = parts.slice(1).join(' ') || 'QASIM';
@@ -86,8 +87,8 @@ export function Hero({ settings }: HeroProps) {
   const isOpen = settings.online_orders_enabled;
 
   return (
-    <section id="home" className="relative overflow-hidden text-center text-white scroll-mt-[138px] sm:scroll-mt-[142px]">
-      <div className="relative h-[360px] sm:h-[390px] w-full overflow-hidden">
+    <section id="home" className="relative overflow-hidden text-center text-white">
+      <div className="relative h-[230px] sm:h-[260px] w-full overflow-hidden">
         <img
           src={heroSrc}
           alt={`Garam Chicken Karahi — ${settings.cafe_name}`}
@@ -106,9 +107,9 @@ export function Hero({ settings }: HeroProps) {
           className="absolute inset-0"
         />
 
-        <div className="absolute top-3.5 left-1/2 -translate-x-1/2 z-10 w-max max-w-[calc(100%-24px)]">
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 w-max max-w-[calc(100%-24px)]">
           <div
-            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold tracking-wide shadow-md whitespace-nowrap ${
+            className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] sm:text-xs font-extrabold tracking-wide shadow-md whitespace-nowrap ${
               isOpen
                 ? 'bg-emerald-950/80 text-emerald-200 border border-emerald-400/40'
                 : 'bg-red-950/85 text-red-200 border border-red-400/40'
@@ -128,42 +129,53 @@ export function Hero({ settings }: HeroProps) {
           </div>
         </div>
 
-        <div className="absolute inset-x-0 bottom-5 px-4 animate-fade-up">
+        <div className="absolute inset-x-0 bottom-3.5 sm:bottom-4 px-3 sm:px-4 animate-fade-up">
           <p
             key={ROTATING_WORDS[wordIdx]}
-            className="text-xs sm:text-sm font-black uppercase tracking-[2px] text-[#fed7aa] mb-1 animate-hero-word [text-shadow:0_2px_10px_rgba(0,0,0,0.95),0_0_4px_rgba(0,0,0,0.85)]"
+            className="text-[11px] sm:text-xs font-black uppercase tracking-[2px] text-[#fed7aa] mb-0.5 animate-hero-word [text-shadow:0_2px_10px_rgba(0,0,0,0.95),0_0_4px_rgba(0,0,0,0.85)]"
           >
             {ROTATING_WORDS[wordIdx]} Khana • Sadiqabad
           </p>
           <h1
             aria-label={fullHeadline}
-            className="font-display text-[36px] sm:text-[46px] font-black tracking-[1px] text-white [text-shadow:0_3px_14px_#000] leading-tight"
+            className="font-display text-[30px] sm:text-[42px] font-black tracking-[1px] text-white [text-shadow:0_3px_14px_#000] leading-tight"
           >
             <span aria-hidden="true">
               {decodedFirst} <span className="text-[#fb923c]">{decodedRest}</span>
             </span>
           </h1>
-          <p className="text-[var(--hero-sub)] text-[13.5px] sm:text-[15px] mt-1 font-medium [text-shadow:0_2px_8px_rgba(0,0,0,0.9)]">
+          <p className="text-[var(--hero-sub)] text-[12.5px] sm:text-[14.5px] mt-0.5 font-medium [text-shadow:0_2px_8px_rgba(0,0,0,0.9)] line-clamp-1">
             {subtitle}
           </p>
 
-          <div className="flex flex-wrap gap-2 justify-center mt-3 animate-fade-up-delay text-[12px] sm:text-[13px] font-extrabold text-white">
-            {chips.map((chip, idx) => (
-              <span
-                key={`${chip}-${idx}`}
-                className="bg-[var(--accent-strong)]/95 px-[13px] py-[6px] rounded-full shadow-sm"
-              >
-                {chip}
-              </span>
-            ))}
+          <div className="flex flex-wrap gap-1.5 sm:gap-2 justify-center mt-2 animate-fade-up-delay text-[11px] sm:text-[12.5px] font-extrabold text-white">
+            {chips.map((chip, idx) =>
+              onSelectChip ? (
+                <button
+                  key={`${chip}-${idx}`}
+                  type="button"
+                  onClick={() => onSelectChip(chip)}
+                  className="cq-btn-squash bg-[var(--accent-strong)]/95 hover:bg-[var(--accent)] px-3 py-1 rounded-full shadow-sm cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  {chip}
+                </button>
+              ) : (
+                <span
+                  key={`${chip}-${idx}`}
+                  className="bg-[var(--accent-strong)]/95 px-3 py-1 rounded-full shadow-sm whitespace-nowrap"
+                >
+                  {chip}
+                </span>
+              )
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mt-3 text-[11.5px] sm:text-[12.5px] font-bold text-white/95 [text-shadow:0_1px_6px_rgba(0,0,0,0.9)]">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 mt-2 text-[11px] sm:text-[12px] font-bold text-white/95 [text-shadow:0_1px_6px_rgba(0,0,0,0.9)]">
             <span>Min Order: {formatRs(rules.minOrder)}</span>
-            <span>•</span>
+            <span aria-hidden="true">•</span>
             <span>Delivery: {rules.deliveryFeeLabel}</span>
-            <span>•</span>
-            <span>Est. Time: {rules.deliveryTimeLabel} (Sadiqabad)</span>
+            <span aria-hidden="true">•</span>
+            <span>{rules.deliveryTimeLabel}</span>
           </div>
         </div>
       </div>
