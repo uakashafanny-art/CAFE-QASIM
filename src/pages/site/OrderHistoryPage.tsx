@@ -616,6 +616,7 @@ export default function OrderHistoryPage() {
         confirmLabel="Haan, Saaf Karein"
         cancelLabel="Cancel"
         variant="danger"
+        holdToConfirm
         onConfirm={handleClearHistory}
         onCancel={() => setClearOpen(false)}
       />

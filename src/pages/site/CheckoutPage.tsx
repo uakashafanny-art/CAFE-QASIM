@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Banknote, Gift, MessageCircle, Phone, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, Banknote, Gift, Loader2, MessageCircle, Phone, ShoppingBag } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { TopBar } from '../../components/site/TopBar';
 import { CartDrawer } from '../../components/site/CartDrawer';
+import { OdometerNumber } from '../../components/ui/OdometerNumber';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { SEED_SETTINGS } from '../../data/seedData';
@@ -17,6 +18,7 @@ import {
   clampRedeemPoints,
   type LoyaltyLookupResult,
 } from '../../lib/loyalty';
+import { useMagneticButton } from '../../lib/motion';
 import { evaluateOrderCart } from '../../lib/orderRules';
 import { isValidPkMobile, validateCheckoutInput } from '../../lib/validators';
 import { loyaltyService } from '../../services/loyaltyService';
@@ -42,6 +44,7 @@ export default function CheckoutPage() {
   }>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submitMagnetic = useMagneticButton<HTMLButtonElement>(4);
 
   const [loyaltyLookup, setLoyaltyLookup] = useState<LoyaltyLookupResult | null>(null);
   const [loyaltyChecking, setLoyaltyChecking] = useState(false);
@@ -325,7 +328,7 @@ export default function CheckoutPage() {
                         key={typeKey}
                         type="button"
                         onClick={() => setOrderType(typeKey)}
-                        className={`min-h-[44px] py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border cursor-pointer transition-colors ${
+                        className={`cq-btn-squash min-h-[44px] py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border cursor-pointer transition-colors ${
                           orderType === typeKey
                             ? 'bg-[var(--accent-strong)] text-white border-[var(--accent-strong)]'
                             : 'bg-[var(--input-bg)] text-[var(--soft)] border-[var(--border)]'
@@ -412,7 +415,7 @@ export default function CheckoutPage() {
                                   setRedeemEnabled(false);
                                 }
                               }}
-                              className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-black cursor-pointer transition-colors ${
+                              className={`cq-btn-squash min-h-[44px] px-3.5 py-2 rounded-full text-xs font-black cursor-pointer transition-colors ${
                                 redeemEnabled
                                   ? 'bg-[var(--success)] text-[var(--success-fg)]'
                                   : 'bg-[var(--accent-strong)] text-white'
@@ -520,19 +523,38 @@ export default function CheckoutPage() {
                 </div>
 
                 <button
+                  ref={submitMagnetic.ref}
                   type="submit"
                   disabled={submitting || ordersClosed || belowMinOrder}
-                  className="w-full min-h-[52px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-base py-4 rounded-[15px] transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  onPointerMove={submitMagnetic.onPointerMove}
+                  onPointerLeave={submitMagnetic.onPointerLeave}
+                  className="cq-btn-squash relative overflow-hidden w-full min-h-[52px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-60 text-white font-black text-base py-4 px-4 rounded-[15px] transition-[transform,background-color] duration-200 cursor-pointer disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
                 >
-                  {submitting
-                    ? 'Order Bheja Ja Raha Hai...'
-                    : belowMinOrder
-                      ? `Minimum Order ${formatRs(minOrder)} Zaroori Hai`
-                      : orderType === 'takeaway'
-                        ? `Order Place Karein (Cash on Pickup) — ${formatRs(total)}`
-                        : orderType === 'table'
-                          ? `Order Place Karein (Table Cash) — ${formatRs(total)}`
-                          : `Order Place Karein (Cash on Delivery) — ${formatRs(total)}`}
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />
+                      <span>Order Bheja Ja Raha Hai...</span>
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-1 bg-white/30 overflow-hidden"
+                      >
+                        <span className="block h-full w-full cq-shimmer opacity-80" />
+                      </span>
+                    </>
+                  ) : belowMinOrder ? (
+                    `Minimum Order ${formatRs(minOrder)} Zaroori Hai`
+                  ) : (
+                    <span className="inline-flex items-center justify-center gap-1.5 flex-wrap">
+                      <span>
+                        {orderType === 'takeaway'
+                          ? 'Order Place Karein (Cash on Pickup) —'
+                          : orderType === 'table'
+                            ? 'Order Place Karein (Table Cash) —'
+                            : 'Order Place Karein (Cash on Delivery) —'}
+                      </span>
+                      <OdometerNumber value={total} prefix="Rs " />
+                    </span>
+                  )}
                 </button>
 
                 {belowMinOrder || !whatsappValidation.valid ? (
@@ -606,12 +628,12 @@ export default function CheckoutPage() {
                 <div className="border-t border-dashed border-[var(--dashed-border)] mt-4 pt-3 space-y-1.5 text-sm tabular-nums">
                   <div className="flex justify-between text-[var(--muted)]">
                     <span>Subtotal</span>
-                    <span>{formatRs(subtotal)}</span>
+                    <OdometerNumber value={subtotal} prefix="Rs " />
                   </div>
                   {loyaltyDiscount > 0 && (
                     <div className="flex justify-between font-bold text-[var(--success-text)]">
                       <span>Loyalty Discount ({activeRedeemPoints} pts)</span>
-                      <span>-{formatRs(loyaltyDiscount)}</span>
+                      <OdometerNumber value={loyaltyDiscount} prefix="-Rs " />
                     </div>
                   )}
                   <div className="flex justify-between text-[var(--muted)]">
@@ -620,7 +642,9 @@ export default function CheckoutPage() {
                   </div>
                   <div className="flex justify-between text-lg font-black text-[var(--text)] pt-1.5">
                     <span>Total</span>
-                    <span className="text-[var(--price)]">{formatRs(total)}</span>
+                    <span className="text-[var(--price)]">
+                      <OdometerNumber value={total} prefix="Rs " />
+                    </span>
                   </div>
                   <p className="text-[11px] text-[var(--muted)] leading-snug pt-0.5">
                     {orderType !== 'delivery'

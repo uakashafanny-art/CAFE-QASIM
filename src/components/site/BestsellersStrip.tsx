@@ -3,6 +3,7 @@ import { resolveMenuItemImage } from '../../data/seedData';
 import { parseSizeVariant } from '../../lib/customerHelpers';
 import { formatRs } from '../../lib/format';
 import type { MenuItem, Settings } from '../../types/db';
+import { ActionProgressButton } from '../ui/ActionProgressButton';
 import { FoodImage } from './FoodImage';
 import { WhatsAppItemButton } from './WhatsAppItemButton';
 
@@ -46,8 +47,8 @@ export function BestsellersStrip({ items, settings, onOpenItem, onQuickAdd }: Be
             <article
               key={`best-${item.id}`}
               role="listitem"
-              className={`snap-start shrink-0 w-[196px] sm:w-[216px] bg-[var(--card)] text-[var(--text)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-[18px] overflow-hidden flex flex-col ${
-                unavailable ? 'opacity-80' : ''
+              className={`snap-start shrink-0 w-[196px] sm:w-[216px] bg-[var(--card)] text-[var(--text)] border border-[var(--border)] shadow-[var(--card-shadow)] rounded-[18px] overflow-hidden flex flex-col transition-transform duration-200 ${
+                unavailable ? 'opacity-80' : 'hover:-translate-y-0.5'
               }`}
             >
               <button
@@ -82,15 +83,13 @@ export function BestsellersStrip({ items, settings, onOpenItem, onQuickAdd }: Be
                   <span className="text-[var(--price)] font-black text-[14.5px] tabular-nums whitespace-nowrap">
                     {formatRs(item.rate)}
                   </span>
-                  <button
-                    type="button"
+                  <ActionProgressButton
                     disabled={unavailable}
-                    onClick={() => onQuickAdd(item)}
-                    aria-label={`Add ${item.name} to cart`}
-                    className="min-h-[44px] px-3.5 rounded-[11px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] active:scale-[0.95] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black text-[13px] cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-                  >
-                    {unavailable ? 'Khatam' : '+ Add'}
-                  </button>
+                    onAction={() => onQuickAdd(item)}
+                    ariaLabel={`Add ${item.name} to cart`}
+                    idleContent={unavailable ? 'Khatam' : '+ Add'}
+                    className="min-h-[44px] min-w-[78px] px-3.5 rounded-[11px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black text-[13px] cursor-pointer disabled:cursor-not-allowed whitespace-nowrap inline-flex items-center justify-center"
+                  />
                 </div>
 
                 {(() => {

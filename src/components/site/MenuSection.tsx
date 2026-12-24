@@ -1,8 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Search, X } from 'lucide-react';
 import { CATEGORY_IMAGES, HERO_IMAGE, resolveDealImage, resolveMenuItemImage } from '../../data/seedData';
 import { groupMenuItemsByVariant, type MenuCardGroup } from '../../lib/customerHelpers';
 import { formatRs, formatSearchResultsCount } from '../../lib/format';
+import { prefersReducedMotion, useCardTilt } from '../../lib/motion';
 import type { Category, Deal, MenuItem, Settings } from '../../types/db';
+import { ActionProgressButton } from '../ui/ActionProgressButton';
 import { EmptyState, ErrorState, SkeletonCard } from '../ui/Primitives';
 import { CategoryBanner } from './CategoryBanner';
 import { FoodImage } from './FoodImage';
@@ -45,11 +48,15 @@ function MenuCard({
   const activeVariant = group.variants[selectedIdx] ?? group.variants[0];
   const item = activeVariant.item;
   const unavailable = !item.is_available;
+  const { ref, onPointerMove, onPointerLeave } = useCardTilt<HTMLElement>(2.2);
 
   return (
     <article
+      ref={unavailable ? undefined : ref}
+      onPointerMove={unavailable ? undefined : onPointerMove}
+      onPointerLeave={unavailable ? undefined : onPointerLeave}
       style={{ animationDelay: `${Math.min(idx, 7) * 35}ms` }}
-      className={`bg-[var(--card)] text-[var(--text)] shadow-[var(--card-shadow)] rounded-[18px] overflow-hidden flex flex-col transition-transform duration-[180ms] animate-card-up ${
+      className={`bg-[var(--card)] text-[var(--text)] shadow-[var(--card-shadow)] rounded-[18px] overflow-hidden flex flex-col transition-transform duration-200 ease-out animate-card-up ${
         unavailable ? 'opacity-80' : 'active:scale-[0.99]'
       }`}
     >
@@ -105,7 +112,7 @@ function MenuCard({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelectedIdx(vIdx)}
-                className={`flex-1 min-h-[44px] px-2 py-1.5 rounded-[11px] text-[12px] font-extrabold border transition-colors cursor-pointer tabular-nums ${
+                className={`cq-btn-squash flex-1 min-h-[44px] px-2 py-1.5 rounded-[11px] text-[12px] font-extrabold border transition-colors cursor-pointer tabular-nums ${
                   active
                     ? 'bg-[var(--surface-2)] text-[var(--nav-text)] border-[var(--accent-strong)]'
                     : 'bg-[var(--input-bg)] text-[var(--muted)] border-[var(--border)] hover:border-[var(--accent-strong)]/50'
@@ -126,15 +133,13 @@ function MenuCard({
           <span className="text-[var(--price)] font-black text-[16px] tabular-nums whitespace-nowrap">
             {formatRs(item.rate)}
           </span>
-          <button
-            type="button"
+          <ActionProgressButton
             disabled={unavailable}
-            onClick={() => onQuickAdd(item)}
-            aria-label={`Add ${item.name} to cart`}
-            className="min-h-[44px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] active:scale-[0.93] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] transition-all cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-          >
-            {unavailable ? 'Khatam' : '+ Add'}
-          </button>
+            onAction={() => onQuickAdd(item)}
+            ariaLabel={`Add ${item.name} to cart`}
+            idleContent={unavailable ? 'Khatam' : '+ Add'}
+            className="min-h-[44px] min-w-[82px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] disabled:opacity-60 text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] cursor-pointer disabled:cursor-not-allowed whitespace-nowrap inline-flex items-center justify-center"
+          />
         </div>
 
         <WhatsAppItemButton
@@ -172,13 +177,55 @@ export function MenuSection({
 }: MenuSectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>('Sab');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const isSearching = normalizedQuery.length > 0;
+  const searchExpanded = searchFocused || isSearching;
 
   const tabs = useMemo(
     () => Array.from(new Set(['Sab', ...categories.map((c) => c.name.trim()).filter(Boolean)])),
     [categories]
   );
+
+  const tablistRef = useRef<HTMLDivElement | null>(null);
+  const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pillRect, setPillRect] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+
+  const measureActiveTab = useCallback(() => {
+    const activeBtn = tabButtonRefs.current[activeCategory];
+    if (!activeBtn) return;
+    setPillRect({
+      left: activeBtn.offsetLeft,
+      width: activeBtn.offsetWidth,
+      ready: true,
+    });
+  }, [activeCategory]);
+
+  useLayoutEffect(() => {
+    measureActiveTab();
+  }, [measureActiveTab, tabs, loading]);
+
+  useEffect(() => {
+    window.addEventListener('resize', measureActiveTab);
+    return () => window.removeEventListener('resize', measureActiveTab);
+  }, [measureActiveTab]);
+
+  const handleSelectCategory = (cat: string) => {
+    setActiveCategory(cat);
+    const btn = tabButtonRefs.current[cat];
+    if (btn && typeof btn.scrollIntoView === 'function') {
+      btn.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  };
+
   const activeCategoryObj = useMemo(
     () => categories.find((c) => c.name === activeCategory) ?? null,
     [categories, activeCategory]
@@ -243,28 +290,81 @@ export function MenuSection({
         Har item par tap karein, tasveer aur rate dekhein, cart mein add karein.
       </p>
 
-      <input
-        type="search"
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        placeholder="Item naam ya category dhoondein… maslan malai boti"
-        aria-label="Search menu items"
-        className="w-full min-h-[48px] px-4 py-[12px] rounded-[14px] border-2 border-[var(--border)] focus:border-[var(--accent-strong)] bg-[var(--input-bg)] text-[var(--text)] placeholder-[var(--placeholder)] shadow-[0_2px_8px_rgba(28,25,23,0.05)] text-base outline-none transition-colors mb-[14px]"
-      />
+      {/* Expand-on-focus Menu Search */}
+      <div
+        data-testid="menu-search-wrap"
+        data-expanded={searchExpanded ? 'true' : 'false'}
+        className={`relative mb-[14px] w-full transition-[max-width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          searchExpanded ? 'sm:max-w-full scale-[1.005]' : 'sm:max-w-[540px]'
+        }`}
+      >
+        <Search
+          className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none transition-colors duration-200 ${
+            searchExpanded ? 'text-[var(--accent-strong)]' : 'text-[var(--muted)]'
+          }`}
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
+          placeholder="Item naam ya category dhoondein… maslan malai boti"
+          aria-label="Search menu items"
+          className={`w-full min-h-[48px] pl-11 pr-11 py-[12px] rounded-[14px] border-2 bg-[var(--input-bg)] text-[var(--text)] placeholder-[var(--placeholder)] text-base outline-none transition-[border-color,box-shadow] duration-200 ${
+            searchExpanded
+              ? 'border-[var(--accent-strong)] shadow-[0_6px_22px_rgba(234,88,12,0.14)]'
+              : 'border-[var(--border)] shadow-[0_2px_8px_rgba(28,25,23,0.05)]'
+          }`}
+        />
+        {isSearching && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label="Clear search"
+            className="cq-pop-in absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--text)] inline-flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-3 no-scrollbar" role="tablist" aria-label="Menu categories">
+      {/* Category Tabs with Gliding Active Pill */}
+      <div
+        ref={tablistRef}
+        className="relative flex gap-2 overflow-x-auto pb-3 no-scrollbar"
+        role="tablist"
+        aria-label="Menu categories"
+      >
+        {pillRect.ready && (
+          <span
+            aria-hidden="true"
+            data-testid="category-active-pill"
+            style={{
+              width: `${pillRect.width}px`,
+              transform: `translate3d(${pillRect.left}px, 0, 0)`,
+            }}
+            className="pointer-events-none absolute top-0 left-0 h-[44px] rounded-full bg-[var(--accent-strong)] shadow-sm z-0 transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          />
+        )}
         {tabs.map((cat) => {
           const isSelected = cat === activeCategory;
           return (
             <button
               key={cat}
+              ref={(el) => {
+                tabButtonRefs.current[cat] = el;
+              }}
               type="button"
               role="tab"
               aria-selected={isSelected}
-              onClick={() => setActiveCategory(cat)}
-              className={`shrink-0 min-h-[44px] px-[18px] py-[10px] rounded-full font-extrabold text-[14px] transition-colors cursor-pointer whitespace-nowrap border ${
+              onClick={() => handleSelectCategory(cat)}
+              className={`relative z-10 cq-btn-squash shrink-0 min-h-[44px] px-[18px] py-[10px] rounded-full font-extrabold text-[14px] transition-colors duration-200 cursor-pointer whitespace-nowrap border ${
                 isSelected
-                  ? 'bg-[var(--accent-strong)] text-white border-[var(--accent-strong)]'
+                  ? pillRect.ready
+                    ? 'bg-transparent text-white border-transparent'
+                    : 'bg-[var(--accent-strong)] text-white border-[var(--accent-strong)]'
                   : 'bg-[var(--tab-bg)] text-[var(--tab-text)] border-[var(--border)] hover:border-[var(--accent-strong)]/50'
               }`}
             >
@@ -278,7 +378,7 @@ export function MenuSection({
             <span
               key={`cat-skel-${idx}`}
               aria-hidden="true"
-              className="shrink-0 h-[44px] w-24 rounded-full bg-[var(--skeleton-bg)] border border-[var(--border)] animate-pulse"
+              className="shrink-0 h-[44px] w-24 rounded-full border border-[var(--border)] cq-shimmer"
             />
           ))}
       </div>
@@ -287,7 +387,7 @@ export function MenuSection({
         (loading && categories.length === 0 ? (
           <div
             aria-hidden="true"
-            className="h-[230px] rounded-[20px] bg-[var(--skeleton-bg)] border border-[var(--border)] animate-pulse mb-4"
+            className="h-[230px] rounded-[20px] border border-[var(--border)] cq-shimmer mb-4"
           />
         ) : (
           <CategoryBanner
@@ -304,7 +404,7 @@ export function MenuSection({
 
       {isSearching && (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 bg-[var(--surface-2)] border border-[var(--border)] rounded-2xl px-4 py-2 mb-4 text-sm"
+          className="flex flex-wrap items-center justify-between gap-2 bg-[var(--surface-2)] border border-[var(--border)] rounded-2xl px-4 py-2 mb-4 text-sm cq-handoff-in"
           data-testid="search-results-banner"
         >
           <span className="font-bold text-[var(--text)] tabular-nums">
@@ -337,7 +437,7 @@ export function MenuSection({
       ) : (
         <div
           key={`grid-${isSearching ? 'search' : activeCategory}`}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 cq-handoff-in"
           data-testid="menu-grid"
         >
           {groupedCards.map((group, idx) => (
@@ -390,15 +490,13 @@ export function MenuSection({
                   <span className="text-[var(--price)] font-black text-[16px] tabular-nums whitespace-nowrap">
                     {formatRs(deal.price)}
                   </span>
-                  <button
-                    type="button"
+                  <ActionProgressButton
                     disabled={!deal.is_available}
-                    onClick={() => onQuickAddDeal?.(deal)}
-                    aria-label={`Add ${deal.name} to cart`}
-                    className="min-h-[44px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-                  >
-                    {deal.is_available ? '+ Add' : 'Khatam'}
-                  </button>
+                    onAction={() => onQuickAddDeal?.(deal)}
+                    ariaLabel={`Add ${deal.name} to cart`}
+                    idleContent={deal.is_available ? '+ Add' : 'Khatam'}
+                    className="min-h-[44px] min-w-[82px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:bg-[var(--surface-2)] disabled:text-[var(--muted)] text-white font-black px-[15px] py-[9px] rounded-[11px] text-[14px] cursor-pointer disabled:cursor-not-allowed whitespace-nowrap inline-flex items-center justify-center"
+                  />
                 </div>
 
                 <WhatsAppItemButton

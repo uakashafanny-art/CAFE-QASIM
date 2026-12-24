@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Phone, Printer, Search } from 'lucide-react';
+import { Phone, Printer, Search } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { SEED_SETTINGS } from '../../data/seedData';
@@ -46,9 +46,35 @@ export default function OrderSuccessPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex items-center justify-center p-4 transition-colors">
-      <div className="w-full max-w-md bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
-        <div className="w-16 h-16 rounded-full bg-[var(--success-soft)] text-[var(--success)] flex items-center justify-center mx-auto mb-4">
-          <CheckCircle2 className="w-9 h-9" />
+      <div className="w-full max-w-md bg-[var(--surface)] border border-[var(--border)] rounded-3xl p-6 sm:p-8 text-center shadow-2xl cq-handoff-in">
+        <div
+          className="w-16 h-16 rounded-full bg-[var(--success-soft)] text-[var(--success)] flex items-center justify-center mx-auto mb-4"
+          data-testid="success-checkmark"
+        >
+          <svg
+            viewBox="0 0 52 52"
+            className="w-11 h-11"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle
+              cx="26"
+              cy="26"
+              r="22"
+              stroke="currentColor"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              className="cq-circle-draw"
+            />
+            <path
+              d="M15.5 26.8 L22.5 33.8 L36.5 19.2"
+              stroke="currentColor"
+              strokeWidth="3.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="cq-check-draw"
+            />
+          </svg>
         </div>
 
         <h1 className="font-display text-2xl sm:text-3xl font-black text-[var(--text)]">

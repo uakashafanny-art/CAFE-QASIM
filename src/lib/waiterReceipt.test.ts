@@ -202,7 +202,7 @@ describe('waiterReceipt & customer receipt sharing', () => {
     assert.equal(model.items.length, 2);
     assert.equal(model.subtotalText, 'Rs 950');
     assert.equal(model.discountText, '-Rs 50');
-    assert.equal(model.deliveryText, 'Free (Rs 0)');
+    assert.equal(model.deliveryText, 'Rs 0');
     assert.equal(model.totalText, 'Rs 900');
     assert.equal(model.paymentText, 'Cash on Delivery (COD)');
     assert.equal(model.footer, 'Shukriya!');

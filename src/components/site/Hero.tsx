@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { HERO_IMAGE } from '../../data/seedData';
 import { formatRs } from '../../lib/format';
 import { getOrderRules } from '../../lib/orderRules';
+import { prefersReducedMotion } from '../../lib/motion';
 import {
   resolveHeroChips,
   resolveHeroImage,
@@ -14,11 +15,53 @@ interface HeroProps {
 }
 
 const ROTATING_WORDS = ['Garam', 'Taaza', 'Desi'];
+const SCRAMBLE_GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+function useHeadlineDecode(targetText: string): string {
+  const [display, setDisplay] = useState(targetText);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setDisplay(targetText);
+      return;
+    }
+
+    const upper = targetText.toUpperCase();
+    const totalFrames = 12;
+    let frame = 0;
+
+    const timer = window.setInterval(() => {
+      frame += 1;
+      const revealedCount = Math.floor((frame / totalFrames) * upper.length);
+      const next = upper
+        .split('')
+        .map((ch, idx) => {
+          if (ch === ' ') return ' ';
+          if (idx < revealedCount || frame >= totalFrames) return ch;
+          return SCRAMBLE_GLYPHS[(idx * 7 + frame * 3) % SCRAMBLE_GLYPHS.length];
+        })
+        .join('');
+      setDisplay(next);
+      if (frame >= totalFrames) {
+        window.clearInterval(timer);
+      }
+    }, 34);
+
+    return () => window.clearInterval(timer);
+  }, [targetText]);
+
+  return display;
+}
 
 export function Hero({ settings }: HeroProps) {
   const parts = settings.cafe_name.trim().split(/\s+/);
   const firstWord = parts[0] ?? 'CAFE';
   const restWords = parts.slice(1).join(' ') || 'QASIM';
+  const fullHeadline = `${firstWord.toUpperCase()} ${restWords.toUpperCase()}`;
+  const decodedHeadline = useHeadlineDecode(fullHeadline);
+  const decodedParts = decodedHeadline.split(' ');
+  const decodedFirst = decodedParts[0] ?? firstWord.toUpperCase();
+  const decodedRest = decodedParts.slice(1).join(' ') || restWords.toUpperCase();
 
   const resolvedSrc = resolveHeroImage(settings);
   const [imgFailed, setImgFailed] = useState(false);
@@ -29,13 +72,7 @@ export function Hero({ settings }: HeroProps) {
   }, [resolvedSrc]);
 
   useEffect(() => {
-    if (
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return;
-    }
+    if (prefersReducedMotion()) return;
     const t = window.setInterval(() => {
       setWordIdx((i) => (i + 1) % ROTATING_WORDS.length);
     }, 2800);
@@ -98,8 +135,13 @@ export function Hero({ settings }: HeroProps) {
           >
             {ROTATING_WORDS[wordIdx]} Khana • Sadiqabad
           </p>
-          <h1 className="font-display text-[36px] sm:text-[46px] font-black tracking-[1px] text-white [text-shadow:0_3px_14px_#000] leading-tight">
-            {firstWord.toUpperCase()} <span className="text-[#fb923c]">{restWords.toUpperCase()}</span>
+          <h1
+            aria-label={fullHeadline}
+            className="font-display text-[36px] sm:text-[46px] font-black tracking-[1px] text-white [text-shadow:0_3px_14px_#000] leading-tight"
+          >
+            <span aria-hidden="true">
+              {decodedFirst} <span className="text-[#fb923c]">{decodedRest}</span>
+            </span>
           </h1>
           <p className="text-[var(--hero-sub)] text-[13.5px] sm:text-[15px] mt-1 font-medium [text-shadow:0_2px_8px_rgba(0,0,0,0.9)]">
             {subtitle}

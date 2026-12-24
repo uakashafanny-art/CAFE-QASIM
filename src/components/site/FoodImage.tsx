@@ -73,7 +73,7 @@ export function FoodImage({
       {!loaded && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[var(--skeleton-bg)] animate-pulse"
+          className="absolute inset-0 cq-shimmer"
         />
       )}
       <img
@@ -87,7 +87,7 @@ export function FoodImage({
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
-        className={`${className} transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+        className={`${className} transition-opacity duration-300 ease-out ${loaded ? 'opacity-100' : 'opacity-0'}`}
       />
     </div>
   );

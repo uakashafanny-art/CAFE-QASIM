@@ -4,6 +4,7 @@ import { parseSizeVariant, type ProductSizeVariantOption } from '../../lib/custo
 import { formatRs } from '../../lib/format';
 import { getOrderRules } from '../../lib/orderRules';
 import type { Settings } from '../../types/db';
+import { ActionProgressButton } from '../ui/ActionProgressButton';
 import { FoodImage } from './FoodImage';
 import { WhatsAppItemButton } from './WhatsAppItemButton';
 
@@ -126,7 +127,7 @@ export function ItemModal({ product, settings, onClose, onAdd }: ItemModalProps)
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setSelectedVariantId(v.item.id)}
-                    className={`min-h-[48px] px-3 py-2 rounded-[13px] border-2 text-left transition-colors cursor-pointer tabular-nums ${
+                    className={`cq-btn-squash min-h-[48px] px-3 py-2 rounded-[13px] border-2 text-left transition-colors cursor-pointer tabular-nums ${
                       isSelected
                         ? 'bg-[var(--surface-2)] border-[var(--accent-strong)] text-[var(--nav-text)]'
                         : 'bg-[var(--input-bg)] border-[var(--border)] text-[var(--muted)] hover:border-[var(--accent-strong)]/50'
@@ -158,7 +159,7 @@ export function ItemModal({ product, settings, onClose, onAdd }: ItemModalProps)
               type="button"
               onClick={() => setQty((q) => Math.max(1, q - 1))}
               aria-label="Decrease quantity"
-              className="w-[46px] h-[46px] rounded-full bg-[var(--qty-bg)] hover:opacity-85 text-[var(--qty-text)] text-[24px] font-black cursor-pointer"
+              className="cq-btn-squash w-[46px] h-[46px] rounded-full bg-[var(--qty-bg)] hover:opacity-85 text-[var(--qty-text)] text-[24px] font-black cursor-pointer"
             >
               −
             </button>
@@ -167,7 +168,7 @@ export function ItemModal({ product, settings, onClose, onAdd }: ItemModalProps)
               type="button"
               onClick={() => setQty((q) => Math.min(50, q + 1))}
               aria-label="Increase quantity"
-              className="w-[46px] h-[46px] rounded-full bg-[var(--qty-bg)] hover:opacity-85 text-[var(--qty-text)] text-[24px] font-black cursor-pointer"
+              className="cq-btn-squash w-[46px] h-[46px] rounded-full bg-[var(--qty-bg)] hover:opacity-85 text-[var(--qty-text)] text-[24px] font-black cursor-pointer"
             >
               +
             </button>
@@ -180,16 +181,17 @@ export function ItemModal({ product, settings, onClose, onAdd }: ItemModalProps)
           )}
 
           <div className="space-y-2.5">
-            <button
-              type="button"
+            <ActionProgressButton
+              magnetic
               disabled={!activeProduct.is_available}
-              onClick={() => onAdd(activeProduct, qty)}
-              className="w-full min-h-[52px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-[17px] p-4 rounded-[15px] transition-colors cursor-pointer disabled:cursor-not-allowed"
-            >
-              {activeProduct.is_available
-                ? `Cart Mein Add Karein — ${formatRs(currentTotal)}`
-                : 'Abhi Khatam Hai'}
-            </button>
+              onAction={() => onAdd(activeProduct, qty)}
+              idleContent={
+                activeProduct.is_available
+                  ? `Cart Mein Add Karein — ${formatRs(currentTotal)}`
+                  : 'Abhi Khatam Hai'
+              }
+              className="w-full min-h-[52px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] disabled:opacity-50 text-white font-black text-[17px] p-4 rounded-[15px] cursor-pointer disabled:cursor-not-allowed inline-flex items-center justify-center"
+            />
 
             <WhatsAppItemButton
               variant="modal"
@@ -221,4 +223,3 @@ export function ItemModal({ product, settings, onClose, onAdd }: ItemModalProps)
     </div>
   );
 }
-

@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, RefreshCw, X } from 'lucide-react';
+import { prefersReducedMotion } from '../../lib/motion';
 import type { OrderStatus } from '../../types/db';
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
@@ -46,11 +47,14 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
 export function SkeletonCard() {
   return (
     <div className="bg-[var(--card)] rounded-[18px] overflow-hidden border border-[var(--border)] shadow-[var(--card-shadow)]">
-      <div className="h-32 bg-[var(--skeleton-bg)] animate-pulse" />
-      <div className="p-3 space-y-2">
-        <div className="h-4 w-3/4 bg-[var(--skeleton-bg)] rounded animate-pulse" />
-        <div className="h-3 w-full bg-[var(--skeleton-bg)] opacity-70 rounded animate-pulse" />
-        <div className="h-8 w-1/2 bg-[var(--skeleton-bg)] rounded animate-pulse" />
+      <div className="h-[154px] cq-shimmer" />
+      <div className="p-3 space-y-2.5">
+        <div className="h-4 w-3/4 rounded-md cq-shimmer" />
+        <div className="h-3 w-full rounded-md cq-shimmer opacity-75" />
+        <div className="flex items-center justify-between pt-1">
+          <div className="h-5 w-16 rounded-md cq-shimmer" />
+          <div className="h-9 w-20 rounded-[11px] cq-shimmer" />
+        </div>
       </div>
     </div>
   );
@@ -68,7 +72,7 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="text-center py-10 px-4 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-[var(--card-shadow)]">
+    <div className="text-center py-10 px-4 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-[var(--card-shadow)] cq-handoff-in">
       {icon && <div className="flex justify-center mb-3 text-[var(--muted)]">{icon}</div>}
       <p className="text-base font-bold text-[var(--text)]">{title}</p>
       {description && <p className="text-sm text-[var(--muted)] mt-1 max-w-md mx-auto">{description}</p>}
@@ -86,7 +90,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
         <button
           type="button"
           onClick={onRetry}
-          className="mt-3 inline-flex items-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-bold text-sm px-4 py-2 rounded-full transition-colors cursor-pointer"
+          className="mt-3 cq-btn-squash inline-flex items-center gap-2 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-bold text-sm px-4 py-2 rounded-full transition-colors cursor-pointer"
         >
           <RefreshCw className="w-4 h-4" />
           Dobara Koshish Karein
@@ -103,6 +107,7 @@ export function ConfirmDialog({
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   variant = 'danger',
+  holdToConfirm = false,
   children,
   onConfirm,
   onCancel,
@@ -114,19 +119,68 @@ export function ConfirmDialog({
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'primary';
+  holdToConfirm?: boolean;
   children?: React.ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
   loading?: boolean;
 }) {
+  const [holdProgress, setHoldProgress] = useState(0);
+  const [holding, setHolding] = useState(false);
+  const rafRef = useRef<number | null>(null);
+  const startRef = useRef<number>(0);
+  const confirmedRef = useRef(false);
+
+  const stopHold = () => {
+    setHolding(false);
+    setHoldProgress(0);
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  };
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      stopHold();
+      confirmedRef.current = false;
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCancel();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      stopHold();
+    };
   }, [open, onCancel]);
+
+  const startHold = () => {
+    if (!holdToConfirm || loading || confirmedRef.current) return;
+    if (prefersReducedMotion()) {
+      confirmedRef.current = true;
+      onConfirm();
+      return;
+    }
+    const holdDurationMs = 850;
+    setHolding(true);
+    startRef.current = performance.now();
+
+    const tick = (now: number) => {
+      const elapsed = now - startRef.current;
+      const pct = Math.min(1, elapsed / holdDurationMs);
+      setHoldProgress(pct);
+      if (pct >= 1) {
+        confirmedRef.current = true;
+        stopHold();
+        onConfirm();
+      } else {
+        rafRef.current = window.requestAnimationFrame(tick);
+      }
+    };
+    rafRef.current = window.requestAnimationFrame(tick);
+  };
 
   if (!open) return null;
 
@@ -158,26 +212,63 @@ export function ConfirmDialog({
         </div>
         <p className="text-sm text-[var(--soft)] mt-2 leading-relaxed">{message}</p>
         {children && <div className="mt-3">{children}</div>}
+        {holdToConfirm && (
+          <p className="text-[11px] font-bold text-[var(--muted)] mt-2">
+            Confirm karne ke liye button daba kar rakhein.
+          </p>
+        )}
         <div className="flex gap-3 mt-5 justify-end">
           <button
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="px-4 py-2.5 rounded-full text-sm font-bold bg-[var(--surface-2)] text-[var(--soft)] hover:opacity-90 border border-[var(--border)] cursor-pointer"
+            className="min-h-[44px] px-4 py-2.5 rounded-full text-sm font-bold bg-[var(--surface-2)] text-[var(--soft)] hover:opacity-90 border border-[var(--border)] cursor-pointer"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
-            onClick={onConfirm}
+            onClick={() => {
+              if (!holdToConfirm) onConfirm();
+            }}
+            onPointerDown={holdToConfirm ? startHold : undefined}
+            onPointerUp={holdToConfirm ? stopHold : undefined}
+            onPointerLeave={holdToConfirm ? stopHold : undefined}
+            onPointerCancel={holdToConfirm ? stopHold : undefined}
+            onKeyDown={
+              holdToConfirm
+                ? (e) => {
+                    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+                      e.preventDefault();
+                      startHold();
+                    }
+                  }
+                : undefined
+            }
+            onKeyUp={
+              holdToConfirm
+                ? (e) => {
+                    if (e.key === ' ' || e.key === 'Enter') stopHold();
+                  }
+                : undefined
+            }
             disabled={loading}
-            className={`px-5 py-2.5 rounded-full text-sm font-extrabold text-white cursor-pointer disabled:opacity-50 ${
+            className={`relative overflow-hidden min-h-[44px] px-5 py-2.5 rounded-full text-sm font-extrabold text-white cursor-pointer disabled:opacity-50 select-none ${
               variant === 'danger'
-                ? 'bg-[var(--danger)] hover:opacity-90'
+                ? 'bg-[var(--danger)] hover:opacity-95'
                 : 'bg-[var(--accent-strong)] hover:bg-[var(--accent)]'
             }`}
           >
-            {loading ? 'Wait...' : confirmLabel}
+            {holdToConfirm && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 bg-black/25 origin-left transition-none pointer-events-none"
+                style={{ transform: `scaleX(${holdProgress})` }}
+              />
+            )}
+            <span className="relative z-10">
+              {loading ? 'Wait...' : holding ? 'Daba kar rakhein...' : confirmLabel}
+            </span>
           </button>
         </div>
       </div>

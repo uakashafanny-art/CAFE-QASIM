@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MessageCircle, RotateCcw, ShoppingBag, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
@@ -13,8 +13,11 @@ import {
   type SavedOrderEntry,
 } from '../../lib/customerHelpers';
 import { formatRs } from '../../lib/format';
+import { prefersReducedMotion, useMagneticButton } from '../../lib/motion';
 import { evaluateOrderCart } from '../../lib/orderRules';
 import type { Settings } from '../../types/db';
+import { ActionProgressButton } from '../ui/ActionProgressButton';
+import { OdometerNumber } from '../ui/OdometerNumber';
 import { FoodImage } from './FoodImage';
 
 interface CartDrawerProps {
@@ -30,6 +33,40 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
   const { data: dealsData } = useDeals();
   const navigate = useNavigate();
   const [lastOrder, setLastOrder] = useState<SavedOrderEntry[]>([]);
+  const [removingKeys, setRemovingKeys] = useState<Record<string, boolean>>({});
+  const [swipeState, setSwipeState] = useState<{ key: string | null; x: number }>({
+    key: null,
+    x: 0,
+  });
+  const touchStartRef = useRef<{ key: string; x: number; y: number; swiping: boolean } | null>(null);
+  const removeTimersRef = useRef<number[]>([]);
+  const checkoutMagnetic = useMagneticButton<HTMLButtonElement>(4);
+
+  useEffect(() => {
+    return () => {
+      for (const t of removeTimersRef.current) {
+        window.clearTimeout(t);
+      }
+      removeTimersRef.current = [];
+    };
+  }, []);
+
+  const triggerRemoveItem = (key: string) => {
+    if (prefersReducedMotion()) {
+      removeItem(key);
+      return;
+    }
+    setRemovingKeys((prev) => ({ ...prev, [key]: true }));
+    const tid = window.setTimeout(() => {
+      removeItem(key);
+      setRemovingKeys((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }, 190);
+    removeTimersRef.current.push(tid);
+  };
 
   useEffect(() => {
     if (!menuLoading && menuData?.items && menuData.items.length > 0) {
@@ -213,59 +250,131 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
             </div>
 
             <div className="space-y-2.5 mb-2">
-              {items.map((item) => (
-                <div
-                  key={item.key}
-                  className="bg-[var(--citem-bg)] rounded-[15px] p-[10px] space-y-2"
-                >
-                  <div className="flex items-center gap-[11px]">
-                    <div className="w-[56px] h-[56px] rounded-[11px] overflow-hidden shrink-0">
-                      <FoodImage
-                        src={item.image_url}
-                        alt={item.name}
-                        width={56}
-                        height={56}
-                        className="w-[56px] h-[56px] object-cover block"
-                      />
+              {items.map((item) => {
+                const isRemoving = Boolean(removingKeys[item.key]);
+                const isSwiping = swipeState.key === item.key && swipeState.x < 0;
+                const swipeX = isSwiping ? swipeState.x : 0;
+                const revealRatio = Math.min(1, Math.abs(swipeX) / 85);
+
+                return (
+                  <div
+                    key={item.key}
+                    className={`relative rounded-[15px] overflow-hidden ${
+                      isRemoving ? 'cq-delete-collapse' : ''
+                    }`}
+                  >
+                    {/* Swipe-left red trash reveal layer (visible while dragging on touch devices) */}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-[var(--danger-soft)] border border-[var(--danger-border)] rounded-[15px] flex items-center justify-end pr-4 pointer-events-none"
+                      style={{ opacity: revealRatio }}
+                    >
+                      <span className="inline-flex items-center gap-1.5 text-[var(--danger-text)] font-black text-xs">
+                        <Trash2 className="w-4 h-4" />
+                        <span>Hatayein</span>
+                      </span>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <h4 className="text-[14.5px] font-bold text-[var(--text)] leading-snug line-clamp-2">
-                        {item.name}
-                      </h4>
-                      <div className="text-[var(--price)] text-[13.5px] font-extrabold tabular-nums mt-0.5">
-                        {formatRs(item.rate)} × {item.qty} = {formatRs(item.rate * item.qty)}
+
+                    <div
+                      onTouchStart={(e) => {
+                        const t = e.touches[0];
+                        if (!t) return;
+                        touchStartRef.current = {
+                          key: item.key,
+                          x: t.clientX,
+                          y: t.clientY,
+                          swiping: false,
+                        };
+                      }}
+                      onTouchMove={(e) => {
+                        const start = touchStartRef.current;
+                        const t = e.touches[0];
+                        if (!start || !t || start.key !== item.key) return;
+                        const dx = t.clientX - start.x;
+                        const dy = t.clientY - start.y;
+                        if (!start.swiping) {
+                          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2 && dx < 0) {
+                            start.swiping = true;
+                          } else if (Math.abs(dy) > 12) {
+                            touchStartRef.current = null;
+                            return;
+                          }
+                        }
+                        if (start.swiping) {
+                          const clamped = Math.max(-120, Math.min(0, dx));
+                          setSwipeState({ key: item.key, x: clamped });
+                        }
+                      }}
+                      onTouchEnd={() => {
+                        const start = touchStartRef.current;
+                        if (start?.swiping && swipeState.key === item.key && swipeState.x <= -85) {
+                          triggerRemoveItem(item.key);
+                        }
+                        touchStartRef.current = null;
+                        setSwipeState({ key: null, x: 0 });
+                      }}
+                      onTouchCancel={() => {
+                        touchStartRef.current = null;
+                        setSwipeState({ key: null, x: 0 });
+                      }}
+                      style={{
+                        transform: isSwiping ? `translateX(${swipeX}px)` : undefined,
+                        transition: isSwiping ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+                      }}
+                      className="relative bg-[var(--citem-bg)] rounded-[15px] p-[10px] space-y-2"
+                    >
+                      <div className="flex items-center gap-[11px]">
+                        <div className="w-[56px] h-[56px] rounded-[11px] overflow-hidden shrink-0">
+                          <FoodImage
+                            src={item.image_url}
+                            alt={item.name}
+                            width={56}
+                            height={56}
+                            className="w-[56px] h-[56px] object-cover block"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-[14.5px] font-bold text-[var(--text)] leading-snug line-clamp-2">
+                            {item.name}
+                          </h4>
+                          <div className="text-[var(--price)] text-[13.5px] font-extrabold tabular-nums mt-0.5">
+                            {formatRs(item.rate)} × {item.qty} = {formatRs(item.rate * item.qty)}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-[var(--border)]/60">
+                        <button
+                          type="button"
+                          onClick={() => triggerRemoveItem(item.key)}
+                          aria-label={`Remove ${item.name}`}
+                          className="cq-btn-squash min-w-[44px] min-h-[44px] rounded-full text-[var(--muted)] hover:text-[var(--danger)] cursor-pointer inline-flex items-center justify-center mr-auto"
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            item.qty <= 1 ? triggerRemoveItem(item.key) : setQty(item.key, item.qty - 1)
+                          }
+                          aria-label={`Decrease ${item.name} quantity`}
+                          className="cq-btn-squash min-w-[44px] min-h-[44px] rounded-full bg-[var(--qty-bg)] hover:opacity-85 text-[var(--qty-text)] text-[19px] font-black cursor-pointer inline-flex items-center justify-center"
+                        >
+                          −
+                        </button>
+                        <b className="w-7 text-center text-sm font-black tabular-nums">{item.qty}</b>
+                        <button
+                          type="button"
+                          onClick={() => setQty(item.key, item.qty + 1)}
+                          aria-label={`Increase ${item.name} quantity`}
+                          className="cq-btn-squash min-w-[44px] min-h-[44px] rounded-full bg-[var(--qty-bg)] hover:opacity-85 text-[var(--qty-text)] text-[19px] font-black cursor-pointer inline-flex items-center justify-center"
+                        >
+                          +
+                        </button>
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-[var(--border)]/60">
-                    <button
-                      type="button"
-                      onClick={() => removeItem(item.key)}
-                      aria-label={`Remove ${item.name}`}
-                      className="min-w-[44px] min-h-[44px] rounded-full text-[var(--muted)] hover:text-[var(--danger)] cursor-pointer inline-flex items-center justify-center mr-auto"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setQty(item.key, item.qty - 1)}
-                      aria-label={`Decrease ${item.name} quantity`}
-                      className="min-w-[44px] min-h-[44px] rounded-full bg-[var(--qty-bg)] hover:opacity-85 text-[var(--qty-text)] text-[19px] font-black cursor-pointer inline-flex items-center justify-center"
-                    >
-                      −
-                    </button>
-                    <b className="w-7 text-center text-sm font-black tabular-nums">{item.qty}</b>
-                    <button
-                      type="button"
-                      onClick={() => setQty(item.key, item.qty + 1)}
-                      aria-label={`Increase ${item.name} quantity`}
-                      className="min-w-[44px] min-h-[44px] rounded-full bg-[var(--qty-bg)] hover:opacity-85 text-[var(--qty-text)] text-[19px] font-black cursor-pointer inline-flex items-center justify-center"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
 
               {/* Saath mein? — Chai & Drinks upsells */}
               {upsellItems.length > 0 && (
@@ -297,9 +406,8 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
                             {formatRs(drink.rate)}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
+                        <ActionProgressButton
+                          onAction={() => {
                             addItem({
                               type: 'item',
                               id: drink.id,
@@ -309,11 +417,10 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
                             });
                             showToast(`${drink.name} cart mein add ho gaya`, 'success');
                           }}
-                          aria-label={`Add ${drink.name} to cart`}
+                          ariaLabel={`Add ${drink.name} to cart`}
+                          idleContent="+ Add"
                           className="min-h-[44px] px-3.5 rounded-[11px] bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-black text-xs cursor-pointer shrink-0 whitespace-nowrap"
-                        >
-                          + Add
-                        </button>
+                        />
                       </div>
                     ))}
                   </div>
@@ -324,7 +431,7 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
             <div className="border-t border-dashed border-[var(--dashed-border)] mt-1.5 pt-3 space-y-1.5 text-sm tabular-nums">
               <div className="flex justify-between text-[var(--soft)]">
                 <span>Subtotal</span>
-                <span>{formatRs(subtotal)}</span>
+                <OdometerNumber value={subtotal} prefix="Rs " />
               </div>
               <div className="flex justify-between text-[var(--soft)]">
                 <span>Delivery Fee</span>
@@ -332,7 +439,9 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
               </div>
               <div className="flex justify-between text-[19px] font-black text-[var(--text)] pt-2">
                 <span>Total (COD)</span>
-                <span className="text-[var(--price)]">{formatRs(total)}</span>
+                <span className="text-[var(--price)]">
+                  <OdometerNumber value={total} prefix="Rs " />
+                </span>
               </div>
               <p className="text-[11px] text-[var(--muted)] pb-1 leading-snug">
                 {orderEval.isDeliveryFreeOrConfirm
@@ -343,18 +452,26 @@ export function CartDrawer({ open, onClose, settings }: CartDrawerProps) {
 
             <div className="space-y-2.5">
               <button
+                ref={checkoutMagnetic.ref}
                 type="button"
                 disabled={belowMinOrder}
+                onPointerMove={checkoutMagnetic.onPointerMove}
+                onPointerLeave={checkoutMagnetic.onPointerLeave}
                 onClick={() => {
                   if (belowMinOrder) return;
                   onClose();
                   navigate('/checkout');
                 }}
-                className="w-full min-h-[52px] bg-[var(--success)] hover:bg-[var(--success-hover)] disabled:opacity-50 text-[var(--success-fg)] font-black text-[15.5px] px-4 py-3.5 rounded-[15px] transition-colors cursor-pointer disabled:cursor-not-allowed"
+                className="cq-btn-squash w-full min-h-[52px] bg-[var(--success)] hover:bg-[var(--success-hover)] disabled:opacity-50 text-[var(--success-fg)] font-black text-[15.5px] px-4 py-3.5 rounded-[15px] transition-[transform,background-color] duration-200 cursor-pointer disabled:cursor-not-allowed"
               >
-                {belowMinOrder
-                  ? `${formatRs(remaining)} Aur Add Karein (Min ${formatRs(minOrder)})`
-                  : `Order Karein (COD) — ${formatRs(total)}`}
+                {belowMinOrder ? (
+                  `${formatRs(remaining)} Aur Add Karein (Min ${formatRs(minOrder)})`
+                ) : (
+                  <span className="inline-flex items-center justify-center gap-1.5">
+                    <span>Order Karein (COD) —</span>
+                    <OdometerNumber value={total} prefix="Rs " />
+                  </span>
+                )}
               </button>
 
               {belowMinOrder ? (

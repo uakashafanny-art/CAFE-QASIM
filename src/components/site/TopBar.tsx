@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { useMagneticButton } from '../../lib/motion';
+import { OdometerNumber } from '../ui/OdometerNumber';
 import { ThemeToggleButton } from '../ui/ThemeToggleButton';
 
 interface TopBarProps {
@@ -16,6 +18,7 @@ export function TopBar({ cafeName, onOpenCart, showSectionNav = true }: TopBarPr
   const navigate = useNavigate();
   const isHome = location.pathname === '/';
   const [pop, setPop] = useState(false);
+  const cartMagnetic = useMagneticButton<HTMLButtonElement>(3);
   const parts = cafeName.trim().split(/\s+/);
   const firstWord = parts[0] ?? 'CAFE';
   const restWords = parts.slice(1).join(' ') || 'QASIM';
@@ -61,10 +64,13 @@ export function TopBar({ cafeName, onOpenCart, showSectionNav = true }: TopBarPr
             <ThemeToggleButton />
 
             <button
+              ref={cartMagnetic.ref}
               type="button"
               onClick={onOpenCart}
+              onPointerMove={cartMagnetic.onPointerMove}
+              onPointerLeave={cartMagnetic.onPointerLeave}
               aria-label={`Open cart with ${totalCount} items`}
-              className="min-h-[44px] inline-flex items-center gap-1 min-[400px]:gap-1.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-extrabold text-[13px] min-[400px]:text-[13.5px] sm:text-[15px] px-2.5 min-[400px]:px-3 sm:px-[14px] py-[7px] min-[400px]:py-[8px] sm:py-[9px] rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="cq-btn-squash min-h-[44px] inline-flex items-center gap-1 min-[400px]:gap-1.5 bg-[var(--accent-strong)] hover:bg-[var(--accent)] text-white font-extrabold text-[13px] min-[400px]:text-[13.5px] sm:text-[15px] px-2.5 min-[400px]:px-3 sm:px-[14px] py-[7px] min-[400px]:py-[8px] sm:py-[9px] rounded-full transition-[transform,background-color] duration-200 cursor-pointer whitespace-nowrap shrink-0"
             >
               <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
               <span>Cart</span>
@@ -73,7 +79,7 @@ export function TopBar({ cafeName, onOpenCart, showSectionNav = true }: TopBarPr
                   pop ? 'animate-badge-pop' : ''
                 }`}
               >
-                {totalCount}
+                <OdometerNumber value={totalCount} />
               </b>
             </button>
           </div>

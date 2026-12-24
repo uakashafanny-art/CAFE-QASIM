@@ -15,7 +15,7 @@ export function AdminOrderWhatsAppActions({
   compact = false,
   testIdPrefix = 'admin-wa',
 }: AdminOrderWhatsAppActionsProps) {
-  if (order.source === 'pos' || !order.customer_phone) {
+  if (String(order.source) === 'pos' || !order.customer_phone) {
     return null;
   }
 

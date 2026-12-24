@@ -1,9 +1,12 @@
 import { ShoppingCart } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { formatRs } from '../../lib/format';
+import { useMagneticButton } from '../../lib/motion';
+import { OdometerNumber } from '../ui/OdometerNumber';
 
 export function FloatingCartButton({ onOpenCart }: { onOpenCart: () => void }) {
   const { totalCount, subtotal } = useCart();
+  const desktopMagnetic = useMagneticButton<HTMLButtonElement>(4);
 
   if (totalCount === 0) return null;
 
@@ -17,12 +20,13 @@ export function FloatingCartButton({ onOpenCart }: { onOpenCart: () => void }) {
           type="button"
           onClick={onOpenCart}
           aria-label={`Open cart, ${totalCount} items, subtotal ${formatRs(subtotal)}`}
-          className="pointer-events-auto w-full min-h-[52px] inline-flex items-center justify-between gap-2 bg-[var(--success)] hover:bg-[var(--success-hover)] active:scale-[0.99] text-[var(--success-fg)] font-black text-[15px] px-4 py-3 rounded-2xl shadow-[var(--fab-shadow)] transition-transform cursor-pointer tabular-nums"
+          className="cq-btn-squash pointer-events-auto w-full min-h-[52px] inline-flex items-center justify-between gap-2 bg-[var(--success)] hover:bg-[var(--success-hover)] text-[var(--success-fg)] font-black text-[15px] px-4 py-3 rounded-2xl shadow-[var(--fab-shadow)] transition-transform cursor-pointer tabular-nums"
         >
           <span className="inline-flex items-center gap-2 min-w-0">
             <ShoppingCart className="w-5 h-5 shrink-0" aria-hidden="true" />
-            <span className="truncate">
-              {totalCount} items • {formatRs(subtotal)}
+            <span className="truncate inline-flex items-center gap-1">
+              <OdometerNumber value={totalCount} /> <span>items •</span>{' '}
+              <OdometerNumber value={subtotal} prefix="Rs " />
             </span>
           </span>
           <span className="shrink-0 bg-black/15 px-3 py-1 rounded-xl text-[13.5px] font-black whitespace-nowrap">
@@ -33,15 +37,20 @@ export function FloatingCartButton({ onOpenCart }: { onOpenCart: () => void }) {
 
       {/* Desktop floating cart pill */}
       <button
+        ref={desktopMagnetic.ref}
         type="button"
         onClick={onOpenCart}
+        onPointerMove={desktopMagnetic.onPointerMove}
+        onPointerLeave={desktopMagnetic.onPointerLeave}
         aria-label={`Open cart, ${totalCount} items, subtotal ${formatRs(subtotal)}`}
-        className="hidden sm:inline-flex fixed right-[18px] bottom-5 z-[60] min-h-[52px] items-center gap-2 bg-[var(--success)] hover:bg-[var(--success-hover)] text-[var(--success-fg)] font-black text-base px-5 py-[14px] rounded-full shadow-[var(--fab-shadow)] animate-fab-pulse transition-colors cursor-pointer tabular-nums"
+        className="cq-btn-squash hidden sm:inline-flex fixed right-[18px] bottom-5 z-[60] min-h-[52px] items-center gap-2 bg-[var(--success)] hover:bg-[var(--success-hover)] text-[var(--success-fg)] font-black text-base px-5 py-[14px] rounded-full shadow-[var(--fab-shadow)] animate-fab-pulse transition-[transform,background-color] duration-200 cursor-pointer tabular-nums"
       >
         <ShoppingCart className="w-5 h-5" aria-hidden="true" />
-        <span>{totalCount} items</span>
+        <span className="inline-flex items-center gap-1">
+          <OdometerNumber value={totalCount} /> <span>items</span>
+        </span>
         <span aria-hidden="true">•</span>
-        <span>{formatRs(subtotal)}</span>
+        <OdometerNumber value={subtotal} prefix="Rs " />
       </button>
     </>
   );

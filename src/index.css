@@ -542,6 +542,173 @@ html[data-theme="dark"] {
   animation: posShimmer 1.35s ease-in-out infinite;
 }
 
+/* ============================================================
+   Customer Micro-Interactions (GPU transform/opacity/clip-path)
+   ============================================================ */
+
+/* 1. Dark Mode Ink Wipe via View Transitions API */
+html.theme-wiping::view-transition-old(root),
+html.theme-wiping::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-wiping::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-wiping::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* 2. Skeleton directional shimmer & handoff */
+@keyframes cqShimmerSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.cq-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--skeleton-bg);
+}
+
+.cq-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.35) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: cqShimmerSweep 1.3s ease-in-out infinite;
+  will-change: transform;
+}
+
+html[data-theme="dark"] .cq-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
+  );
+}
+
+@keyframes cqHandoffIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cq-handoff-in {
+  animation: cqHandoffIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 3. Odometer rolling digit track */
+@keyframes cqDigitRoll {
+  from { transform: translateY(0); }
+  to { transform: translateY(var(--cq-odo-end, 0%)); }
+}
+
+.cq-odometer-track {
+  animation: cqDigitRoll 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+/* 4. Toast stack enter / exit */
+@keyframes cqToastIn {
+  from { opacity: 0; transform: translateY(-14px) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes cqToastOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-10px) scale(0.94); }
+}
+
+.cq-toast-in {
+  animation: cqToastIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cq-toast-out {
+  animation: cqToastOut 200ms ease-in forwards;
+}
+
+/* 5. Button / toggle squash & pop */
+.cq-btn-squash {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, opacity 180ms ease;
+}
+
+.cq-btn-squash:not(:disabled):active {
+  transform: scaleX(0.96) scaleY(0.92);
+}
+
+@keyframes cqPopIn {
+  0% { opacity: 0; transform: scale(0.75); }
+  65% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.cq-pop-in {
+  animation: cqPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 6. Order success circle & checkmark draw */
+@keyframes cqCircleDraw {
+  from { stroke-dashoffset: 166; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes cqCheckDraw {
+  from { stroke-dashoffset: 48; }
+  to { stroke-dashoffset: 0; }
+}
+
+.cq-circle-draw {
+  stroke-dasharray: 166;
+  stroke-dashoffset: 166;
+  animation: cqCircleDraw 480ms cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+
+.cq-check-draw {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: cqCheckDraw 320ms 240ms cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+
+/* 7. Cart item delete collapse */
+@keyframes cqDeleteCollapse {
+  0% { opacity: 1; transform: translateX(0) scale(1); }
+  100% { opacity: 0; transform: translateX(-28px) scale(0.94); }
+}
+
+.cq-delete-collapse {
+  animation: cqDeleteCollapse 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cq-shimmer::after,
+  .cq-handoff-in,
+  .cq-odometer-track,
+  .cq-toast-in,
+  .cq-toast-out,
+  .cq-pop-in,
+  .cq-circle-draw,
+  .cq-check-draw,
+  .cq-delete-collapse {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .cq-btn-squash,
+  .cq-btn-squash:not(:disabled):active {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
 /* Thermal Receipt Browser-Print Fallback — one 80mm portrait receipt */
 @media print {
   @page {
