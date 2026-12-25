@@ -78,16 +78,19 @@ export default function MenuManagePage() {
       if (Number.isNaN(numRate) || numRate < 0) throw new Error('Sahi rate likhein.');
 
       if (editing) {
-        await menuService.updateItem(editing.id, {
+        const patch: Partial<MenuItem> = {
           name: name.trim(),
-          category_id: categoryId,
           rate: numRate,
           badge: badge.trim() || null,
           description: description.trim() || null,
           image_url: imageUrl.trim() || null,
           is_available: isAvailable,
           is_active: isActive,
-        });
+        };
+        if (categoryId !== editing.category_id) {
+          patch.category_id = categoryId;
+        }
+        await menuService.updateItem(editing.id, patch);
       } else {
         await menuService.createItem({
           name: name.trim(),

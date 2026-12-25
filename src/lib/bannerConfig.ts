@@ -20,9 +20,15 @@ export const DEFAULT_BANNERS: Record<string, DefaultBannerConfig> = {
   },
   Nashta: {
     src: 'https://assets.mixkit.co/videos/4118/4118-720.mp4',
+    before: 'Subah Ka ',
+    highlight: 'Nashta',
+    after: ' — Channay, Anda, Halwa Puri',
+  },
+  Paratha: {
+    src: 'https://assets.mixkit.co/videos/4118/4118-720.mp4',
     before: 'Tawa Par ',
-    highlight: 'Flatbread',
-    after: ' — Aag Ke Saath Nashta',
+    highlight: 'Paratha',
+    after: ' — Garam Garam & Crispy',
   },
   Salan: {
     src: 'https://assets.mixkit.co/videos/3806/3806-720.mp4',
@@ -35,6 +41,12 @@ export const DEFAULT_BANNERS: Record<string, DefaultBannerConfig> = {
     before: 'Karahi ',
     highlight: 'Aag Par',
     after: ' — Chef Ke Haath Ka Kamal',
+  },
+  'Roti & Naan': {
+    src: 'https://assets.mixkit.co/videos/4118/4118-720.mp4',
+    before: 'Taza Tandoori ',
+    highlight: 'Roti & Naan',
+    after: ' — Garam Garam',
   },
   BBQ: {
     src: 'https://assets.mixkit.co/videos/2993/2993-720.mp4',

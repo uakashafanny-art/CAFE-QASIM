@@ -2,8 +2,10 @@ import type { Category } from '../types/db';
 
 const CANONICAL_SLUGS: Record<string, string> = {
   nashta: 'nashta',
+  paratha: 'paratha',
   salan: 'salan',
   karahi: 'karahi',
+  'roti & naan': 'roti-naan',
   bbq: 'bbq',
   'fast food': 'fast-food',
   'chai & drinks': 'chai-drinks',

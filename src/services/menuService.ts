@@ -5,17 +5,17 @@ import {
   markSupabaseReady,
   markSupabaseUnavailable,
 } from '../lib/supabaseClient';
+import { normalizeMenuCategoriesAndItems } from '../lib/categoryOrganization';
 import type { Category, MenuItem } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
 
 function getMockMenu(includeInactive: boolean): MenuData {
   const db = loadMockDb();
+  const normalized = normalizeMenuCategoriesAndItems(db.categories, db.menu_items);
   const categories = includeInactive
-    ? [...db.categories].sort((a, b) => a.sort_order - b.sort_order)
-    : db.categories.filter((c) => c.is_active).sort((a, b) => a.sort_order - b.sort_order);
-  const catMap = new Map(db.categories.map((c) => [c.id, c.name]));
-  const items = (includeInactive ? db.menu_items : db.menu_items.filter((i) => i.is_active))
-    .map((i) => ({ ...i, category_name: catMap.get(i.category_id) ?? i.category_name }))
+    ? normalized.categories
+    : normalized.categories.filter((c) => c.is_active);
+  const items = (includeInactive ? normalized.items : normalized.items.filter((i) => i.is_active))
     .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
   return { categories, items };
 }
@@ -79,9 +79,16 @@ export const menuService = {
 
     markSupabaseReady();
 
+    const normalized = normalizeMenuCategoriesAndItems(
+      (categories ?? []) as Category[],
+      mappedItems
+    );
+
     return {
-      categories: (categories ?? []) as Category[],
-      items: mappedItems,
+      categories: includeInactive
+        ? normalized.categories
+        : normalized.categories.filter((c) => c.is_active),
+      items: normalized.items,
     };
   },
 
@@ -157,7 +164,17 @@ export const menuService = {
       .eq('id', id)
       .select()
       .single();
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (
+        dbPatch.category_id !== undefined &&
+        /foreign key|menu_items_category_id_fkey/i.test(error.message)
+      ) {
+        throw new Error(
+          'Ye nayi category abhi Supabase database mein add nahi hui. Rate/naam change save ho sakta hai; category DB mein add karne ke liye SQL migration chalayein.'
+        );
+      }
+      throw new Error(error.message);
+    }
     return data as MenuItem;
   },
 

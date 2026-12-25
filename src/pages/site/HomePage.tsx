@@ -258,17 +258,17 @@ export default function HomePage() {
             </div>
 
             {menuLoading && categoryCards.length === 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                {Array.from({ length: 6 }).map((_, idx) => (
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-2.5">
+                {Array.from({ length: 8 }).map((_, idx) => (
                   <div
                     key={`home-cat-skel-${idx}`}
-                    className="h-[100px] sm:h-[120px] rounded-[15px] border border-[var(--border)] cq-shimmer"
+                    className="h-[88px] sm:h-[112px] rounded-[15px] border border-[var(--border)] cq-shimmer"
                   />
                 ))}
               </div>
             ) : (
               <div
-                className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 cq-handoff-in"
+                className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-2.5 cq-handoff-in"
                 data-testid="home-category-grid"
               >
                 {categoryCards.map((cat) => (

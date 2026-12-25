@@ -14,9 +14,11 @@ import { getPktToday, getPktDateDaysAgo } from '../lib/format';
 export const HERO_IMAGE = '/images/hero.jpg';
 
 export const CATEGORY_IMAGES: Record<string, string> = {
-  Nashta: '/images/menu/item-1-aloo-paratha.jpg',
+  Nashta: '/images/menu/item-7-halwa-puri-nashta.jpg',
+  Paratha: '/images/menu/item-1-aloo-paratha.jpg',
   Salan: '/images/menu/item-26-chicken-biryani.jpg',
   Karahi: '/images/menu/item-27-chicken-karahi-half.jpg',
+  'Roti & Naan': '/images/menu/item-33-tandoori-naan.jpg',
   BBQ: '/images/menu/item-42-bbq-platter.jpg',
   'Fast Food': '/images/menu/item-44-zinger-burger.jpg',
   'Chai & Drinks': '/images/chai.jpg',
@@ -48,25 +50,27 @@ export const SEED_SETTINGS: Settings = {
 
 export const SEED_CATEGORIES: Category[] = [
   { id: 1, name: 'Nashta', sort_order: 1, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
-  { id: 2, name: 'Salan', sort_order: 2, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
-  { id: 3, name: 'Karahi', sort_order: 3, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
-  { id: 4, name: 'BBQ', sort_order: 4, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
-  { id: 5, name: 'Fast Food', sort_order: 5, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
-  { id: 6, name: 'Chai & Drinks', sort_order: 6, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 7, name: 'Paratha', sort_order: 2, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 2, name: 'Salan', sort_order: 3, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 3, name: 'Karahi', sort_order: 4, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 8, name: 'Roti & Naan', sort_order: 5, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 4, name: 'BBQ', sort_order: 6, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 5, name: 'Fast Food', sort_order: 7, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
+  { id: 6, name: 'Chai & Drinks', sort_order: 8, is_active: true, banner_type: 'default', banner_video_url: null, banner_poster_url: null, banner_image_url: null, banner_caption: null },
 ];
 
 type RawMenuSeed = [number, string, string, number, string | null, string];
 
 const RAW_MENU: RawMenuSeed[] = [
-  [1, 'Aloo Paratha', 'Nashta', 120, 'Bestseller', 'Garam garam aloo paratha, makhan aur raita ke saath'],
-  [2, 'Chicken Paratha', 'Nashta', 220, 'Special', 'Chicken bhara hua paratha, chatni ke saath'],
-  [3, 'Sada Paratha', 'Nashta', 80, null, 'Desi ghee sada paratha'],
+  [1, 'Aloo Paratha', 'Paratha', 120, 'Bestseller', 'Garam garam aloo paratha, makhan aur raita ke saath'],
+  [2, 'Chicken Paratha', 'Paratha', 220, 'Special', 'Chicken bhara hua paratha, chatni ke saath'],
+  [3, 'Sada Paratha', 'Paratha', 80, null, 'Desi ghee sada paratha'],
   [4, 'Desi Omelette', 'Nashta', 120, null, 'Masala omelette, hari mirch aur dhania'],
   [5, 'Fry Egg (Half Fry)', 'Nashta', 100, null, 'Half fry anda, namak kali mirch'],
   [6, 'Channay Plate', 'Nashta', 150, null, 'Nashta channay, naan ke saath'],
   [7, 'Halwa Puri Nashta', 'Nashta', 250, 'Special', 'Halwa, puri, channay aur aloo bhaji'],
   [8, 'Doodh Patti + Paratha', 'Nashta', 180, null, 'Doodh patti chai aur sada paratha combo'],
-  [9, 'Qeema Paratha', 'Nashta', 250, null, 'Qeema bhara paratha, raita ke saath'],
+  [9, 'Qeema Paratha', 'Paratha', 250, null, 'Qeema bhara paratha, raita ke saath'],
   [10, 'Chicken Salan (Half Plate)', 'Salan', 250, null, 'Chicken Salan half plate, garam garam roti/naan ke saath'],
   [11, 'Chicken Salan (Full Plate)', 'Salan', 450, null, 'Chicken Salan full plate, family ke liye best'],
   [12, 'Daal Fry Tarka (Half Plate)', 'Salan', 150, null, 'Daal Fry Tarka half plate, garam garam roti/naan ke saath'],
@@ -90,8 +94,8 @@ const RAW_MENU: RawMenuSeed[] = [
   [30, 'Mutton Karahi (Full)', 'Karahi', 3100, 'Special', 'Naram mutton, khaas masala, koylon wali khushboo'],
   [31, 'White Chicken Karahi', 'Karahi', 1100, null, 'Creamy white karahi, halka masala, bachon ko bhi pasand'],
   [32, 'Chicken Handi', 'Karahi', 950, null, 'Mitti ki handi mein creamy chicken'],
-  [33, 'Tandoori Naan', 'Karahi', 60, null, 'Garam tandoori naan, karahi ke saath best'],
-  [34, 'Roti', 'Karahi', 30, null, 'Taza phulka roti'],
+  [33, 'Tandoori Naan', 'Roti & Naan', 60, null, 'Garam tandoori naan, karahi ke saath best'],
+  [34, 'Roti', 'Roti & Naan', 30, null, 'Taza phulka roti'],
   [35, 'Chicken Seekh Kebab', 'BBQ', 450, 'Bestseller', 'Koylon par bhune chicken seekh kebab (4 pc)'],
   [36, 'Beef Seekh Kebab', 'BBQ', 550, null, 'Juicy beef seekh kebab (4 pc)'],
   [37, 'Chicken Tikka Leg', 'BBQ', 350, null, 'Masala tikka leg piece, raita ke saath'],

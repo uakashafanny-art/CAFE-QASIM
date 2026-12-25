@@ -24,8 +24,8 @@ test('normalizeBannerType maps legacy scene and invalid values to default', () =
   assert.equal(normalizeBannerType('unknown'), 'default');
 });
 
-test('DEFAULT_BANNERS covers Sab and all 6 categories with mp4 sources', () => {
-  const keys = ['Sab', 'Nashta', 'Salan', 'Karahi', 'BBQ', 'Fast Food', 'Chai & Drinks'];
+test('DEFAULT_BANNERS covers Sab and all 8 categories with mp4 sources', () => {
+  const keys = ['Sab', 'Nashta', 'Paratha', 'Salan', 'Karahi', 'Roti & Naan', 'BBQ', 'Fast Food', 'Chai & Drinks'];
   for (const key of keys) {
     const entry = getDefaultBanner(key);
     assert.ok(entry.src.endsWith('.mp4'), `Expected mp4 for ${key}`);

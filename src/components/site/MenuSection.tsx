@@ -532,7 +532,7 @@ export function MenuSection({
       ) : isOverviewHub ? (
         /* Dedicated Menu Overview (/menu): Category cards + Bestsellers strip for minimal scroll */
         <div className="space-y-5 cq-handoff-in" data-testid="menu-category-hub">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3">
             {categorySummaries.map(({ category, count, minPrice, image, path }) => (
               <Link
                 key={category.id}

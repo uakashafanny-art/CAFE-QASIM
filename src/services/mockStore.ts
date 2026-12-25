@@ -8,6 +8,7 @@ import {
   createSeedOrders,
 } from '../data/seedData';
 import { normalizeBannerType } from '../lib/bannerConfig';
+import { normalizeMenuCategoriesAndItems } from '../lib/categoryOrganization';
 import type {
   CashClosing,
   Category,
@@ -50,22 +51,26 @@ const seedItemImageMap = new Map(SEED_MENU_ITEMS.map((i) => [i.id, i.image_url])
 const seedDealImageMap = new Map(SEED_DEALS.map((d) => [d.id, d.image_url]));
 
 function migrateMockDb(state: MockDatabaseState): MockDatabaseState {
+  const rawCategories = (state.categories ?? SEED_CATEGORIES).map((c) => ({
+    ...c,
+    banner_type: normalizeBannerType(c.banner_type),
+  }));
+  const rawItems = (state.menu_items ?? SEED_MENU_ITEMS).map((item) => {
+    if (!item.image_url || item.image_url.startsWith('/src/assets/images/')) {
+      return { ...item, image_url: seedItemImageMap.get(item.id) ?? item.image_url };
+    }
+    return item;
+  });
+  const normalized = normalizeMenuCategoriesAndItems(rawCategories, rawItems);
+
   return {
     ...state,
     settings: {
       ...state.settings,
       all_banner_type: normalizeBannerType(state.settings?.all_banner_type),
     },
-    categories: (state.categories ?? SEED_CATEGORIES).map((c) => ({
-      ...c,
-      banner_type: normalizeBannerType(c.banner_type),
-    })),
-    menu_items: (state.menu_items ?? SEED_MENU_ITEMS).map((item) => {
-      if (!item.image_url || item.image_url.startsWith('/src/assets/images/')) {
-        return { ...item, image_url: seedItemImageMap.get(item.id) ?? item.image_url };
-      }
-      return item;
-    }),
+    categories: normalized.categories,
+    menu_items: normalized.items,
     deals: (state.deals ?? SEED_DEALS).map((deal) => {
       if (!deal.image_url || deal.image_url.startsWith('/src/assets/images/')) {
         return { ...deal, image_url: seedDealImageMap.get(deal.id) ?? deal.image_url };
