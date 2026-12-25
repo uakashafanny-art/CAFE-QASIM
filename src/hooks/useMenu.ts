@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { normalizeMenuCategoriesAndItems } from '../lib/categoryOrganization';
+import { isSupabaseConfigured } from '../lib/supabaseClient';
 import { dealsService } from '../services/dealsService';
 import { menuService, type MenuData } from '../services/menuService';
 import { settingsService } from '../services/settingsService';
@@ -20,7 +22,16 @@ function readMenuCache(): MenuData | undefined {
       parsed.categories.length > 0 &&
       parsed.items.length > 0
     ) {
-      return { categories: parsed.categories, items: parsed.items };
+      // Never serve mock/seed cache when Supabase is configured for live data
+      if (isSupabaseConfigured && parsed.source === 'mock') {
+        return undefined;
+      }
+      const normalized = normalizeMenuCategoriesAndItems(parsed.categories, parsed.items);
+      return {
+        categories: normalized.categories.filter((c) => c.is_active),
+        items: normalized.items,
+        source: parsed.source,
+      };
     }
   } catch {
     // ignore storage errors
@@ -31,6 +42,8 @@ function readMenuCache(): MenuData | undefined {
 function writeMenuCache(data: MenuData): void {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
+    // Never poison the live menu cache with seed/mock fallback rates
+    if (isSupabaseConfigured && data.source === 'mock') return;
     if (data.categories.length > 0 && data.items.length > 0) {
       window.localStorage.setItem(MENU_CACHE_KEY, JSON.stringify(data));
     }

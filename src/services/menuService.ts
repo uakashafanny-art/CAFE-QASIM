@@ -1,13 +1,32 @@
 import {
   getReadySupabase,
-  getSupabaseForDirectQuery,
   isSupabaseSchemaMissingError,
   markSupabaseReady,
   markSupabaseUnavailable,
+  supabase,
 } from '../lib/supabaseClient';
 import { normalizeMenuCategoriesAndItems } from '../lib/categoryOrganization';
 import type { Category, MenuItem } from '../types/db';
 import { loadMockDb, updateMockDb } from './mockStore';
+
+export interface MenuData {
+  categories: Category[];
+  items: MenuItem[];
+  source?: 'supabase' | 'mock';
+}
+
+interface QueryResult {
+  data: unknown[] | null;
+  error: { message: string; code?: string; details?: string; status?: number } | null;
+}
+
+export interface MenuQueryClientLike {
+  from: (table: string) => {
+    select: (columns: string) => {
+      order: (column: string, opts?: { ascending?: boolean }) => any;
+    };
+  };
+}
 
 function getMockMenu(includeInactive: boolean): MenuData {
   const db = loadMockDb();
@@ -17,79 +36,139 @@ function getMockMenu(includeInactive: boolean): MenuData {
     : normalized.categories.filter((c) => c.is_active);
   const items = (includeInactive ? normalized.items : normalized.items.filter((i) => i.is_active))
     .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
-  return { categories, items };
+  return { categories, items, source: 'mock' };
 }
 
-export interface MenuData {
-  categories: Category[];
-  items: MenuItem[];
+function mapDbMenuItemRow(row: Record<string, unknown>, catNameById: Map<number, string>): MenuItem {
+  const categoryId = Number(row.category_id);
+  const joinedName =
+    row.categories && typeof row.categories === 'object'
+      ? String((row.categories as { name?: string }).name ?? '').trim()
+      : '';
+  const fallbackName = catNameById.get(categoryId) ?? '';
+
+  return {
+    id: Number(row.id),
+    category_id: categoryId,
+    category_name: joinedName || fallbackName || undefined,
+    name: String(row.name),
+    description: row.description ? String(row.description) : null,
+    rate: Number(row.rate),
+    badge: row.badge ? String(row.badge) : null,
+    image_url: row.image_url ? String(row.image_url) : null,
+    is_available: row.is_available === undefined || row.is_available === null ? true : Boolean(row.is_available),
+    is_active: row.is_active === undefined || row.is_active === null ? true : Boolean(row.is_active),
+    sort_order: Number(row.sort_order ?? 0),
+    created_at: row.created_at ? String(row.created_at) : undefined,
+    updated_at: row.updated_at ? String(row.updated_at) : undefined,
+  };
 }
 
-export const menuService = {
-  async getMenu(includeInactive = false): Promise<MenuData> {
-    const client = getSupabaseForDirectQuery();
-    if (!client) {
-      return getMockMenu(includeInactive);
-    }
+/**
+ * Resilient Supabase menu fetcher:
+ * - Queries `categories` and `menu_items` independently so a missing/errored category row
+ *   never discards real live DB `menu_items` (or falls back to seed rates).
+ * - If the `categories(name)` embedded join fails, retries `select('*')` directly on `menu_items`.
+ * - Preserves every DB item's exact `id`, `name`, `rate`, description, and availability;
+ *   only normalizes category assignment (`paratha -> Paratha`, `roti/naan -> Roti & Naan`, `tikka -> BBQ`).
+ */
+export async function fetchMenuFromSupabase(
+  client: MenuQueryClientLike,
+  includeInactive = false
+): Promise<{ data: MenuData | null; schemaMissing: boolean; errorMessage: string | null }> {
+  let catQuery = client.from('categories').select('*').order('sort_order', { ascending: true });
+  let itemQuery = client
+    .from('menu_items')
+    .select('*, categories(name)')
+    .order('sort_order', { ascending: true })
+    .order('id', { ascending: true });
 
-    let catQuery = client.from('categories').select('*').order('sort_order', { ascending: true });
-    let itemQuery = client
+  if (!includeInactive) {
+    catQuery = catQuery.eq('is_active', true);
+    itemQuery = itemQuery.eq('is_active', true);
+  }
+
+  let [catRes, itemRes] = (await Promise.all([catQuery, itemQuery])) as [QueryResult, QueryResult];
+
+  // Fallback: if embedded join `categories(name)` failed, query `menu_items` flat without the join
+  if (itemRes.error) {
+    let flatItemQuery = client
       .from('menu_items')
-      .select('*, categories(name)')
+      .select('*')
       .order('sort_order', { ascending: true })
       .order('id', { ascending: true });
-
     if (!includeInactive) {
-      catQuery = catQuery.eq('is_active', true);
-      itemQuery = itemQuery.eq('is_active', true);
+      flatItemQuery = flatItemQuery.eq('is_active', true);
     }
-
-    const [{ data: categories, error: catErr }, { data: items, error: itemErr }] = await Promise.all([
-      catQuery,
-      itemQuery,
-    ]);
-
-    if (catErr || itemErr) {
-      const err = catErr ?? itemErr;
-      if (isSupabaseSchemaMissingError(err)) {
-        markSupabaseUnavailable();
-        return getMockMenu(includeInactive);
-      }
-      throw new Error(err!.message);
+    const retryRes = (await flatItemQuery) as QueryResult;
+    if (!retryRes.error) {
+      itemRes = retryRes;
     }
+  }
 
-    const mappedItems: MenuItem[] = (items ?? []).map((row: Record<string, unknown>) => ({
-      id: Number(row.id),
-      category_id: Number(row.category_id),
-      category_name:
-        row.categories && typeof row.categories === 'object'
-          ? String((row.categories as { name?: string }).name ?? '')
-          : undefined,
-      name: String(row.name),
-      description: row.description ? String(row.description) : null,
-      rate: Number(row.rate),
-      badge: row.badge ? String(row.badge) : null,
-      image_url: row.image_url ? String(row.image_url) : null,
-      is_available: Boolean(row.is_available),
-      is_active: Boolean(row.is_active),
-      sort_order: Number(row.sort_order ?? 0),
-      created_at: row.created_at ? String(row.created_at) : undefined,
-      updated_at: row.updated_at ? String(row.updated_at) : undefined,
-    }));
-
-    markSupabaseReady();
-
-    const normalized = normalizeMenuCategoriesAndItems(
-      (categories ?? []) as Category[],
-      mappedItems
-    );
-
+  // Only treat menu as unreachable/missing when `menu_items` itself fails
+  if (itemRes.error) {
+    const schemaMissing = isSupabaseSchemaMissingError(itemRes.error);
     return {
+      data: null,
+      schemaMissing,
+      errorMessage: itemRes.error.message,
+    };
+  }
+
+  const rawCategories = catRes.error ? [] : ((catRes.data ?? []) as Category[]);
+  const catNameById = new Map<number, string>(
+    rawCategories.map((c) => [Number(c.id), String(c.name ?? '').trim()])
+  );
+
+  const mappedItems: MenuItem[] = (itemRes.data ?? []).map((row) =>
+    mapDbMenuItemRow(row as Record<string, unknown>, catNameById)
+  );
+
+  // If DB returned zero items AND categories query failed with missing schema, signal fallback
+  if (mappedItems.length === 0 && catRes.error && isSupabaseSchemaMissingError(catRes.error)) {
+    return {
+      data: null,
+      schemaMissing: true,
+      errorMessage: catRes.error.message,
+    };
+  }
+
+  const normalized = normalizeMenuCategoriesAndItems(rawCategories, mappedItems);
+
+  return {
+    data: {
       categories: includeInactive
         ? normalized.categories
         : normalized.categories.filter((c) => c.is_active),
       items: normalized.items,
-    };
+      source: 'supabase',
+    },
+    schemaMissing: false,
+    errorMessage: null,
+  };
+}
+
+export const menuService = {
+  async getMenu(includeInactive = false): Promise<MenuData> {
+    // Only use seed/mock data when Supabase env vars are genuinely absent.
+    // Do NOT block menu reads just because an unrelated table (e.g. settings/deals) returned 404.
+    if (!supabase) {
+      return getMockMenu(includeInactive);
+    }
+
+    const res = await fetchMenuFromSupabase(supabase as unknown as MenuQueryClientLike, includeInactive);
+    if (res.data) {
+      markSupabaseReady();
+      return res.data;
+    }
+
+    if (res.schemaMissing) {
+      markSupabaseUnavailable();
+      return getMockMenu(includeInactive);
+    }
+
+    throw new Error(res.errorMessage ?? 'Menu load nahi ho saka');
   },
 
   async createItem(input: Omit<MenuItem, 'id' | 'created_at' | 'updated_at'>): Promise<MenuItem> {

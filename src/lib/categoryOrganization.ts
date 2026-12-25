@@ -2,6 +2,7 @@ import type { Category, MenuItem } from '../types/db';
 
 export const PARATHA_CATEGORY_NAME = 'Paratha';
 export const ROTI_NAAN_CATEGORY_NAME = 'Roti & Naan';
+export const BBQ_CATEGORY_NAME = 'BBQ';
 
 const PREFERRED_SORT_ORDER: Record<string, number> = {
   nashta: 1,
@@ -44,12 +45,28 @@ export function isRotiOrNaanItem(name: string): boolean {
   return /\b(roti|rotian|naan|nan|phulka|chapati|kulcha|khameeri)\b/.test(lower);
 }
 
+/**
+ * Matches standalone tikka items (e.g. Chicken Tikka, Chicken Tikka Leg, Malai Tikka, Tikka Boti)
+ * while leaving fast-food dishes like "Chicken Tikka Pizza (M)", wraps, or burgers in Fast Food.
+ */
+export function isStandaloneTikkaItem(name: string): boolean {
+  const lower = normalizeKey(name);
+  if (!lower || isComboItemName(lower)) return false;
+  if (/\b(pizza|burger|shawarma|roll|wrap|parath[ae]s?|sandwich|fries|pasta)\b/.test(lower)) {
+    return false;
+  }
+  return /\btikka\b/.test(lower);
+}
+
 export function getTargetCategoryNameForItem(item: Pick<MenuItem, 'name' | 'category_name'>): string | null {
   if (isStandaloneParathaItem(item.name)) {
     return PARATHA_CATEGORY_NAME;
   }
   if (isRotiOrNaanItem(item.name)) {
     return ROTI_NAAN_CATEGORY_NAME;
+  }
+  if (isStandaloneTikkaItem(item.name)) {
+    return BBQ_CATEGORY_NAME;
   }
   return null;
 }
@@ -76,8 +93,9 @@ function makeFallbackCategory(id: number, name: string, sortOrder: number): Cate
 }
 
 /**
- * Ensures "Paratha" and "Roti & Naan" categories exist and reassigns matching standalone
- * items into them without altering item IDs, names, rates, descriptions, deals, or status.
+ * Ensures "Paratha" and "Roti & Naan" (and "BBQ" if any tikka items exist without a BBQ row)
+ * appear in `categories`, and reassigns matching standalone items into them without altering
+ * item IDs, names, rates, descriptions, deals, or status.
  *
  * Works identically for:
  * - Local mock DB migrations (`localStorage`)
@@ -90,11 +108,31 @@ export function normalizeMenuCategoriesAndItems(
   const categories: Category[] = rawCategories.map((c) => ({ ...c }));
   const virtualCategoryIds = new Set<number>();
 
+  // If categories query failed or returned empty while DB items exist, infer categories from items
+  if (categories.length === 0 && rawItems.length > 0) {
+    const inferred = new Map<number, string>();
+    for (const item of rawItems) {
+      const name = (item.category_name ?? '').trim();
+      if (name && !inferred.has(item.category_id)) {
+        inferred.set(item.category_id, name);
+      }
+    }
+    let idx = 1;
+    for (const [id, name] of inferred.entries()) {
+      const sortOrder = PREFERRED_SORT_ORDER[normalizeKey(name)] ?? 100 + idx;
+      categories.push(makeFallbackCategory(id, name, sortOrder));
+      virtualCategoryIds.add(id);
+      idx += 1;
+    }
+  }
+
   let parathaCat = categories.find((c) => normalizeKey(c.name) === normalizeKey(PARATHA_CATEGORY_NAME));
   let rotiNaanCat = categories.find((c) => normalizeKey(c.name) === normalizeKey(ROTI_NAAN_CATEGORY_NAME));
+  let bbqCat = categories.find((c) => normalizeKey(c.name) === normalizeKey(BBQ_CATEGORY_NAME));
 
   const hasParathaItem = rawItems.some((it) => isStandaloneParathaItem(it.name));
   const hasRotiNaanItem = rawItems.some((it) => isRotiOrNaanItem(it.name));
+  const hasTikkaItem = rawItems.some((it) => isStandaloneTikkaItem(it.name));
 
   // Always ensure Paratha and Roti & Naan appear on live sites even if DB only has the old 6 categories
   if (!parathaCat && (hasParathaItem || categories.length > 0)) {
@@ -108,6 +146,13 @@ export function normalizeMenuCategoriesAndItems(
     const id = pickCategoryId(categories, 8);
     rotiNaanCat = makeFallbackCategory(id, ROTI_NAAN_CATEGORY_NAME, PREFERRED_SORT_ORDER['roti & naan']);
     categories.push(rotiNaanCat);
+    virtualCategoryIds.add(id);
+  }
+
+  if (!bbqCat && hasTikkaItem) {
+    const id = pickCategoryId(categories, 4);
+    bbqCat = makeFallbackCategory(id, BBQ_CATEGORY_NAME, PREFERRED_SORT_ORDER.bbq);
+    categories.push(bbqCat);
     virtualCategoryIds.add(id);
   }
 

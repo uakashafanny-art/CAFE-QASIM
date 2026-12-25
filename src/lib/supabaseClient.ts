@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const hasImportMetaEnv = typeof import.meta !== 'undefined' && Boolean(import.meta.env);
+const url = hasImportMetaEnv ? (import.meta.env.VITE_SUPABASE_URL as string | undefined) : undefined;
+const key = hasImportMetaEnv ? (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) : undefined;
 
 export const isSupabaseConfigured = Boolean(url && key && url.trim() !== '' && key.trim() !== '');
 

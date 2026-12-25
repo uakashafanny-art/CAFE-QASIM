@@ -126,10 +126,13 @@ test('normalizeMenuCategoriesAndItems upgrades legacy 6-category DB snapshot wit
     { id: 1, category_id: 1, category_name: 'Nashta', name: 'Aloo Paratha', description: null, rate: 150, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 1 },
     { id: 2, category_id: 5, category_name: 'Fast Food', name: 'Chicken Cheese Paratha', description: null, rate: 250, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 2 },
     { id: 8, category_id: 1, category_name: 'Nashta', name: 'Doodh Patti + Paratha', description: null, rate: 200, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 3 },
-    { id: 10, category_id: 2, category_name: 'Salan', name: 'Chicken Salan (Half Plate)', description: 'Served with roti/naan', rate: 250, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 4 },
-    { id: 33, category_id: 3, category_name: 'Karahi', name: 'Tandoori Naan', description: null, rate: 60, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 5 },
-    { id: 34, category_id: 3, category_name: 'Karahi', name: 'Garlic Naan', description: null, rate: 90, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 6 },
-    { id: 44, category_id: 5, category_name: 'Fast Food', name: 'Zinger Burger', description: null, rate: 450, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 7 },
+    { id: 9, category_id: 1, category_name: 'Nashta', name: 'Qeema Paratha', description: null, rate: 300, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 4 },
+    { id: 10, category_id: 2, category_name: 'Salan', name: 'Chicken Salan (Half Plate)', description: 'Served with roti/naan', rate: 250, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 5 },
+    { id: 33, category_id: 3, category_name: 'Karahi', name: 'Tandoori Naan', description: null, rate: 60, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 6 },
+    { id: 34, category_id: 3, category_name: 'Karahi', name: 'Garlic Naan', description: null, rate: 90, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 7 },
+    { id: 37, category_id: 5, category_name: 'Fast Food', name: 'Chicken Tikka', description: null, rate: 350, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 8 },
+    { id: 44, category_id: 5, category_name: 'Fast Food', name: 'Zinger Burger', description: null, rate: 450, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 9 },
+    { id: 47, category_id: 5, category_name: 'Fast Food', name: 'Chicken Tikka Pizza (M)', description: null, rate: 999, badge: null, image_url: null, is_available: true, is_active: true, sort_order: 10 },
   ];
 
   const res = normalizeMenuCategoriesAndItems(legacyCategories, legacyItems);
@@ -142,9 +145,15 @@ test('normalizeMenuCategoriesAndItems upgrades legacy 6-category DB snapshot wit
   assert.equal(byId.get(2)?.category_name, 'Paratha');
   assert.equal(byId.get(2)?.rate, 250);
   assert.equal(byId.get(8)?.category_name, 'Nashta');
+  assert.equal(byId.get(8)?.rate, 200);
+  assert.equal(byId.get(9)?.category_name, 'Paratha');
+  assert.equal(byId.get(9)?.rate, 300);
   assert.equal(byId.get(10)?.category_name, 'Salan'); // description mentions roti/naan, MUST stay in Salan!
   assert.equal(byId.get(33)?.category_name, 'Roti & Naan');
   assert.equal(byId.get(34)?.category_name, 'Roti & Naan');
   assert.equal(byId.get(34)?.rate, 90);
+  assert.equal(byId.get(37)?.category_name, 'BBQ'); // standalone tikka moves to BBQ
+  assert.equal(byId.get(37)?.rate, 350);
   assert.equal(byId.get(44)?.category_name, 'Fast Food');
+  assert.equal(byId.get(47)?.category_name, 'Fast Food'); // Chicken Tikka Pizza stays in Fast Food
 });
